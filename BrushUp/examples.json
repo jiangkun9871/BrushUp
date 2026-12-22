@@ -1,0 +1,298 @@
+{
+ "examples": {
+  "kitchen": [
+   "She left her phone on the kitchen table.",
+   "她把手机落在厨房的桌子上了。"
+  ],
+  "borrow": [
+   "Can I borrow your umbrella until tomorrow?",
+   "我能借你的伞用到明天吗？"
+  ],
+  "crowded": [
+   "The train is less crowded after nine.",
+   "九点以后火车就没那么挤了。"
+  ],
+  "repair": [
+   "My brother can repair almost any bike.",
+   "我哥哥几乎什么自行车都会修。"
+  ],
+  "neighbour": [
+   "Our neighbour waters the plants when we are away.",
+   "我们不在家时，邻居会帮忙浇花。"
+  ],
+  "delay": [
+   "Fog may delay the first flight.",
+   "大雾可能会让第一班飞机推迟起飞。"
+  ],
+  "receipt": [
+   "Keep the receipt in case the shoes don't fit.",
+   "收据留着，万一鞋子不合脚。"
+  ],
+  "luggage": [
+   "All his luggage fits in one small bag.",
+   "他所有的行李一个小包就装下了。"
+  ],
+  "comfortable": [
+   "This chair is more comfortable than it looks.",
+   "这把椅子坐起来比看上去舒服。"
+  ],
+  "schedule": [
+   "The bus schedule changes in winter.",
+   "冬天的班车时刻表会变。"
+  ],
+  "invite": [
+   "They want to invite the whole class.",
+   "他们想邀请全班同学。"
+  ],
+  "weather": [
+   "We will eat outside if the weather stays dry.",
+   "如果天气一直不下雨，我们就在外面吃。"
+  ],
+  "quarrel": [
+   "The two boys quarrel about the window seat.",
+   "两个男孩为靠窗的座位争吵。"
+  ],
+  "fresh": [
+   "Open the window and let in some fresh air.",
+   "打开窗户，让新鲜空气进来。"
+  ],
+  "remind": [
+   "Please remind me to call the dentist.",
+   "请提醒我给牙医打电话。"
+  ],
+  "habit": [
+   "Reading before bed became a habit.",
+   "睡前看书成了习惯。"
+  ],
+  "spare": [
+   "There is a spare key under the pot.",
+   "花盆底下有一把备用钥匙。"
+  ],
+  "polite": [
+   "A polite answer costs nothing.",
+   "礼貌地回答一句又不费什么。"
+  ],
+  "exhausted": [
+   "We were exhausted after the climb.",
+   "爬完山我们都筋疲力尽了。"
+  ],
+  "journey": [
+   "The journey home took five hours.",
+   "回家的旅程花了五个小时。"
+  ],
+  "experiment": [
+   "The experiment failed twice before it worked.",
+   "这个实验失败了两次才成功。"
+  ],
+  "evidence": [
+   "There is no evidence that the lake was deeper.",
+   "没有证据表明这个湖以前更深。"
+  ],
+  "curious": [
+   "Curious children ask the best questions.",
+   "好奇的孩子问得最好。"
+  ],
+  "summary": [
+   "Write a summary in fewer than fifty words.",
+   "用不到五十个词写一段摘要。"
+  ],
+  "measure": [
+   "Measure the shelf before you buy the books.",
+   "买书之前先量一下书架。"
+  ],
+  "theory": [
+   "His theory explains only half of the results.",
+   "他的理论只能解释一半的结果。"
+  ],
+  "observe": [
+   "We observe the birds from a small hut.",
+   "我们在一间小屋里观察鸟。"
+  ],
+  "accurate": [
+   "The old map is still surprisingly accurate.",
+   "这张旧地图至今仍然准确得让人惊讶。"
+  ],
+  "precise": [
+   "She gave a precise time: 7.42.",
+   "她说了一个精确的时间：七点四十二分。"
+  ],
+  "increase": [
+   "Sales increase every spring.",
+   "每年春天销量都会增加。"
+  ],
+  "expand": [
+   "The library plans to expand its evening hours.",
+   "图书馆打算延长晚上的开放时间。"
+  ],
+  "decline": [
+   "The number of bees continues to decline.",
+   "蜜蜂的数量持续下降。"
+  ],
+  "compare": [
+   "Compare your notes with a classmate.",
+   "和同学比较一下笔记。"
+  ],
+  "conclude": [
+   "It is too early to conclude anything.",
+   "现在下结论还太早。"
+  ],
+  "require": [
+   "These plants require very little water.",
+   "这些植物只需要很少的水。"
+  ],
+  "demand": [
+   "The workers demand a safer building.",
+   "工人们要求有更安全的大楼。"
+  ],
+  "source": [
+   "Name the source of every figure.",
+   "每个数字都要写明来源。"
+  ],
+  "essential": [
+   "Sleep is essential before an exam.",
+   "考试前睡眠必不可少。"
+  ],
+  "vital": [
+   "Bees play a vital part in farming.",
+   "蜜蜂在农业中起着极其重要的作用。"
+  ],
+  "improve": [
+   "Short daily practice can improve your spelling.",
+   "每天练一小会儿就能提高拼写。"
+  ],
+  "adapt": [
+   "Cats adapt quickly to a new home.",
+   "猫很快就能适应新家。"
+  ],
+  "adopt": [
+   "The school will adopt a new timetable.",
+   "学校将采用新的课程表。"
+  ],
+  "affect": [
+   "Noise can affect how well you sleep.",
+   "噪音会影响睡眠质量。"
+  ],
+  "effect": [
+   "The medicine had no effect on the cough.",
+   "这种药对咳嗽没有效果。"
+  ],
+  "desert": [
+   "It rarely rains in the desert.",
+   "沙漠里很少下雨。"
+  ],
+  "dessert": [
+   "We shared one dessert between three people.",
+   "我们三个人分了一份甜点。"
+  ],
+  "quiet": [
+   "The office is quiet on Friday afternoons.",
+   "周五下午办公室很安静。"
+  ],
+  "quite": [
+   "The soup is quite salty.",
+   "这汤相当咸。"
+  ],
+  "lose": [
+   "Try not to lose your ticket.",
+   "尽量别把票弄丢。"
+  ],
+  "loose": [
+   "One of the screws is loose.",
+   "有一颗螺丝松了。"
+  ],
+  "principal": [
+   "The principal knows every student by name.",
+   "校长叫得出每个学生的名字。"
+  ],
+  "principle": [
+   "The machine works on a simple principle.",
+   "这台机器的原理很简单。"
+  ],
+  "stationary": [
+   "The car hit a stationary bus.",
+   "那辆车撞上了一辆静止的公交车。"
+  ],
+  "stationery": [
+   "The shop sells stationery and cards.",
+   "这家店卖文具和贺卡。"
+  ],
+  "contract": [
+   "Read the contract before you sign it.",
+   "签合同之前先读一遍。"
+  ],
+  "contrast": [
+   "The contrast between the two photos is clear.",
+   "两张照片的对比很明显。"
+  ],
+  "attitude": [
+   "A calm attitude helps in an interview.",
+   "面试时态度冷静会有帮助。"
+  ],
+  "altitude": [
+   "Water boils sooner at high altitude.",
+   "海拔高的地方水开得更早。"
+  ],
+  "crash": [
+   "The program may crash when the disk is full.",
+   "磁盘满的时候程序可能会崩溃。"
+  ],
+  "crush": [
+   "Crush the garlic with the side of the knife.",
+   "用刀面把蒜压碎。"
+  ]
+ },
+ "notes": [
+  {
+   "t": "准确的",
+   "u": [
+    [
+     "accurate",
+     "符合事实，没有错误"
+    ],
+    [
+     "precise",
+     "细到很小的单位，毫不含糊"
+    ]
+   ]
+  },
+  {
+   "t": "必不可少的",
+   "u": [
+    [
+     "essential",
+     "缺了就不行，语气平实"
+    ],
+    [
+     "vital",
+     "关系到成败或存亡，语气更强"
+    ]
+   ]
+  },
+  {
+   "t": "增加，变大",
+   "u": [
+    [
+     "increase",
+     "数量或程度变大，最常用"
+    ],
+    [
+     "expand",
+     "范围、规模或体积变大"
+    ]
+   ]
+  },
+  {
+   "t": "需要，要求",
+   "u": [
+    [
+     "require",
+     "客观上需要，或规定必须"
+    ],
+    [
+     "demand",
+     "态度强硬地要求"
+    ]
+   ]
+  }
+ ]
+}

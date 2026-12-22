@@ -1,0 +1,326 @@
+import SwiftUI
+
+/// The Mac shows everything at 100% (TARGETED_DEVICE_FAMILY includes 6); as the screen is further away, text and icons are slightly larger. No change on the phone
+let ZOOM: CGFloat = MAC ? 1.08 : 1
+
+/// The system text sizes: they follow the system on the phone and are enlarged on the Mac (which ignores the system text size, so they are fixed)
+extension Font {
+    static var caption2: Font { MAC ? .system(size: 11 * ZOOM) : .system(.caption2) }
+    static var caption: Font { MAC ? .system(size: 12 * ZOOM) : .system(.caption) }
+    static var footnote: Font { MAC ? .system(size: 13 * ZOOM) : .system(.footnote) }
+    static var subheadline: Font { MAC ? .system(size: 15 * ZOOM) : .system(.subheadline) }
+    static var body: Font { MAC ? .system(size: 17 * ZOOM) : .system(.body) }
+    static var headline: Font { MAC ? .system(size: 17 * ZOOM, weight: .semibold) : .system(.headline) }
+    static var title3: Font { MAC ? .system(size: 20 * ZOOM) : .system(.title3) }
+}
+
+extension View {
+    /// Text without an explicit size is slightly larger on the Mac too
+    @ViewBuilder func macType() -> some View {
+        if MAC { font(.body) } else { self }
+    }
+
+    /// Side margins of lists, aligned with the page title
+    func listMargins(_ phone: CGFloat = 8) -> some View {
+        contentMargins(.horizontal, MAC ? 4 : phone, for: .scrollContent).macRows(66)
+    }
+
+    /// List rows are short by default on the Mac, so make them taller; no change on the phone
+    @ViewBuilder func macRows(_ h: CGFloat) -> some View {
+        if MAC { environment(\.defaultMinListRowHeight, h) } else { self }
+    }
+
+    /// Notes inside a list: placed as a normal row rather than a system footer (which gets a white background on the Mac)
+    func listNote() -> some View {
+        font(.footnote)
+            .foregroundStyle(Theme.sub)
+            .listRowBackground(Theme.paper)
+            .listRowSeparator(.hidden)
+    }
+}
+import UIKit
+
+extension UIColor {
+    convenience init(hex: UInt32) {
+        self.init(red: CGFloat((hex >> 16) & 0xFF) / 255,
+                  green: CGFloat((hex >> 8) & 0xFF) / 255,
+                  blue: CGFloat(hex & 0xFF) / 255,
+                  alpha: 1)
+    }
+}
+
+extension Color {
+    static func dyn(_ light: UInt32, _ dark: UInt32) -> Color {
+        Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
+    }
+}
+
+/// 刷百遍 navy and gold. Light: pale grey-white paper, deep navy, touches of gold. Dark: midnight blue with gold highlights
+enum Theme {
+    // paper and ink
+    static let paper = Color.dyn(0xF5F6F8, 0x0B1020)
+    static let card = Color.dyn(0xFFFFFF, 0x141A2E)
+    static let side = Color.dyn(0xECEEF3, 0x0E1428)   // Mac sidebar
+    static let line = Color.dyn(0xDFE2E8, 0x232B45)
+    static let ink = Color.dyn(0x141A2E, 0xEEF0F6)
+    static let sub = Color.dyn(0x5A6175, 0x9097AD)
+
+    // primary: button fill (a brighter navy in dark mode)
+    static let primary = Color.dyn(0x1E2D6B, 0x3A4FA8)
+    static let onPrimary = Color.dyn(0xFFFFFF, 0xFFFFFF)
+    // highlight: today's number, progress, the word in examples, level dots (gold in dark mode)
+    static let hl = Color.dyn(0x1E2D6B, 0xF0B93A)
+    static let gold = Color.dyn(0xE3A21A, 0xF0B93A)
+    static let red = Color.dyn(0xC23B30, 0xE0574B)
+    /// Brush stroke behind text; darker in dark mode so white text stays readable
+    static let brush = Color.dyn(0xF0B93A, 0xB98A1F)
+    /// Colour of the wordmark and the slogan
+    static let brandInk = Color.dyn(0x1E2D6B, 0xEEF0F6)
+    /// Text on top of gold
+    static let onGold = Color.dyn(0x1E2D6B, 0x141A2E)
+    /// Charts: reviews are blue (navy in light mode, bright blue in dark), new words are yellow, with the same meaning in both
+    static let chart1 = Color.dyn(0x1E2D6B, 0x7F96F2)
+    static let chart2 = Color.dyn(0xE3A21A, 0xF0B93A)
+
+    // system controls (switches, segments, tab bar)
+    static let accent = Color.dyn(0x1E2D6B, 0xF0B93A)
+    static let accentSoft = Color.dyn(0xE6E9F3, 0x1A2240)
+    static let ok = hl
+    static let okSoft = accentSoft
+    static let hmm = Color.dyn(0x9A6500, 0xF0B93A)
+    static let hmmSoft = Color.dyn(0xFBF0D6, 0x33280F)
+    static let no = red
+    static let noSoft = Color.dyn(0xF8E1DE, 0x3A1C1A)
+    static let known = Color.dyn(0xD5D9E0, 0x2E3550)
+    static let newC = Color.dyn(0xA7ADBD, 0x4E5670)
+
+    // bottom buttons on the study page: fill and text colours
+    static let okFill = primary
+    static let okOn = onPrimary
+    static let hmmFill = gold
+    static let hmmOn = Color.dyn(0x2E1F00, 0x2E1F00)
+    static let noFill = red
+    static let onFill = Color.dyn(0xFFFFFF, 0xFFFFFF)
+
+    // English words to learn and large numbers are in serif, everything else in the system font
+    /// Large numbers: semi-bold system serif, same as the English words (tried rounded and the system font, this still looks best)
+    static func num(_ size: CGFloat) -> Font { word(size) }
+    /// The name BrushUp and the English slogan: rounded, matching the icon
+    static func brand(_ size: CGFloat) -> Font { .system(size: size * ZOOM, weight: .bold, design: .rounded) }
+    /// Large titles such as on the finish page: bold system font
+    static func title(_ size: CGFloat) -> Font { .system(size: size * ZOOM, weight: .bold) }
+    /// English words: semi-bold system serif (New York)
+    static func word(_ size: CGFloat) -> Font { .system(size: size * ZOOM, weight: .semibold, design: .serif) }
+    /// Chinese meanings and translations: Source Han Serif; any English inside stays in New York, matching the words
+    static func zh(_ size: CGFloat, bold: Bool = false) -> Font { Song.font(size, bold: bold) }
+    /// Examples: regular system serif
+    static func ex(_ size: CGFloat) -> Font { .system(size: size * ZOOM, design: .serif) }
+
+    /// Bold ink-coloured navigation titles
+    static func setupAppearance() {
+        let ink = UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0xEEF0F6) : UIColor(hex: 0x141A2E) }
+        UINavigationBar.appearance().largeTitleTextAttributes = [.font: UIFont.systemFont(ofSize: 32, weight: .heavy), .foregroundColor: ink]
+        UINavigationBar.appearance().titleTextAttributes = [.font: UIFont.systemFont(ofSize: 17, weight: .semibold), .foregroundColor: ink]
+    }
+}
+
+/// The system serif has no Chinese glyphs and falls back to a sans face. This bundles Noto Serif SC (SIL OFL 1.1) to go with New York
+enum Song {
+    private static let ready: Void = {
+        for n in ["BrushUpSong-Medium", "BrushUpSong-Bold"] {
+            if let u = Bundle.main.url(forResource: n, withExtension: "ttf") { CTFontManagerRegisterFontsForURL(u as CFURL, .process, nil) }
+        }
+    }()
+    private static var made: [String: Font] = [:]
+
+    static func font(_ size: CGFloat, bold: Bool) -> Font {
+        _ = ready
+        let pt = MAC ? size * ZOOM : UIFontMetrics(forTextStyle: .body).scaledValue(for: size)      // still follows the system text size on the phone
+        let id = "\(pt)\(bold)"
+        if let f = made[id] { return f }
+        // The Chinese font goes first; it only has Chinese characters and punctuation, so letters and digits fall through to the system serif.
+        // The other way round, the system picks its own Chinese punctuation and leaves a wide gap after commas
+        let base = UIFont.systemFont(ofSize: pt, weight: bold ? .bold : .regular).fontDescriptor
+        let d = UIFontDescriptor(name: bold ? "BrushUpSong-Bold" : "BrushUpSong-Medium", size: pt)
+            .addingAttributes([.cascadeList: [base.withDesign(.serif) ?? base]])
+        let f = Font(UIFont(descriptor: d, size: pt))
+        made[id] = f
+        return f
+    }
+}
+
+/// Shape of an ink stroke: slightly thin at the start, pressed at the end
+struct BrushStroke: Shape {
+    func path(in r: CGRect) -> Path {
+        let w = r.width, h = r.height
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * w, y: r.minY + y * h) }
+        var p = Path()
+        p.move(to: pt(0.013, 0.5))
+        p.addCurve(to: pt(0.62, 0.286), control1: pt(0.12, 0.143), control2: pt(0.4, 0.214))
+        p.addCurve(to: pt(0.98, 0.357), control1: pt(0.8, 0.357), control2: pt(0.93, 0.143))
+        p.addCurve(to: pt(0.9, 0.786), control1: pt(1.0, 0.571), control2: pt(0.96, 0.786))
+        p.addCurve(to: pt(0.1, 0.786), control1: pt(0.6, 0.786), control2: pt(0.3, 0.857))
+        p.addCurve(to: pt(0.013, 0.5), control1: pt(0.027, 0.786), control2: pt(0.007, 0.643))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// Study progress: one brush stroke, painted as far as you have got
+struct InkProgress: View {
+    let value: Double
+    let total: Double
+    var body: some View {
+        GeometryReader { geo in
+            let frac = CGFloat(total > 0 ? min(1, value / total) : 0)
+            ZStack(alignment: .leading) {
+                BrushStroke().fill(Theme.line)
+                BrushStroke().fill(Theme.hl)
+                    .mask(alignment: .leading) { Rectangle().frame(width: geo.size.width * frac) }
+            }
+        }
+        .frame(height: 13)
+    }
+}
+
+/// A small label like a seal: thin outline in the same colour as the text
+struct SealTag: View {
+    let text: String
+    var color: Color = Theme.red
+    var body: some View {
+        Text(text)
+            .font(.system(size: 12 * ZOOM, weight: .bold))
+            .foregroundStyle(color)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1.5)
+            .overlay(RoundedRectangle(cornerRadius: 3).stroke(color, lineWidth: 1.5))
+    }
+}
+
+/// A section on the home page: a thin line above, no card
+struct CardBox: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(.vertical, 22)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 1) }
+    }
+}
+
+extension View {
+    func cardBox() -> some View { modifier(CardBox()) }
+}
+
+struct Pill: View {
+    let text: String
+    var fg: Color = Theme.sub
+    var bg: Color = Theme.accentSoft
+    var body: some View {
+        Text(text)
+            .font(.caption.weight(.semibold))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 2)
+            .foregroundStyle(fg)
+            .background(bg, in: Capsule())
+    }
+}
+
+struct PrimaryButton: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 17, weight: .bold))
+            .tracking(1)
+            .padding(.vertical, 18)
+            .padding(.horizontal, 16)
+            .foregroundStyle(Theme.onPrimary)
+            .background(Theme.primary.opacity(configuration.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+/// Already done today, or not urgent: outline only, same size as PrimaryButton
+struct QuietButton: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 17, weight: .semibold))
+            .padding(.vertical, 18)
+            .padding(.horizontal, 12)
+            .foregroundStyle(Theme.sub.opacity(configuration.isPressed ? 0.6 : 1))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.line, lineWidth: 1.5))
+            .contentShape(Rectangle())
+    }
+}
+
+struct SegBar: View {
+    let parts: [(Int, Color)]
+    let total: Int
+    var height: CGFloat = 8
+    var body: some View {
+        GeometryReader { geo in
+            HStack(spacing: 0) {
+                ForEach(Array(parts.enumerated()), id: \.offset) { _, p in
+                    Rectangle()
+                        .fill(p.1)
+                        .frame(width: total > 0 ? geo.size.width * CGFloat(p.0) / CGFloat(total) : 0)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .frame(height: height)
+        .background(Theme.accentSoft)
+        .clipShape(Capsule())
+    }
+}
+
+extension GroupStats {
+    var parts: [(Int, Color)] {
+        [(known, Theme.known), (master, Theme.primary), (learn, Theme.gold), (neu, Theme.newC), (un, Theme.line)]
+    }
+}
+
+struct LevelDots: View {
+    let lv: Int
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(0..<MAX_LV, id: \.self) { i in
+                Circle().fill(i < lv ? Theme.hl : Theme.line).frame(width: 7, height: 7)
+            }
+        }
+    }
+}
+
+struct OrderPicker: View {
+    @EnvironmentObject var relay: Relay
+    var store: Store { relay.store }
+    var body: some View {
+        FlatSeg(pick: Binding(get: { store.data.settings.order }, set: { store.setOrder($0) }), items: [(T("正序版", "In order"), "list"), (T("乱序版", "Shuffled"), "shuffle")])
+        .accessibilityLabel(T("版本", "Version"))
+    }
+}
+
+/// Highlights the word in the example, upright and bold
+func highlight(_ s: String, _ w: String, size: CGFloat = 20) -> AttributedString {
+    var a = AttributedString(s)
+    if let r = formRange(w, in: s), let ar = Range(r, in: a) {
+        a[ar].foregroundColor = Theme.hl
+        a[ar].font = Theme.word(size)
+        return a
+    }
+    let base = w.trimmingCharacters(in: .whitespaces)
+    var tries = [base]
+    if base.count > 4 && !base.contains(" ") {
+        tries.append(String(base.dropLast()))
+        tries.append(String(base.dropLast(2)))
+    }
+    let full = NSRange(location: 0, length: (s as NSString).length)
+    for t in tries {
+        let pattern = "\\b" + NSRegularExpression.escapedPattern(for: t) + "[a-z]*"
+        guard let re = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
+              let m = re.firstMatch(in: s, range: full),
+              let r = Range(m.range, in: s),
+              let ar = Range(r, in: a) else { continue }
+        a[ar].foregroundColor = Theme.hl
+        a[ar].font = Theme.word(size)
+        return a
+    }
+    return a
+}

@@ -1,0 +1,235 @@
+import Foundation
+
+// Sync between phone and Mac. Each device writes only its own file (named with its device id) and merges the others' files,
+// so two devices never fight over the same file in iCloud.
+// Each word remembers when it last changed; if both sides changed it, the later one wins.
+
+/// What a merge changed
+struct MergeResult: Equatable {
+    var any = false
+    var words = false    // the word list changed, the index has to be rebuilt
+    var prog = false     // some word's progress changed
+}
+
+extension AppData {
+    /// How much this device studied each day: [day, new, reviewed, …], today included. Older records have only three fields
+    var ownRows: [[Int]] {
+        var r = hist.filter { $0.count >= 3 && $0[1] + $0[2] > 0 }.map { Array($0.prefix(Stats.width)) }
+        if stats.nw + stats.rv > 0 { r.append(stats.row) }
+        return r
+    }
+
+    /// All devices added together
+    var allRows: [[Int]] { ownRows + logs.values.flatMap { $0 } }
+
+    /// Freshly installed, nothing studied yet
+    var fresh: Bool { prog.isEmpty && scr.isEmpty && ownRows.isEmpty && logs.isEmpty }
+
+    /// Which of two progress records is newer: last graded day first, then the number of reviews, then field by field. Both devices use the same rule, so they end up with the same result
+    static func newer(_ a: [Int]?, than b: [Int]?) -> Bool {
+        guard let a = a, a.count >= 6 else { return false }
+        guard let b = b, b.count >= 6 else { return true }
+        if a[5] != b[5] { return a[5] > b[5] }
+        if a[4] != b[4] { return a[4] > b[4] }
+        for i in 0..<4 where a[i] != b[i] { return a[i] > b[i] }
+        return false
+    }
+
+    /// Pad to 9 fields (listening was added later)
+    static func padSkill(_ m: [Int]?) -> [Int] {
+        let def = [0, -1, 0, 0, -1, 0, 0, -1, 0]
+        guard let m = m, m.count >= 6 else { return def }
+        return m.count >= def.count ? Array(m.prefix(def.count)) : m + def[m.count...]
+    }
+
+    /// Records of spelling, comparing and listening: for each of the three parts take the one practised later, or the one with more mistakes if on the same day. The order of merging doesn't matter, so both devices agree
+    static func mergeSkill(_ a: [Int]?, _ b: [Int]?) -> [Int]? {
+        guard a != nil || b != nil else { return nil }
+        guard a != nil else { return padSkill(b) }
+        guard b != nil else { return padSkill(a) }
+        let a = padSkill(a), b = padSkill(b)
+        func part(_ i: Int) -> [Int] {
+            let x = Array(a[i..<i + 3]), y = Array(b[i..<i + 3])
+            return [x[1], x[2], x[0]].lexicographicallyPrecedes([y[1], y[2], y[0]]) ? y : x
+        }
+        return part(0) + part(3) + part(6)
+    }
+
+    /// Merges data from another device. dev: that device's id
+    mutating func merge(_ o: AppData, from dev: String) -> MergeResult {
+        var r = MergeResult()
+        let blank = fresh
+
+        // Study progress was reset over there: clear the study log here too (each word's progress has its own time and is merged below as usual)
+        if o.resetAt > resetAt {
+            hist = []
+            stats = Stats(day: stats.day)
+            logs = [:]
+            checks = []
+            skill = [:]
+            checkFrom = o.checkFrom
+            resetAt = o.resetAt
+            r.any = true
+        }
+
+        // Study log: each device keeps its own and they are added up for display. Days identical to ours are the same record (restored from a backup) and aren't counted twice
+        if o.resetAt == resetAt {
+            let mine = Set(ownRows)
+            let theirs = o.ownRows.filter { !mine.contains($0) }.sorted { $0[0] < $1[0] }
+            if (logs[dev] ?? []) != theirs {
+                logs[dev] = theirs.isEmpty ? nil : theirs
+                r.any = true
+            }
+            let c = Set(checks).union(o.checks)
+            if c.count != Set(checks).count {
+                checks = c.sorted()
+                r.any = true
+            }
+            for (k, v) in o.skill {
+                let m = AppData.mergeSkill(skill[k], v)
+                if m != skill[k] {
+                    skill[k] = m
+                    r.any = true
+                }
+            }
+            if let f = o.checkFrom, f < (checkFrom ?? Int.max) {
+                checkFrom = f
+                r.any = true
+            }
+        } else if logs[dev] != nil {
+            logs[dev] = nil
+            r.any = true
+        }
+
+        // Each word: progress, hard-list record, sifted or not
+        var ks = Set(prog.keys)
+        ks.formUnion(o.prog.keys)
+        ks.formUnion(hard.keys)
+        ks.formUnion(o.hard.keys)
+        ks.formUnion(mod.keys)
+        ks.formUnion(o.mod.keys)
+        ks.formUnion(o.scr)
+        for k in ks {
+            let a = mod[k] ?? 0, b = o.mod[k] ?? 0
+            if a == 0 && b == 0 {
+                // No change time on either side (records from before syncing began): take the more recently studied one, and combine the sifted words
+                let take = AppData.newer(o.prog[k], than: prog[k])
+                if take {
+                    prog[k] = o.prog[k]
+                    r.prog = true
+                    r.any = true
+                }
+                if let h = o.hard[k], hard[k] != h, take || hard[k] == nil {
+                    hard[k] = h
+                    r.any = true
+                }
+                if o.scr.contains(k), !scr.contains(k) {
+                    scr.insert(k)
+                    r.any = true
+                }
+                continue
+            }
+            guard b > a || (b == a && AppData.newer(o.prog[k], than: prog[k])) else { continue }
+            if prog[k] != o.prog[k] {
+                prog[k] = o.prog[k]
+                r.prog = true
+            }
+            if hard[k] != o.hard[k] { hard[k] = o.hard[k] }
+            if o.scr.contains(k) { scr.insert(k) } else { scr.remove(k) }
+            mod[k] = b
+            r.any = true
+        }
+
+        // Settings: only the ones about studying are synced; haptics, sounds and reminders are per device
+        if o.setAt > setAt || (blank && setAt == 0 && o.setAt == 0) {
+            let was = settings
+            settings.takeShared(o.settings)
+            if settings != was || seed != o.seed || setAt != o.setAt { r.any = true }
+            seed = o.seed
+            setAt = o.setAt
+        }
+
+        // Word list: edited meanings and deleted words follow the later change
+        if (o.chapAt > chapAt || (blank && chapAt == 0 && o.chapAt == 0)), !o.chapters.isEmpty {
+            if chapters != o.chapters {
+                chapters = o.chapters
+                r.words = true
+                r.any = true
+            }
+            if chapAt != o.chapAt { r.any = true }
+            chapAt = o.chapAt
+        }
+
+        // Examples: fill in missing ones and leave existing ones alone (so familiar examples don't change)
+        for (k, v) in o.extras {
+            if let e = extras[k], !(e.count <= 6 && v.count > 6) { continue }
+            if extras[k] != v {
+                extras[k] = v
+                r.any = true
+            }
+        }
+        return r
+    }
+}
+
+extension Settings {
+    mutating func takeShared(_ o: Settings) {
+        daily = o.daily
+        accent = o.accent
+        order = o.order
+        lang = o.lang
+        hardMin = o.hardMin
+        slowSec = o.slowSec
+    }
+
+    /// Whether the synced settings are the same
+    func sameShared(_ o: Settings) -> Bool {
+        daily == o.daily && accent == o.accent && order == o.order && lang == o.lang && hardMin == o.hardMin && slowSec == o.slowSec
+    }
+}
+
+/// What changed and when. Kept outside the published data so recording a time doesn't refresh the page
+struct Marks {
+    private(set) var mod: [String: Int] = [:]
+    private(set) var setAt = 0
+    private(set) var chapAt = 0
+    var resetAt = 0
+    private var seen = AppData()
+
+    init() {}
+
+    /// Continue from the saved data
+    init(_ d: AppData) {
+        mod = d.mod
+        setAt = d.setAt
+        chapAt = d.chapAt
+        resetAt = d.resetAt
+        seen = d
+    }
+
+    /// Compare with last time and stamp whatever changed with the current time
+    mutating func stamp(_ d: AppData, now: Int) {
+        if d.prog != seen.prog {
+            for (k, v) in d.prog where seen.prog[k] != v { mod[k] = now }
+            for k in seen.prog.keys where d.prog[k] == nil { mod[k] = now }
+        }
+        if d.hard != seen.hard {
+            for (k, v) in d.hard where seen.hard[k] != v { mod[k] = now }
+            for k in seen.hard.keys where d.hard[k] == nil { mod[k] = now }
+        }
+        if d.scr != seen.scr {
+            for k in d.scr.symmetricDifference(seen.scr) { mod[k] = now }
+        }
+        if !d.settings.sameShared(seen.settings) || d.seed != seen.seed { setAt = now }
+        if d.chapters != seen.chapters { chapAt = now }
+        seen = d
+    }
+
+    /// Written into the data before saving or syncing
+    func put(into d: inout AppData) {
+        d.mod = mod
+        d.setAt = setAt
+        d.chapAt = chapAt
+        d.resetAt = resetAt
+    }
+}

@@ -1,0 +1,387 @@
+import SwiftUI
+
+struct HomeView: View {
+    @EnvironmentObject var relay: Relay
+    var store: Store { relay.store }
+    var session: SessionModel { relay.session }
+    @EnvironmentObject var nav: Nav
+    @State private var confirmAll = false
+    @State private var choosing = false
+
+    var body: some View {
+        let c = store.counts()
+        let daily = store.data.settings.daily
+        NavigationStack {
+            ScrollView {
+                if MAC {
+                    // left: what to study today; right: the check-in calendar and things to browse
+                    HStack(alignment: .top, spacing: 48) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            macHeader
+                            BackupWarning()
+                            todayCard(c, daily: daily)
+                            hardCard()
+                        }
+                        .frame(maxWidth: .infinity)
+                        VStack(alignment: .leading, spacing: 0) {
+                            CheckPanel(full: false).padding(.bottom, 20)
+                            similarCard()
+                            weekCard()
+                        }
+                        .frame(width: 350)
+                    }
+                    .padding(.horizontal, 36)
+                    .padding(.top, 22)
+                    .padding(.bottom, 32)
+                    .frame(maxWidth: 1120)
+                    .frame(maxWidth: .infinity)
+                } else {
+                    VStack(alignment: .leading, spacing: 0) {
+                        header
+                        BackupWarning()
+                        todayCard(c, daily: daily)
+                        hardCard()
+                        similarCard()
+                        weekCard()
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 24)
+                }
+            }
+            .background(Theme.paper)
+            .bottomBar()
+            .toolbar(.hidden, for: .navigationBar)
+        }
+    }
+
+    /// Top: the 刷百遍 wordmark and today's date, with the current book below (tap to switch)
+    var header: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .lastTextBaseline) {
+                // The Chinese interface uses a hand-drawn round-ended wordmark (the gold top stroke of 百 echoes the icon); the English one has the same round ends, with the gold bar set between the B and the h
+                if Lang.en {
+                    Image("WordmarkEN")
+                        .renderingMode(.original)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: 38)
+                        .alignmentGuide(.lastTextBaseline) { $0.height * 0.78 }     // the tail of the p sits below the baseline
+                        .accessibilityLabel("BrushUp")
+                } else {
+                    Image("Wordmark")
+                        .renderingMode(.original)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: 34)
+                        .foregroundStyle(Theme.ink)
+                        .accessibilityLabel("刷百遍")
+                }
+                Spacer()
+                Text(Date.now, format: .dateTime.month(.defaultDigits).day().weekday(.wide))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.sub)
+            }
+            bookMenu
+        }
+        .padding(.top, 14)
+        .padding(.bottom, 20)
+    }
+
+    /// On the Mac the name and book are in the sidebar, so this only shows today's date
+    var macHeader: some View {
+        Text(Day.label(Day.today) + " " + Day.weekdayName(Day.today))
+            .font(.system(size: 28 * ZOOM, weight: .bold))
+            .foregroundStyle(Theme.ink)
+            .padding(.bottom, 20)
+    }
+
+    var bookMenu: some View {
+        Button { choosing = true } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "book.closed")
+                    .font(.footnote)
+                Text(store.bookName)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .font(.caption2.weight(.bold))
+            }
+            .foregroundStyle(Theme.sub)
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $choosing) {
+            PickSheet(title: T("换词书", "Switch word book"),
+                      items: store.shelf.books.map { (store.displayName($0), $0.id) },
+                      picked: store.shelf.active,
+                      more: (T("导入新词书", "Import a word book"), { nav.tab = 3 })) { id in
+                store.switchBook(id)
+                Reminder.reschedule(store)
+            }
+        }
+        .accessibilityLabel(T("当前词书：\(store.bookName)，点按换书", "Current book: \(store.bookName). Tap to switch."))
+    }
+
+    func todayCard(_ c: Counts, daily: Int) -> some View {
+        let new = session.newCount, rev = session.reviewCount
+        let log = store.checkLog()
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .bottom, spacing: 26) {
+                // Both numbers mean "still to do today": each word studied takes one off
+                tile("\(rev)", T("今天要复习", "Due today"), size: 80, color: Theme.hl)
+                tile("\(new)", T("今日新词", "New today"))
+                Door(tab: Side.check) {
+                    CheckInView()
+                } label: {
+                    tile("\(log.streak)", T("连续打卡", "Day streak"), more: true).contentShape(Rectangle())
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.bottom, 4)
+            if new + rev > 0 {
+                Text(T("复习和新词大约还要 \(spanText(store.minutes(rev: rev, new: new)))", "About \(spanText(store.minutes(rev: rev, new: new))) of reviews and new words left"))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.sub)
+                    .monospacedDigit()
+                // Reviews on the left and new words on the right, matching the numbers above; each is its own session
+                HStack(spacing: 12) {
+                    reviewButton(rev)
+                    newButton(c, new)
+                }
+            } else if c.neu == 0 && c.un > 0 {
+                Button { nav.openSift() } label: {
+                    Text(T("先去筛词", "Sift words first")).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PrimaryButton())
+            } else {
+                Text(log.done.contains(Day.today) ? T("今天已打卡 ✓", "Checked in today ✓") : T("今天的任务完成了", "All done for today"))
+                    .font(.headline)
+                    .foregroundStyle(Theme.sub)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                if c.neu > 0 {
+                    Button(T("再学 10 个新词", "Learn 10 more new words")) { _ = session.start(.new, extra: 10) }
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            if c.un > 0 && max(0, daily - store.todayNew) > c.neu {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(c.neu == 0
+                         ? T("新词只从筛过的词里出，现在筛过、还没背的词没有了。可以先去「词库 → 筛词」，也可以把没筛的词直接加入背诵。",
+                             "New words only come from words you've sifted, and none are left. Go to Words → Sift, or add the unsifted words to study directly.")
+                         : T("每天新词设的是 \(daily) 个，但筛过、还没背的词只剩 \(c.neu) 个。新词只从筛过的词里出，所以今天最多排 \(c.neu) 个。",
+                             "Your daily limit is \(daily) new words, but only \(c.neu) sifted words are left to learn. New words only come from sifted words, so today has at most \(c.neu)."))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.sub)
+                    Button(T("剩下 \(c.un) 个没筛的词，也直接加入背诵", "Add the other \(c.un) unsifted words to study too")) { confirmAll = true }
+                        .font(.footnote.weight(.semibold))
+                }
+            } else if c.un > 0 {
+                Text(T("还有 \(c.un) 个词没筛，筛完后会排进新词。", "\(c.un) words aren't sifted yet. They'll join your new words once sifted."))
+                    .font(.footnote).foregroundStyle(Theme.sub)
+            }
+        }
+        .cardBox()
+        .confirmationDialog(T("把没筛的 \(c.un) 个词都加入背诵？", "Add all \(c.un) unsifted words to study?"), isPresented: $confirmAll, titleVisibility: .visible) {
+            Button(T("加入背诵", "Add to study")) { store.setScreened(store.unscreenedKeys(), true) }
+        } message: {
+            Text(T("相当于把所有章节都标成「筛完」，以后不用再筛词。已经划掉的熟词不受影响；想改回来，可以在筛词页对某一章点「撤销」。",
+                   "This marks every unit as sifted, so you won't need to sift again. Crossed-off words stay crossed off. To change it back, tap Undo on a unit in Sift."))
+        }
+    }
+
+    private func buttonText(_ t: String) -> some View {
+        Text(t).monospacedDigit().lineLimit(1).minimumScaleFactor(MAC ? 1 : 0.7).frame(maxWidth: .infinity).transaction { $0.animation = nil }
+    }
+
+    @ViewBuilder private func newButton(_ c: Counts, _ n: Int) -> some View {
+        if n > 0 {
+            Button { session.go(.new) } label: {
+                buttonText(session.going(.new) ? T("继续新词", "Continue new") : T("新词", "New"))
+            }
+            .buttonStyle(PrimaryButton())
+        } else if c.neu > 0 {
+            Button { _ = session.start(.new, extra: 10) } label: { buttonText(T("再学 10 个", "10 more")) }
+                .buttonStyle(QuietButton())
+        } else if c.un > 0 {
+            Button { nav.openSift() } label: { buttonText(T("先去筛词", "Sift first")) }
+                .buttonStyle(QuietButton())
+        } else {
+            Button {} label: { buttonText(T("新词学完了", "None left")) }
+                .buttonStyle(QuietButton())
+                .disabled(true)
+        }
+    }
+
+    @ViewBuilder private func reviewButton(_ n: Int) -> some View {
+        if n > 0 {
+            Button { session.go(.review) } label: {
+                buttonText(session.going(.review) ? T("继续复习", "Continue review") : T("复习", "Review"))
+            }
+            .buttonStyle(PrimaryButton())
+        } else {
+            Button {} label: { buttonText(T("复习完了 ✓", "All done ✓")) }
+                .buttonStyle(QuietButton())
+                .disabled(true)
+        }
+    }
+
+    /// How many words focus practice still needs and roughly how long; those already in today's reviews are listed separately, no need to do them twice
+    private func hardNote(_ todo: Int, _ wait: Int) -> String {
+        if todo > 0 {
+            let span = spanText(store.minutes(rev: todo, new: 0))
+            return wait > 0 ? T("今天要单独练 \(todo) 个，约 \(span)\n另有 \(wait) 个复习时会背到", "\(todo) to practise, about \(span)\n\(wait) more are in today's reviews")
+                            : T("今天要单独练 \(todo) 个，约 \(span)", "\(todo) to practise, about \(span)")
+        }
+        return wait > 0 ? T("剩下的 \(wait) 个今天复习时会背到", "The other \(wait) are in today's reviews")
+                        : T("今天都练过了 ✓ 明天接着来", "All practised today ✓")
+    }
+
+    /// Hard words: forgotten or reviewed many times, available for separate focus practice
+    func hardCard() -> some View {
+        let n = store.hardCount
+        let todo = store.hardTodo, wait = store.hardInReview
+        return VStack(alignment: .leading, spacing: 12) {
+            Door(tab: Side.hard) {
+                HardWordsView()
+            } label: {
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(T("难词本", "Hard words"))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.ink)
+                        Text(n == 0
+                             ? T("背的时候反复忘的词，会自动收到这里", "Words you keep forgetting will collect here")
+                             : hardNote(todo, wait))
+                            .font(.footnote)
+                            .foregroundStyle(Theme.sub)
+                            .multilineTextAlignment(.leading)
+                    }
+                    Spacer(minLength: 8)
+                    Text("\(n)")
+                        .font(Theme.num(40))
+                        .monospacedDigit()
+                        .foregroundStyle(n > 0 ? Theme.red : Theme.sub)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Theme.sub)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if n > 0 || session.focusLive {
+                Button {
+                    session.go(.focus)
+                } label: {
+                    // The line above already says how many are left, so the button only says what to do
+                    let busy = session.focusLive || todo > 0
+                    Label(session.focusLive
+                          ? T("继续重点背 · 还剩 \(session.focusLeft) 个", "Continue focus · \(session.focusLeft) left")
+                          : (todo > 0 ? T("开始重点背", "Start focus practice") : T("再练一轮", "Practise another round")),
+                          systemImage: busy ? "flame.fill" : "arrow.counterclockwise")
+                        .font(.system(size: 17 * ZOOM, weight: .bold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 15)
+                        .foregroundStyle(busy ? Theme.red : Theme.sub)
+                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(busy ? Theme.red.opacity(0.6) : Theme.line, lineWidth: 1.5))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .cardBox()
+    }
+
+    /// Compare book: all look-alikes and near-synonyms in the book, in groups
+    func similarCard() -> some View {
+        Door(tab: Side.similar) {
+            SimilarBookView()
+        } label: {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(T("辨析本", "Compare words"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.ink)
+                    Text(SimilarBookCache.ready && SimilarBookCache.stamp == store.indexStamp
+                         ? T("形近词 \(SimilarBookCache.look.count) 组 · 意近词 \(SimilarBookCache.near.count) 组",
+                             "\(SimilarBookCache.look.count) look-alike · \(SimilarBookCache.near.count) similar-meaning groups")
+                         : T("这本书里的形近词、意近词，按组整理", "Look-alikes and similar meanings in this book, grouped"))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.sub)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Theme.sub)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .cardBox()
+    }
+
+    /// How much was studied in the last 7 days; opens the stats page
+    func weekCard() -> some View {
+        let week = store.history(days: 7)
+        let rev = week.reduce(0) { $0 + $1.rev }, new = week.reduce(0) { $0 + $1.new }
+        let top = max(1, week.map { $0.rev + $0.new }.max() ?? 1)
+        return Button { nav.tab = 1 } label: {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(T("最近 7 天背了 \(rev + new) 次", "\(rev + new) answers in the last 7 days"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.ink)
+                    Text(T("复习 \(rev) · 新学 \(new)", "\(rev) reviewed · \(new) new"))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.sub)
+                }
+                .monospacedDigit()
+                Spacer(minLength: 8)
+                HStack(alignment: .bottom, spacing: 4) {
+                    ForEach(week) { d in
+                        let n = d.rev + d.new
+                        Capsule()
+                            .fill(n > 0 ? Theme.chart1 : Theme.line)
+                            .frame(width: 5, height: max(5, 30 * CGFloat(n) / CGFloat(top)))
+                    }
+                }
+                .frame(height: 30, alignment: .bottom)
+                .accessibilityHidden(true)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Theme.sub)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .cardBox()
+    }
+
+    func tile(_ n: String, _ label: String, sub: String = "", size: CGFloat = 40, color: Color = Theme.ink, more: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 1) {
+                Text(n).font(Theme.num(size)).monospacedDigit().foregroundStyle(color)
+                if !sub.isEmpty {
+                    Text(sub).font(Theme.num(18)).foregroundStyle(Theme.sub)
+                }
+            }
+            HStack(spacing: 3) {
+                Text(label).font(.footnote)
+                if more { Image(systemName: "chevron.right").font(.system(size: 9 * ZOOM, weight: .bold)) }
+            }
+            .foregroundStyle(Theme.sub)
+        }
+        .fixedSize()
+    }
+}
+
+/// Writes time as "45 min" or "1 h 50 min"; estimates aren't that exact, so anything over 10 minutes is rounded to 5
+func spanText(_ m: Int) -> String {
+    let n = m <= 10 ? max(1, m) : Int((Double(m) / 5).rounded()) * 5
+    if n < 60 { return T("\(n) 分钟", "\(n) min") }
+    let h = n / 60, r = n % 60
+    return r == 0 ? T("\(h) 小时", "\(h) h") : T("\(h) 小时 \(r) 分", "\(h) h \(r) min")
+}
