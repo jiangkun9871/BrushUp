@@ -160,9 +160,20 @@ where $s$ is the number of slow answers (over five seconds by default). A word j
 
 **Requirements:** a Mac with Xcode, and iOS 17 or later for the iPhone version.
 
-1. Clone the repository and open `BrushUp.xcodeproj`.
-2. Under **Signing & Capabilities**, choose your own development team and change the bundle identifier.
-3. Choose an iPhone or **My Mac (Mac Catalyst)**, then press **Run**.
+Get the code first: **Code → Download ZIP** at the top of this page, or clone the repository. Then open `BrushUp.xcodeproj` in Xcode.
+
+**On a Mac:** choose **My Mac (Mac Catalyst)** as the destination and press **Run**.
+
+**On an iPhone:**
+
+1. In Xcode's settings, sign in with your Apple Account. A free account is enough.
+2. Click **BrushUp** at the top of the file list, open **Signing & Capabilities**, choose your team and change the bundle identifier to one of your own, such as `com.yourname.brushup`.
+3. Connect the iPhone with a cable, unlock it and tap **Trust**.
+4. On the iPhone, turn on **Settings → Privacy & Security → Developer Mode**. The phone restarts. The switch only appears once the phone has been connected to Xcode.
+5. Choose the iPhone as the destination and press **Run**.
+6. If the iPhone says the developer isn't trusted, go to **Settings → General → VPN & Device Management**, tap your account and trust it. Then open the app again.
+
+With a free account the app stops opening after 7 days. Press **Run** again to renew it, without deleting the app first: your progress stays.
 
 The app works offline: words are read aloud by the system voice, and the sample book brings its own examples. For imported books, an example is looked up in Wiktionary the first time a word appears and then stored on the device. If Wiktionary can't be reached, the card simply shows no example.
 
