@@ -294,5 +294,17 @@
     ]
    ]
   }
- ]
+ ],
+ "synonyms": {
+  "luggage": "baggage",
+  "quarrel": "dispute",
+  "delay": "defer",
+  "essential": "necessary",
+  "expand": "extend",
+  "require": "request",
+  "improve": "enhance",
+  "affect": "impact",
+  "effect": "impact",
+  "source": "origin"
+ }
 }

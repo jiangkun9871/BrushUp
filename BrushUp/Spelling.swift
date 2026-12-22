@@ -16,6 +16,9 @@ struct SpellTarget {
         slots = cs.indices.filter { cs[$0].isLetter || cs[$0].isNumber }
     }
 
+    /// Just the letters to type, in plain lower case
+    var letters: String { slots.map { SpellTarget.plain(chars[$0]) }.joined().lowercased() }
+
     /// Whether the i-th letter to type is right
     func ok(_ i: Int, _ c: Character) -> Bool {
         guard i < slots.count else { return false }
@@ -103,8 +106,8 @@ struct SpellRun {
 
 /// How far the current word has been typed
 final class Speller: ObservableObject {
-    enum State { case typing, wrong, peek, right }
-    enum Result { case none, wrong, right }
+    enum State { case typing, wrong, other, peek, right }
+    enum Result { case none, wrong, other, right }
 
     @Published private(set) var typed: [Character] = []
     @Published private(set) var state: State = .typing
@@ -116,14 +119,20 @@ final class Speller: ObservableObject {
     var clean: Bool { misses == 0 && !peeked }
     private(set) var key = ""
     private var target = SpellTarget("")
+    /// Other words that fit the meaning just as well: typing one is not a mistake (see Similar.twins)
+    private var twins = Set<String>()
+    /// After typing one of them: how the word asked for begins, up to the first letter that differs
+    private(set) var hint = ""
     /// When a finger was last on the keypad: a slight slip while typing mustn't count as a swipe
     var padAt = Date.distantPast
     var onPad: Bool { Date().timeIntervalSince(padAt) < 0.25 }
 
-    func start(_ k: String, _ w: String) {
+    func start(_ k: String, _ w: String, twins t: Set<String> = []) {
         guard key != k || state == .right else { return }
         key = k
         target = SpellTarget(w)
+        twins = t
+        hint = ""
         typed = []
         state = .typing
         misses = 0
@@ -152,6 +161,12 @@ final class Speller: ObservableObject {
             state = .right
             return .right
         }
+        if twins.contains(typed.map(SpellTarget.plain).joined().lowercased()) {
+            let same = typed.indices.prefix { target.ok($0, typed[$0]) }.count
+            hint = String(target.slots.prefix(same + 1).map { target.chars[$0] })
+            state = .other
+            return .other
+        }
         state = .wrong
         misses += 1
         return .wrong
@@ -170,7 +185,7 @@ final class Speller: ObservableObject {
     /// Show the answer: it disappears when the first letter is typed
     func peek() {
         guard state != .right else { return }
-        if state == .typing { typed = [] }
+        if state == .typing || state == .other { typed = [] }
         state = state == .peek ? .typing : .peek
         peeked = true
     }
@@ -223,14 +238,14 @@ struct SpellCard: View {
             .buttonStyle(.plain)
             .accessibilityLabel(T("播放发音", "Play pronunciation"))
             .padding(.top, 14)
-            SpellLine(t: t, typed: typed, state: state, brush: brush)
+            SpellLine(t: t, typed: typed, state: state, hint: mine ? sp.hint : "", brush: brush)
                 .modifier(Shake(n: CGFloat(mine ? sp.misses : 0)))
                 .animation(.linear(duration: 0.36), value: sp.misses)
                 .padding(.top, 22)
         }
         .padding(.top, 36)
         .frame(maxWidth: .infinity)
-        .onAppear { sp.start(SpellCard.id(k, step), it.w) }
+        .onAppear { sp.start(SpellCard.id(k, step), it.w, twins: Similar.twins(k, store: store)) }
         .onChange(of: sp.typed) { _, v in if sp.key == SpellCard.id(k, step) { kept.typed = v } }
         .onChange(of: sp.state) { _, v in
             guard sp.key == SpellCard.id(k, step) else { return }
@@ -255,13 +270,14 @@ private struct SpellLine: View {
     let t: SpellTarget
     let typed: [Character]
     let state: Speller.State
+    let hint: String
     let brush: CGFloat
 
     var body: some View {
         let n = CGFloat(max(1, t.chars.count))
         let size = min(MAC ? 58 : 50, (MAC ? 620 : 322) / (n * 0.56))
         let w = max(120, n * 0.56 * size)
-        let judged = state == .wrong || state == .right
+        let judged = state == .wrong || state == .other || state == .right
         let diff = state == .wrong ? SpellRun.compare(typed, t) : (bad: [], lost: [])
         VStack(spacing: 0) {
             HStack(spacing: 1) {
@@ -271,7 +287,7 @@ private struct SpellLine: View {
             .frame(width: w, height: size * 1.3, alignment: judged ? .center : .leading)
             .animation(.easeOut(duration: 0.18), value: judged)
             ZStack(alignment: .leading) {
-                Capsule().fill(state == .wrong ? Theme.red : Theme.line).frame(width: w, height: 3)
+                Capsule().fill(state == .wrong ? Theme.red : (state == .other ? Theme.gold : Theme.line)).frame(width: w, height: 3)
                 if state == .typing {
                     Capsule().fill(Theme.hl)
                         .frame(width: w * CGFloat(typed.count) / CGFloat(max(1, t.slots.count)), height: 3)
@@ -285,7 +301,8 @@ private struct SpellLine: View {
                 }
             }
             .padding(.top, 2)
-            // Normally says how many letters are left; after a mistake or when showing the answer, shows the correct spelling with missed and wrong letters in gold
+            // Normally says how many letters are left; after another word with the same meaning, how this one begins;
+            // after a mistake or when showing the answer, shows the correct spelling with missed and wrong letters in gold
             ZStack(alignment: .top) {
                 Text(T("还差 \(t.slots.count - typed.count) 个字母", "\(t.slots.count - typed.count) letters to go"))
                     .font(.footnote)
@@ -293,6 +310,12 @@ private struct SpellLine: View {
                     .monospacedDigit()
                     .padding(.top, 12)
                     .opacity(state == .typing && typed.count < t.slots.count ? 1 : 0)
+                Text(T("意思也对，这里要拼的词以 \(hint) 开头", "Same meaning, but this word starts with \(hint)"))
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.ink)
+                    .padding(.top, 12)
+                    .opacity(state == .other ? 1 : 0)
+                    .accessibilityHidden(state != .other)
                 VStack(spacing: 4) {
                     Text(answer(diff.lost)).font(face(size)).fixedSize()
                     Text(T("看一眼，再拼一次", "Take a look, then try again")).font(.footnote).foregroundStyle(Theme.sub)

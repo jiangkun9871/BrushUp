@@ -69,6 +69,30 @@ enum Similar {
         return (lookCache[k] ?? []).compactMap { store.byKey[$0] }
     }
 
+    /// Words that answer the same Chinese meaning with the same number of letters (baggage for luggage), in plain letters.
+    /// The spelling page can't tell from the meaning alone which one is asked for, so typing one of these isn't a mistake
+    static func twins(_ k: String, store: Store) -> Set<String> {
+        let x = index(store)
+        guard let w = x.wordOf[k] else { return [] }
+        let me = SpellTarget(w).letters
+        let mine = x.posOf[k] ?? []
+        func fits(_ ok: String) -> Bool {       // affect is a verb and effect a noun: the page shows which is meant
+            let p = x.posOf[ok] ?? []
+            return mine.isEmpty || p.isEmpty || !p.isDisjoint(with: mine)
+        }
+        var out: [String] = []
+        for sg in x.segsOf[k] ?? [] {
+            out += (x.segIndex[sg] ?? []).filter { $0 != k && fits($0) }.compactMap { x.wordOf[$0] }
+        }
+        if let ex = store.extra(k), ex.count > 8 {
+            for s in ex[8].split(separator: ",").map({ $0.trimmingCharacters(in: .whitespaces) }) {
+                if let ok = x.keyOfLower[s.lowercased()], !fits(ok) { continue }
+                out.append(s)
+            }
+        }
+        return Set(out.map { SpellTarget($0).letters }.filter { $0.count == me.count && $0 != me })
+    }
+
     static func nearMeaning(_ k: String, store: Store) -> [WordItem] {
         let x = index(store)
         if nearCache[k] == nil { nearCache[k] = nearKeys(x, k, extra: store.extra(k)) }

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Meanings, examples and usage notes that come with the sample book (examples.json)
+/// Examples, usage notes and synonyms that come with the sample book (examples.json)
 struct SampleBook: Decodable {
     struct Note: Codable {
         let t: String           // the meaning the words share
@@ -8,6 +8,7 @@ struct SampleBook: Decodable {
     }
     let examples: [String: [String]]        // word → [example, translation]
     let notes: [Note]
+    let synonyms: [String: String]          // word → another word that fits the same meaning
 
     static let shared: SampleBook? = {
         guard let url = Bundle.main.url(forResource: "examples", withExtension: "json"),
@@ -20,7 +21,7 @@ struct SampleBook: Decodable {
         guard let ex = examples[word], ex.count == 2 else { return nil }
         let mine = notes.filter { $0.u.contains { $0.first == word } }
         let json = mine.isEmpty ? "" : (try? JSONEncoder().encode(mine)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
-        return ["", ex[0], ex[1], "", "", "", version, json, ""]
+        return ["", ex[0], ex[1], "", "", "", version, json, synonyms[word] ?? ""]
     }
 }
 
@@ -30,7 +31,7 @@ enum Dict {
     private static var inflight = Set<String>()
     private static var failed = Set<String>()
     /// Version of the look-up rules. Words fetched under another version are looked up again when their turn comes
-    static let version = "w1"
+    static let version = "w2"
 
     /// Stored format: [UK phonetic, example, translation, meaning, US phonetic, dictionary meanings, version, usage notes (JSON), synonyms (comma-separated)]
     static func needsFetch(_ ex: [String]?) -> Bool {

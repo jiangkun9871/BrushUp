@@ -2,6 +2,12 @@
 
 Newest first. The version is shown at the bottom of the Settings page.
 
+## 1.1 (2026-12-22)
+
+- Spelling: typing another word with the same meaning and length, such as baggage for luggage, no longer counts as a mistake. The page says how the word it wants begins and plays it again.
+- The load simulation now uses a memory model that forgets (FSRS-4.5) instead of a fixed recognition rate, and compares the schedule with SM-2 and FSRS-4.5.
+- Fixed: the English tip before spelling said "the 1 words" when there was only one.
+
 ## 1.0 (2026-12-22)
 
 First public version.

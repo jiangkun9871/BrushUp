@@ -35,6 +35,13 @@
 
 <table>
   <tr>
+    <td width="34%"><picture><img src="docs/images/demo.svg" alt="在手机上背单词：一个不认识的词，一个认识的词，再把它拼出来" width="100%"></picture></td>
+    <td><b>不认识？</b><br>点一下卡片。答案打开，有全部释义、例句和相关的词，过几张卡片它还会再出现。<br><br><b>认识？</b><br>往左滑。答案会打开让你核对，记错了就点一下卡片。<br><br><b>再拼一遍。</b><br>过关的词，看意思、听发音把它拼出来。<i>baggage</i> 和 <i>luggage</i> 意思一样，拼成它不算错，页面会提示要拼的词以什么开头。</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
     <td width="25%"><img src="docs/images/study.webp" alt="背诵卡片，单词是 curious"></td>
     <td width="25%"><img src="docs/images/answer.webp" alt="卡片背面，有释义和例句"></td>
     <td width="25%"><img src="docs/images/listening.webp" alt="听音卡片，单词被盖住"></td>
@@ -60,7 +67,9 @@
   </tr>
 </table>
 
-Mac 版多了侧边栏，可以全程用键盘操作。界面有中文和英文两种（截图为英文界面）。
+Mac 版多了侧边栏，可以全程用键盘操作，进度和手机上的一样。界面有中文和英文两种（截图为英文界面）。
+
+<img src="docs/images/mac.webp" alt="Mac 和 iPhone 上的刷百遍，今天的数字一样" width="100%">
 
 <a name="zh-hans-method"></a>
 
@@ -90,19 +99,14 @@ d^{*} = \underset{|x - d| \le w_\ell}{\arg\min} \; \mathrm{load}(x)
 | 间隔（天） | 1 | 2 | 4 | 7 | 15 | 30 | 60 |
 | 可挪动（± 天） | 0 | 0 | 1 | 1 | 2 | 4 | 7 |
 
-下图左边是怎么挑日子，右边模拟一个人：工作日每天学 16 个新词，周末每天学 100 个，复习时有 87% 能认出来。
+下图左边是怎么挑日子，右边模拟一个人：工作日每天学 16 个新词，周末每天学 100 个。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/load-dark.zh-Hans.svg">
   <img src="docs/images/load-light.zh-Hans.svg" alt="左：复习挪到前后几天里最空的一天。右：错开高峰前后，每天的复习量" width="100%">
 </picture>
 
-模拟 200 次，取第 30 到 75 天的平均值：
-
-| 每天复习的词数 | 平均 | 最忙的一天 | 标准差 | 相邻两天相差 |
-| :-- | --: | --: | --: | --: |
-| 不错开 | 271 | 394 | 72 | 56 |
-| 错开高峰 | **260** | **360** | **45** | **29** |
+模拟 200 个人，相邻两天的复习量平均相差从 54 个降到 29 个，记住的词没有变少（见第 5 节）。
 
 模拟程序直接使用应用自己的规则，可以在命令行里重跑：
 
@@ -130,6 +134,22 @@ D = \max(0, n - (\ell - 1)) + 2f + 2s
 ```
 
 其中 $s$ 是反应慢的次数（默认超过 5 秒算慢）。难度 $D \ge 6$ 就收进来；在三个不同的日子都第一眼认出来，就移出去。
+
+### 5. 和 SM-2、FSRS 对比
+
+让 200 个模拟的人各学 120 天：工作日每天 16 个新词，周末每天 100 个，其中一半第一眼就认识。他们的记忆按 [FSRS-4.5](https://github.com/open-spaced-repetition/awesome-fsrs/wiki/The-Algorithm) 的默认参数计算，隔得越久越容易忘。「最忙一天」和「相邻两天相差」取第 30 到 75 天。
+
+| 复习安排 | 120 天总复习次数 | 最忙一天 | 相邻两天相差 | 复习时认识 | 120 天后还记得 |
+|---|---:|---:|---:|---:|---:|
+| **刷百遍** | 19,751 | 317 | **29** | 91.7% | 96.3% |
+| 刷百遍，不错开高峰 | 20,008 | 343 | 54 | 92.0% | 95.9% |
+| [SM-2](https://super-memory.org/english/ol/sm2.htm) | 14,861 | 364 | 77 | 87.2% | 94.3% |
+| FSRS-4.5，目标 90% | 15,770 | 279 | 37 | 89.0% | 95.3% |
+| FSRS-4.5，目标 93% | 19,605 | 320 | 44 | 91.8% | 96.5% |
+
+- **错开高峰几乎不影响记忆。** 相邻两天的差距少了将近一半，复习时的认识率只低 0.3 个百分点，最后记住的一样多。
+- **固定间隔不吃亏。** 认识率相同时，FSRS-4.5 要复习的次数和刷百遍差不多。SM-2 和目标 90% 的 FSRS-4.5 能少复习 20%～25%，但中途忘掉的词更多。
+- **局限。** 这是用平均参数做的模拟，没有真人数据。模拟的记忆用的就是 FSRS 自己的模型，所以对 FSRS 有利。Anki 从 24.11 版起也自带[类似的负载均衡](<https://forums.ankiweb.net/t/native-implementation-of-load-balance/46007>)，这里的 SM-2 和 FSRS 都没有加。
 
 <a name="zh-hans-architecture"></a>
 
@@ -212,6 +232,13 @@ BrushUp（刷百遍）把一本單字書變成每天的計畫。它決定每天�
 
 <table>
   <tr>
+    <td width="34%"><picture><img src="docs/images/demo.svg" alt="在手機上背單字：一個不認識的詞，一個認識的詞，再把它拼出來" width="100%"></picture></td>
+    <td><b>不認識？</b><br>點一下卡片。答案打開，有全部釋義、例句和相關的詞，過幾張卡片它還會再出現。<br><br><b>認識？</b><br>往左滑。答案會打開讓你核對，記錯了就點一下卡片。<br><br><b>再拼一遍。</b><br>過關的詞，看意思、聽發音把它拼出來。<i>baggage</i> 和 <i>luggage</i> 意思一樣，拼成它不算錯，頁面會提示要拼的詞以什麼開頭。</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
     <td width="25%"><img src="docs/images/study.webp" alt="背誦卡片，單字是 curious"></td>
     <td width="25%"><img src="docs/images/answer.webp" alt="卡片背面，有釋義和例句"></td>
     <td width="25%"><img src="docs/images/listening.webp" alt="聽音卡片，單字被蓋住"></td>
@@ -237,7 +264,9 @@ BrushUp（刷百遍）把一本單字書變成每天的計畫。它決定每天�
   </tr>
 </table>
 
-Mac 版多了側邊欄，可以全程用鍵盤操作。介面有簡體中文和英文兩種（截圖為英文介面）。
+Mac 版多了側邊欄，可以全程用鍵盤操作，進度和手機上的一樣。介面有簡體中文和英文兩種（截圖為英文介面）。
+
+<img src="docs/images/mac.webp" alt="Mac 和 iPhone 上的刷百遍，今天的數字一樣" width="100%">
 
 <a name="zh-hant-method"></a>
 
@@ -267,19 +296,14 @@ d^{*} = \underset{|x - d| \le w_\ell}{\arg\min} \; \mathrm{load}(x)
 | 間隔（天） | 1 | 2 | 4 | 7 | 15 | 30 | 60 |
 | 可挪動（± 天） | 0 | 0 | 1 | 1 | 2 | 4 | 7 |
 
-下圖左邊是怎麼挑日子，右邊模擬一個人：平日每天學 16 個新詞，週末每天學 100 個，複習時有 87% 能認出來。
+下圖左邊是怎麼挑日子，右邊模擬一個人：平日每天學 16 個新詞，週末每天學 100 個。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/load-dark.zh-Hant.svg">
   <img src="docs/images/load-light.zh-Hant.svg" alt="左：複習挪到前後幾天裡最空的一天。右：錯開高峰前後，每天的複習量" width="100%">
 </picture>
 
-模擬 200 次，取第 30 到 75 天的平均值：
-
-| 每天複習的詞數 | 平均 | 最忙的一天 | 標準差 | 相鄰兩天相差 |
-| :-- | --: | --: | --: | --: |
-| 不錯開 | 271 | 394 | 72 | 56 |
-| 錯開高峰 | **260** | **360** | **45** | **29** |
+模擬 200 個人，相鄰兩天的複習量平均相差從 54 個降到 29 個，記住的詞沒有變少（見第 5 節）。
 
 模擬程式直接使用應用程式自己的規則，可以在命令列裡重跑：
 
@@ -307,6 +331,22 @@ D = \max(0, n - (\ell - 1)) + 2f + 2s
 ```
 
 其中 $s$ 是反應慢的次數（預設超過 5 秒算慢）。難度 $D \ge 6$ 就收進來；在三個不同的日子都第一眼認出來，就移出去。
+
+### 5. 和 SM-2、FSRS 比較
+
+讓 200 個模擬的人各學 120 天：平日每天 16 個新詞，週末每天 100 個，其中一半第一眼就認識。他們的記憶按 [FSRS-4.5](https://github.com/open-spaced-repetition/awesome-fsrs/wiki/The-Algorithm) 的預設參數計算，隔得越久越容易忘。「最忙一天」和「相鄰兩天相差」取第 30 到 75 天。
+
+| 複習安排 | 120 天總複習次數 | 最忙一天 | 相鄰兩天相差 | 複習時認識 | 120 天後還記得 |
+|---|---:|---:|---:|---:|---:|
+| **刷百遍** | 19,751 | 317 | **29** | 91.7% | 96.3% |
+| 刷百遍，不錯開高峰 | 20,008 | 343 | 54 | 92.0% | 95.9% |
+| [SM-2](https://super-memory.org/english/ol/sm2.htm) | 14,861 | 364 | 77 | 87.2% | 94.3% |
+| FSRS-4.5，目標 90% | 15,770 | 279 | 37 | 89.0% | 95.3% |
+| FSRS-4.5，目標 93% | 19,605 | 320 | 44 | 91.8% | 96.5% |
+
+- **錯開高峰幾乎不影響記憶。** 相鄰兩天的差距少了將近一半，複習時的認識率只低 0.3 個百分點，最後記住的一樣多。
+- **固定間隔不吃虧。** 認識率相同時，FSRS-4.5 要複習的次數和刷百遍差不多。SM-2 和目標 90% 的 FSRS-4.5 能少複習 20%～25%，但中途忘掉的詞更多。
+- **侷限。** 這是用平均參數做的模擬，沒有真人資料。模擬的記憶用的就是 FSRS 自己的模型，所以對 FSRS 有利。Anki 從 24.11 版起也內建[類似的負載平衡](<https://forums.ankiweb.net/t/native-implementation-of-load-balance/46007>)，這裡的 SM-2 和 FSRS 都沒有加。
 
 <a name="zh-hant-architecture"></a>
 
@@ -378,6 +418,13 @@ A sample book of 60 words is included, with meanings and examples written for th
 
 <table>
   <tr>
+    <td width="34%"><picture><img src="docs/images/demo.svg" alt="Studying on the phone: a word that is not known, one that is, and spelling it" width="100%"></picture></td>
+    <td><b>Don't know it?</b><br>Tap the card. The answer opens with all meanings, an example and related words, and the word comes back a few cards later.<br><br><b>Know it?</b><br>Swipe left. The answer opens so you can check yourself. Tap the card if you were wrong.<br><br><b>Now spell it.</b><br>Words that have passed are spelled from their meaning and sound. <i>Baggage</i> means the same as <i>luggage</i>, so it isn't marked wrong: the page says how the word it wants begins.</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
     <td width="25%"><img src="docs/images/study.webp" alt="Study card showing the word curious"></td>
     <td width="25%"><img src="docs/images/answer.webp" alt="Back of the card with meanings and an example"></td>
     <td width="25%"><img src="docs/images/listening.webp" alt="Listening card with the word hidden"></td>
@@ -403,7 +450,9 @@ A sample book of 60 words is included, with meanings and examples written for th
   </tr>
 </table>
 
-The Mac version adds a sidebar and full keyboard control. The interface is available in English and Chinese.
+The Mac version adds a sidebar and full keyboard control, and has the same progress as the phone. The interface is available in English and Chinese.
+
+<img src="docs/images/mac.webp" alt="BrushUp on a Mac and an iPhone, showing the same numbers for today" width="100%">
 
 ## Method
 
@@ -431,19 +480,14 @@ If several days are equally light, the one closest to $d$ wins. The window $w_\e
 | Interval (days) | 1 | 2 | 4 | 7 | 15 | 30 | 60 |
 | Window (± days) | 0 | 0 | 1 | 1 | 2 | 4 | 7 |
 
-The figure shows (a) how a day is chosen and (b) one simulated learner who adds 16 new words on weekdays and 100 on weekend days, and recognises 87% of reviews.
+The figure shows (a) how a day is chosen and (b) one simulated learner who adds 16 new words on weekdays and 100 on weekend days.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/load-dark.svg">
   <img src="docs/images/load-light.svg" alt="Left: a review moves to the lightest day in its window. Right: reviews per day with and without load smoothing" width="100%">
 </picture>
 
-Averages over 200 simulated learners, days 30 to 75:
-
-| Reviews per day | Mean | Busiest day | Standard deviation | Change from day to day |
-| :-- | --: | --: | --: | --: |
-| Without smoothing | 271 | 394 | 72 | 56 |
-| With smoothing | **260** | **360** | **45** | **29** |
+Over 200 simulated learners, the average change from one day to the next falls from 54 reviews to 29, and as much is remembered as before (see part 5).
 
 The simulation compiles together with the app's own rules and can be run from the command line:
 
@@ -471,6 +515,22 @@ D = \max(0, n - (\ell - 1)) + 2f + 2s
 ```
 
 where $s$ is the number of slow answers (over five seconds by default). A word joins the list at $D \ge 6$. It leaves after being recognised at first sight on three different days.
+
+### 5. Comparison with SM-2 and FSRS
+
+200 simulated learners study for 120 days, with 16 new words on weekdays and 100 on weekend days, half of them known at first sight. Their memory follows [FSRS-4.5](https://github.com/open-spaced-repetition/awesome-fsrs/wiki/The-Algorithm) with its default parameters: the longer a word waits, the more likely it is forgotten. The busiest day and the change from day to day cover days 30 to 75.
+
+| Schedule | Reviews in 120 days | Busiest day | Change from day to day | Recognised in reviews | Remembered after 120 days |
+|---|---:|---:|---:|---:|---:|
+| **BrushUp** | 19,751 | 317 | **29** | 91.7% | 96.3% |
+| BrushUp without smoothing | 20,008 | 343 | 54 | 92.0% | 95.9% |
+| [SM-2](https://super-memory.org/english/ol/sm2.htm) | 14,861 | 364 | 77 | 87.2% | 94.3% |
+| FSRS-4.5, 90% target | 15,770 | 279 | 37 | 89.0% | 95.3% |
+| FSRS-4.5, 93% target | 19,605 | 320 | 44 | 91.8% | 96.5% |
+
+- **Smoothing costs almost no memory.** The change from one day to the next falls by almost half. Recognition in reviews is 0.3 points lower, and as much is remembered at the end.
+- **Fixed intervals hold up.** At the same recognition rate, FSRS-4.5 needs about as many reviews as BrushUp. SM-2 and FSRS-4.5 with its usual 90% target need 20 to 25% fewer, but more words are forgotten along the way.
+- **Limits.** This is a simulation with average parameters, not a study with real learners. It favours FSRS, because the simulated memory is FSRS's own model. Anki has had [a load balancer of its own](<https://forums.ankiweb.net/t/native-implementation-of-load-balance/46007>) since version 24.11; SM-2 and FSRS run without one here.
 
 ## Architecture
 

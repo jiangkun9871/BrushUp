@@ -216,7 +216,7 @@ struct StudyView: View {
         .onChange(of: s.checked) { _, on in party = on ? store.party() : nil }
         .onChange(of: s.spelling) { _, on in
             if on {
-                show(T("刚过关的 \(s.spell?.total ?? 0) 个，拼一遍", "Spell the \(s.spell?.total ?? 0) words you just passed"))
+                show(T("刚过关的 \(s.spell?.total ?? 0) 个，拼一遍", s.spell?.total == 1 ? "Spell the word you just passed" : "Spell the \(s.spell?.total ?? 0) words you just passed"))
             } else if s.spellReport.tried > 0 {
                 let r = s.spellReport
                 show(r.right == r.tried ? T("\(r.tried) 个全拼对了", "All \(r.tried) spelled right")
@@ -329,6 +329,9 @@ struct StudyView: View {
         let clean = speller.clean
         switch speller.put(c) {
         case .none: Feedback.tap(store.data.settings)
+        case .other:            // another word with the same meaning: not a mistake; say the word asked for again
+            Feedback.answer(.fuzzy, store.data.settings)
+            if store.data.settings.auto { say() }
         case .wrong:
             s.judgeSpell(false)
             Feedback.answer(.no, store.data.settings)
