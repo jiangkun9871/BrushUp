@@ -1032,6 +1032,7 @@ final class Store: ObservableObject {
             d.extras[k] = nil
             d.scr.remove(k)
             d.skill[k] = nil
+            d.revs[k] = nil
         }
         rebuild()
     }
@@ -1045,6 +1046,7 @@ final class Store: ObservableObject {
             d.checkFrom = nil
             d.logs = [:]
             d.skill = [:]
+            d.revs = [:]
         }
         marks.resetAt = Int(Date().timeIntervalSince1970)
     }

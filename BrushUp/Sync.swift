@@ -67,6 +67,7 @@ extension AppData {
             logs = [:]
             checks = []
             skill = [:]
+            revs = [:]
             checkFrom = o.checkFrom
             resetAt = o.resetAt
             r.any = true
@@ -89,6 +90,13 @@ extension AppData {
                 let m = AppData.mergeSkill(skill[k], v)
                 if m != skill[k] {
                     skill[k] = m
+                    r.any = true
+                }
+            }
+            for (k, v) in o.revs where revs[k] != v {
+                let m = ReviewLog.merge(revs[k] ?? [], v)
+                if m != revs[k] {
+                    revs[k] = m
                     r.any = true
                 }
             }

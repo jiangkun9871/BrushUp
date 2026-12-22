@@ -73,6 +73,7 @@ final class SessionModel: ObservableObject {
         let day: Int
         let kill: Bool
         let ear: [Int]
+        let revs: [Int]?
     }
     @Published private var history: [Step] = []
 
@@ -220,7 +221,7 @@ final class SessionModel: ObservableObject {
 
     private func pushStep(_ k: String, kill: Bool = false) {
         history.append(Step(round: capture(), k: k, prog: store.data.prog[k], hard: store.data.hard[k],
-                            stats: store.data.stats, day: Day.today, kill: kill, ear: Array(store.skill(k)[6...8])))
+                            stats: store.data.stats, day: Day.today, kill: kill, ear: Array(store.skill(k)[6...8]), revs: store.data.revs[k]))
         if history.count > 50 { history.removeFirst() }
     }
 
@@ -281,6 +282,7 @@ final class SessionModel: ObservableObject {
         store.mutate { d in
             d.prog[st.k] = st.prog
             d.hard[st.k] = st.hard
+            d.revs[st.k] = st.revs
             if st.day == Day.today { d.stats = st.stats }
             if d.skill[st.k] != nil { d.skill[st.k] = Array(AppData.padSkill(d.skill[st.k])[0..<6]) + st.ear }
         }
@@ -623,6 +625,7 @@ final class SessionModel: ObservableObject {
             d.prog[k] = p
             if kind == .new { d.stats.ns += secs } else { d.stats.rs += secs }
             guard r.first else { return }
+            d.revs[k] = ReviewLog.add(d.revs[k], t, ReviewLog.code(g, slow: slowSecs != nil, practice: false), after: p0)
             if r.fresh {
                 d.stats.nw += 1
                 if kind == .new { d.stats.nc += 1 }
@@ -694,6 +697,8 @@ final class SessionModel: ObservableObject {
             tried.insert(k)
             nRev += 1
             if g == .yes && slowSecs == nil { nFirst += 1 }
+            let code = ReviewLog.code(g, slow: slowSecs != nil, practice: true)
+            store.mutate { $0.revs[k] = ReviewLog.add($0.revs[k], Day.today, code, after: $0.prog[k]) }
             if store.recordHardDay(k, g != .no, slow: slowSecs != nil || g == .fuzzy) { nPass += 1 }
             noteEar(k, g)
             n = g == .yes ? 0 : (g == .fuzzy ? 1 : 2)

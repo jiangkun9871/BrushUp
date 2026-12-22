@@ -2,6 +2,10 @@
 
 Newest first. The version is shown at the bottom of the Settings page.
 
+## 1.2 (2026-12-22)
+
+- Every review is now kept: the day, and whether the word was known, unsure, forgotten or slow. The schedule doesn't change; the record makes it possible to test other schedules, such as FSRS, against real answers later. It is saved with the progress, synced and backed up.
+
 ## 1.1 (2026-12-22)
 
 - Spelling: typing another word with the same meaning and length, such as baggage for luggage, no longer counts as a mistake. The page says how the word it wants begins and plays it again.

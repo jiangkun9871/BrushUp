@@ -122,6 +122,39 @@ func applyGrade(_ p0: [Int]?, _ g: Answer, _ t: Int, _ needPrev: Int?) -> GradeR
     return GradeResult(p: [st, lv, due, lap, reps, ld], need: need, first: first, fresh: fresh)
 }
 
+/// Every review of a word, oldest first, one number each: day × 10 + answer. The gaps between reviews follow from the days.
+/// Answers: 0 not known, 1 unsure, 2 known, 3 known but slow; 4 more for focus practice. Only the first answer of a day is kept.
+/// -(day × 10 + level) stands for a review whose answer wasn't recorded, because it was done before this log began.
+/// The schedule doesn't use the log. It is there to test other schedules against real answers later
+enum ReviewLog {
+    static func code(_ g: Answer, slow: Bool, practice: Bool) -> Int {
+        (g == .no ? 0 : (g == .fuzzy ? 1 : (slow ? 3 : 2))) + (practice ? 4 : 0)
+    }
+
+    /// p = the word's progress before this answer. If its last review is missing here, that day and the level it led to go in first
+    static func add(_ log: [Int]?, _ day: Int, _ code: Int, after p: [Int]?) -> [Int] {
+        var new = [day * 10 + code]
+        if let p = p, p.count >= 6, p[4] > 0, p[5] > 0 { new.append(-(p[5] * 10 + min(max(p[1], 1), MAX_LV))) }
+        let have = Set((log ?? []).map(slot))
+        return merge(log ?? [], new.filter { !have.contains(slot($0)) })
+    }
+
+    /// Logs from two devices put together. The order doesn't matter, so both end up with the same log
+    static func merge(_ a: [Int], _ b: [Int]) -> [Int] {
+        var at: [Int: Int] = [:]
+        for v in a + b {
+            let s = slot(v)
+            guard let old = at[s] else { at[s] = v; continue }
+            // The same day on both: a recorded answer beats a missing one, and forgetting beats knowing
+            at[s] = (old > 0) == (v > 0) ? min(old, v) : max(old, v)
+        }
+        return at.keys.sorted().map { at[$0]! }
+    }
+
+    /// One place per day for reviews and one for focus practice
+    private static func slot(_ v: Int) -> Int { abs(v) / 10 * 2 + (v > 0 && v % 10 >= 4 ? 1 : 0) }
+}
+
 /// Day number: the day changes at 4 a.m.
 enum Day {
     static var local: Calendar {
@@ -368,6 +401,8 @@ struct AppData: Codable {
     /// [days spelled right first time, last spelling day, misspellings, days picked right in quizzes, last quiz day, wrong picks,
     ///   days recognised by ear, last listening day, times not recognised by ear]
     var skill: [String: [Int]] = [:]
+    /// Every review of each word (see ReviewLog)
+    var revs: [String: [Int]] = [:]
     /// Checked-in days (that day's reviews and new words were all finished)
     var checks: [Int] = []
     /// When check-ins started. Before this there was no record of finishing, so any day with study counts
@@ -383,7 +418,7 @@ struct AppData: Codable {
     var resetAt = 0     // when study progress was reset
 
     enum CodingKeys: String, CodingKey {
-        case chapters, prog, extras, scr, settings, stats, hist, seed, pos, hard, skill, checks, checkFrom, logs, mod, setAt, chapAt, resetAt
+        case chapters, prog, extras, scr, settings, stats, hist, seed, pos, hard, skill, revs, checks, checkFrom, logs, mod, setAt, chapAt, resetAt
     }
     init() {}
     init(from d: Decoder) throws {
@@ -399,6 +434,7 @@ struct AppData: Codable {
         pos = (try? c.decode([String: Int].self, forKey: .pos)) ?? [:]
         hard = (try? c.decode([String: [Int]].self, forKey: .hard)) ?? [:]
         skill = (try? c.decode([String: [Int]].self, forKey: .skill)) ?? [:]
+        revs = (try? c.decode([String: [Int]].self, forKey: .revs)) ?? [:]
         checks = (try? c.decode([Int].self, forKey: .checks)) ?? []
         checkFrom = try? c.decode(Int.self, forKey: .checkFrom)
         logs = (try? c.decode([String: [[Int]]].self, forKey: .logs)) ?? [:]
