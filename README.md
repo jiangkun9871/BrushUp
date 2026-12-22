@@ -1,6 +1,6 @@
-<div align="center">
+<div id="en" align="center">
 
-<a name="en"></a><picture>
+<picture>
   <img src="docs/images/banner.svg" alt="BrushUp (刷百遍): a spaced-repetition vocabulary app for iPhone and Mac" width="100%">
 </picture>
 
@@ -203,9 +203,9 @@ Other parts have their own terms:
 
 <br>
 
-<div align="center">
+<div id="zh-hans" align="center">
 
-<a name="zh-hans"></a><picture>
+<picture>
   <img src="docs/images/banner.svg" alt="刷百遍（BrushUp）：iPhone 和 Mac 上的间隔重复背单词应用" width="100%">
 </picture>
 
@@ -416,9 +416,9 @@ tools/
 
 <br>
 
-<div align="center">
+<div id="zh-hant" align="center">
 
-<a name="zh-hant"></a><picture>
+<picture>
   <img src="docs/images/banner.svg" alt="刷百遍（BrushUp）：iPhone 和 Mac 上的間隔重複背單字應用程式" width="100%">
 </picture>
 
