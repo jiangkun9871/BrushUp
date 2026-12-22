@@ -2,6 +2,14 @@
 
 Newest first. The version is shown at the bottom of the Settings page.
 
+## 1.3 (2026-12-22)
+
+- Similar meanings: a word already shown as a look-alike is no longer repeated there, and synonyms from a dictionary have to share a meaning and a part of speech with the word.
+- The recognition rate behind the review forecast no longer jumps after a few hundred answers.
+- The iPhone version shows how long it still opens at the bottom of the Settings page, and sends a notification the evening before it has to be installed again.
+- On first launch the interface follows the system language.
+- Numbers from 1,000 up are written the same way everywhere, a day with one or two new words no longer shows as a hairline in the chart, and the compare page says what grey words are.
+
 ## 1.2 (2026-12-22)
 
 - Every review is now kept: the day, and whether the word was known, unsure, forgotten or slow. The schedule doesn't change; the record makes it possible to test other schedules, such as FSRS, against real answers later. It is saved with the progress, synced and backed up.

@@ -173,7 +173,7 @@ Get the code first: **Code → Download ZIP** at the top of this page, or clone 
 5. Choose the iPhone as the destination and press **Run**.
 6. If the iPhone says the developer isn't trusted, go to **Settings → General → VPN & Device Management**, tap your account and trust it. Then open the app again.
 
-With a free account the app stops opening after 7 days. Press **Run** again to renew it, without deleting the app first: your progress stays.
+With a free account the app stops opening after 7 days. Press **Run** again to renew it, without deleting the app first: your progress stays. The date is at the bottom of the Settings page, and if notifications are allowed, a reminder comes the evening before.
 
 The app works offline: words are read aloud by the system voice, and the sample book brings its own examples. For imported books, an example is looked up in Wiktionary the first time a word appears and then stored on the device. If Wiktionary can't be reached, the card simply shows no example.
 

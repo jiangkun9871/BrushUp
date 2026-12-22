@@ -923,9 +923,9 @@ struct RelatedWords: View {
 
     var body: some View {
         let look = Similar.lookAlike(k, store: store)
-        let near = Similar.nearMeaning(k, store: store)
+        let near = Similar.nearMeaning(k, store: store).filter { o in !look.contains { $0.k == o.k } }      // process / progress: once is enough
         let disc = Similar.discrimination(k, store: store)
-        if !look.isEmpty || !near.isEmpty {
+        if !look.isEmpty || !near.isEmpty || !disc.isEmpty {
             VStack(alignment: .leading, spacing: 16) {
                 Rectangle().fill(Theme.line).frame(height: 1)
                 if !look.isEmpty {
@@ -933,7 +933,7 @@ struct RelatedWords: View {
                         ForEach(look) { o in row(o, mark: Similar.diffRange(word, o.w)) }
                     }
                 }
-                if !near.isEmpty {
+                if !near.isEmpty || !disc.isEmpty {
                     section(T("意近词", "Similar meaning")) {
                         ForEach(near) { o in row(o, mark: nil) }
                         if !disc.isEmpty { discView(disc) }

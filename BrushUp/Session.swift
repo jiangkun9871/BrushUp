@@ -1014,6 +1014,7 @@ enum Reminder {
 
     static func reschedule(_ store: Store) {
         guard !MAC else { return }      // Only the phone reminds, otherwise both devices ring at once
+        Signature.remind()
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: (0..<14).map { prefix + "\($0)" })
         guard store.data.settings.remind else { return }

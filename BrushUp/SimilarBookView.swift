@@ -111,17 +111,18 @@ struct SimilarBookView: View {
     }
 
     private func note(_ n: Int) -> String {
-        if !query.isEmpty { return n > 0 ? T("找到 \(n) 组", "\(n) groups") : T("没有找到「\(query)」。", "No match for “\(query)”.") }
+        if !query.isEmpty { return n > 0 ? T("找到 \(grouped(n)) 组", "\(grouped(n)) groups") : T("没有找到「\(query)」。", "No match for “\(query)”.") }
         if loading { return "" }
+        let grey = store.counts().known > 0 ? T("灰色的词是你划掉的。", " Grey words are ones you crossed off.") : ""
         switch tab {
         case .mine:
-            return n > 0 ? T("\(n) 组。背的时候忘过、练的时候选错过的词，和容易跟它混的放在一起，最该看的在前。",
-                             "\(n) groups around words you've forgotten or mixed up, worst first.")
+            return n > 0 ? T("\(grouped(n)) 组。背的时候忘过、练的时候选错过的词，和容易跟它混的放在一起，最该看的在前。",
+                             "\(grouped(n)) groups around words you've forgotten or mixed up, worst first.")
                          : T("还没有。背的时候忘过的词，会和容易跟它混的一起出现在这里。", "Nothing yet. Words you forget will show up here next to the ones they get mixed up with.")
         case .look:
-            return T("\(n) 组长得像、容易看错的词，不一样的字母标红。", "\(n) groups that look alike. Letters that differ are in red.")
+            return T("\(grouped(n)) 组长得像、容易看错的词，不一样的字母标红。", "\(grouped(n)) groups that look alike. Letters that differ are in red.") + grey
         case .near:
-            return T("\(n) 组中文意思相同的词。写了区别的排在前面。", "\(n) groups that share a meaning. Those with notes on the difference come first.")
+            return T("\(grouped(n)) 组中文意思相同的词。写了区别的排在前面。", "\(grouped(n)) groups that share a meaning. Those with notes on the difference come first.") + grey
         }
     }
 

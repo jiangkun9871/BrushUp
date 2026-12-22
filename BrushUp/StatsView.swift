@@ -29,6 +29,9 @@ struct StatsView: View {
     }
 }
 
+/// 5833 → 5,833
+func grouped(_ n: Int) -> String { n.formatted(.number.locale(Locale(identifier: "en_US"))) }
+
 /// Overall progress: how many words are in each state, and the levels of those being learned
 struct ProgressCard: View {
     @EnvironmentObject var relay: Relay
@@ -38,7 +41,7 @@ struct ProgressCard: View {
         let c = store.counts()
         let solid = c.lv[SOLID_LV...MAX_LV].reduce(0, +)
         VStack(alignment: .leading, spacing: 12) {
-            Text(T("总进度 \(c.total) 词", "Progress: \(c.total) words")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+            Text(T("总进度 \(grouped(c.total)) 词", "Progress: \(grouped(c.total)) words")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
                 .frame(minHeight: MAC ? 36 : 0)      // on the Mac, level with the title of the block on the left
             SegBar(parts: [(c.known, Theme.known), (c.master, Theme.primary), (solid, Theme.gold), (c.learn - solid, Theme.gold.opacity(0.4)), (c.neu, Theme.newC), (c.un, Theme.line)],
                    total: c.total)
@@ -93,7 +96,7 @@ struct ProgressCard: View {
         HStack(spacing: 5) {
             Circle().fill(col).frame(width: 8, height: 8)
             Text(t).foregroundStyle(Theme.sub)
-            Text("\(n)").fontWeight(.semibold).monospacedDigit()
+            Text(grouped(n)).fontWeight(.semibold).monospacedDigit()
         }
         .font(.footnote)
     }
@@ -111,8 +114,8 @@ struct ChartCallout: View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title).font(.caption2).foregroundStyle(Theme.sub)
             HStack(spacing: 8) {
-                dot(Theme.chart1, "\(revWord) \(rev)")
-                dot(newColor, T("新学 \(new)", "New \(new)"))
+                dot(Theme.chart1, "\(revWord) \(grouped(rev))")
+                dot(newColor, T("新学 \(grouped(new))", "New \(grouped(new))"))
             }
             .font(.caption.weight(.semibold))
             .foregroundStyle(Theme.ink)
@@ -322,7 +325,7 @@ struct HistoryCard: View {
                 .frame(width: 200)
             }
             HStack(alignment: .firstTextBaseline, spacing: 16) {
-                stat("\(totalRev + totalNew)", T("次", "answers"))
+                stat(grouped(totalRev + totalNew), T("次", "answers"))
                 legend(T("复习", "Reviewed"), totalRev, Theme.chart1)
                 legend(T("新学", "New"), totalNew, Theme.chart2)
                 Spacer(minLength: 0)
@@ -341,13 +344,13 @@ struct HistoryCard: View {
                     } else {
                         // reviews below (navy), new words above (yellow), both rounded, with a gap between
                         if d.rev > 0 {
-                            BarMark(x: .value("日期", key), yStart: .value("词数", 0.0), yEnd: .value("词数", Double(d.rev)), width: barW)
+                            BarMark(x: .value("日期", key), yStart: .value("词数", 0.0), yEnd: .value("词数", max(stub, Double(d.rev))), width: barW)
                                 .foregroundStyle(Theme.chart1.opacity(0.9 * fade))
                                 .cornerRadius(radius)
                         }
                         if d.new > 0 {
-                            let lo = d.rev > 0 ? Double(d.rev) + gap : 0.0
-                            BarMark(x: .value("日期", key), yStart: .value("词数", lo), yEnd: .value("词数", Double(d.new) + lo), width: barW)
+                            let lo = d.rev > 0 ? max(stub, Double(d.rev)) + gap : 0.0     // one or two new words still show as a dot, not a hairline
+                            BarMark(x: .value("日期", key), yStart: .value("词数", lo), yEnd: .value("词数", max(stub, Double(d.new)) + lo), width: barW)
                                 .foregroundStyle(Theme.chart2.opacity(0.9 * fade))
                                 .cornerRadius(radius)
                         }
@@ -392,9 +395,9 @@ struct HistoryCard: View {
             // The average covers the current page only
             Text(active == 0 && avgs.all == 0
                  ? T("还没有记录。", "Nothing recorded yet.")
-                 : (range == 7 ? T("周平均 \(avgs.week)", "Weekly average \(avgs.week)")
-                    : range == 30 ? T("月平均 \(avgs.month)", "Monthly average \(avgs.month)")
-                    : T("总平均 \(avgs.all)", "Overall average \(avgs.all)")))
+                 : (range == 7 ? T("周平均 \(grouped(avgs.week))", "Weekly average \(grouped(avgs.week))")
+                    : range == 30 ? T("月平均 \(grouped(avgs.month))", "Monthly average \(grouped(avgs.month))")
+                    : T("总平均 \(grouped(avgs.all))", "Overall average \(grouped(avgs.all))")))
                 .font(.caption)
                 .foregroundStyle(Theme.sub)
                 .monospacedDigit()
@@ -412,7 +415,7 @@ struct HistoryCard: View {
                     rate(p, T("第一眼认识", "Known at first sight"))
                     if s.en > 0 { rate(Int((Double(s.eo) / Double(s.en) * 100).rounded()), T("听音认出", "Known by ear")) }
                 }
-                Text(s.rc < 100 ? T("从 12 月 22 日开始记，现在记了 \(s.rc) 个，多背一些才准。", "Recorded since Dec 22. \(s.rc) so far; it gets more accurate as you go.")
+                Text(s.rc < 100 ? T("现在只记了 \(s.rc) 次，多背一些才准。", "Only \(s.rc) answers so far; it gets more accurate as you go.")
                      : (p < 80 ? T("低于 80%，忘得有点多：可以少学点新词，先把复习背完。", "Below 80%: try fewer new words and finish your reviews first.")
                         : T("80% 以上，现在的量和间隔合适。", "Above 80%: your pace and gaps are about right.")))
                     .font(.caption)
@@ -449,7 +452,7 @@ struct HistoryCard: View {
         HStack(spacing: 5) {
             Circle().fill(c).frame(width: 8, height: 8)
             Text(t).foregroundStyle(Theme.sub)
-            Text("\(n)").fontWeight(.semibold).monospacedDigit()
+            Text(grouped(n)).fontWeight(.semibold).monospacedDigit()
         }
         .font(.footnote)
     }
@@ -480,8 +483,8 @@ struct ForecastCard: View {
                 .frame(width: 190)
             }
             HStack(spacing: 18) {
-                legend(T("复习", "Reviews"), T("\(totalRev) 次", "\(totalRev)"), Theme.chart1)
-                legend(T("新学", "New"), T("\(totalNew) 个", "\(totalNew)"), Theme.chart2)
+                legend(T("复习", "Reviews"), T("\(grouped(totalRev)) 次", grouped(totalRev)), Theme.chart1)
+                legend(T("新学", "New"), T("\(grouped(totalNew)) 个", grouped(totalNew)), Theme.chart2)
                 Spacer()
             }
             // When a day is selected, the others fade as in the bar chart above (no dashed line) and only that day stays bright

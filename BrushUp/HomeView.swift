@@ -174,16 +174,16 @@ struct HomeView: View {
                              "Your daily limit is \(daily) new words, but only \(c.neu) sifted words are left to learn. New words only come from sifted words, so today has at most \(c.neu)."))
                         .font(.footnote)
                         .foregroundStyle(Theme.sub)
-                    Button(T("剩下 \(c.un) 个没筛的词，也直接加入背诵", "Add the other \(c.un) unsifted words to study too")) { confirmAll = true }
+                    Button(T("剩下 \(grouped(c.un)) 个没筛的词，也直接加入背诵", "Add the other \(grouped(c.un)) unsifted words to study too")) { confirmAll = true }
                         .font(.footnote.weight(.semibold))
                 }
             } else if c.un > 0 {
-                Text(T("还有 \(c.un) 个词没筛，筛完后会排进新词。", "\(c.un) words aren't sifted yet. They'll join your new words once sifted."))
+                Text(T("还有 \(grouped(c.un)) 个词没筛，筛完后会排进新词。", "\(grouped(c.un)) words aren't sifted yet. They'll join your new words once sifted."))
                     .font(.footnote).foregroundStyle(Theme.sub)
             }
         }
         .cardBox()
-        .confirmationDialog(T("把没筛的 \(c.un) 个词都加入背诵？", "Add all \(c.un) unsifted words to study?"), isPresented: $confirmAll, titleVisibility: .visible) {
+        .confirmationDialog(T("把没筛的 \(grouped(c.un)) 个词都加入背诵？", "Add all \(grouped(c.un)) unsifted words to study?"), isPresented: $confirmAll, titleVisibility: .visible) {
             Button(T("加入背诵", "Add to study")) { store.setScreened(store.unscreenedKeys(), true) }
         } message: {
             Text(T("相当于把所有章节都标成「筛完」，以后不用再筛词。已经划掉的熟词不受影响；想改回来，可以在筛词页对某一章点「撤销」。",
@@ -305,8 +305,8 @@ struct HomeView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.ink)
                     Text(SimilarBookCache.ready && SimilarBookCache.stamp == store.indexStamp
-                         ? T("形近词 \(SimilarBookCache.look.count) 组 · 意近词 \(SimilarBookCache.near.count) 组",
-                             "\(SimilarBookCache.look.count) look-alike · \(SimilarBookCache.near.count) similar-meaning groups")
+                         ? T("形近词 \(grouped(SimilarBookCache.look.count)) 组 · 意近词 \(grouped(SimilarBookCache.near.count)) 组",
+                             "\(grouped(SimilarBookCache.look.count)) look-alike · \(grouped(SimilarBookCache.near.count)) similar-meaning groups")
                          : T("这本书里的形近词、意近词，按组整理", "Look-alikes and similar meanings in this book, grouped"))
                         .font(.footnote)
                         .foregroundStyle(Theme.sub)
@@ -331,10 +331,10 @@ struct HomeView: View {
         return Button { nav.tab = 1 } label: {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(T("最近 7 天背了 \(rev + new) 次", "\(rev + new) answers in the last 7 days"))
+                    Text(T("最近 7 天背了 \(grouped(rev + new)) 次", "\(grouped(rev + new)) answers in the last 7 days"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.ink)
-                    Text(T("复习 \(rev) · 新学 \(new)", "\(rev) reviewed · \(new) new"))
+                    Text(T("复习 \(grouped(rev)) · 新学 \(grouped(new))", "\(grouped(rev)) reviewed · \(grouped(new)) new"))
                         .font(.footnote)
                         .foregroundStyle(Theme.sub)
                 }

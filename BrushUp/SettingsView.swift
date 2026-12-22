@@ -46,7 +46,10 @@ struct SettingsView: View {
                     MenuCard {
                         MenuRow(icon: "questionmark.circle", title: T("使用说明", "How it works"), last: true) { HelpPage() }
                     }
-                    VersionLine()
+                    VStack(spacing: 5) {
+                        VersionLine()
+                        SignatureLine()
+                    }
                 }
                 .padding(.horizontal, 24)
                 .padding(.top, 6)
@@ -151,7 +154,7 @@ struct SettingsView: View {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(store.displayName(b)).foregroundStyle(Theme.ink)
-                            Text(T("\(b.count) 个词", "\(b.count) words"))
+                            Text(T("\(grouped(b.count)) 个词", "\(grouped(b.count)) words"))
                                 .font(.caption)
                                 .foregroundStyle(Theme.sub)
                                 .monospacedDigit()

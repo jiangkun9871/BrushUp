@@ -20,8 +20,8 @@ struct BookCard<D: View>: View {
                     Text(T("词书", "Books")).font(.system(size: 15 * ZOOM))
                     Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
                 }
-                Text(left > 0 ? T("共 \(c.total) 词，还有 \(left) 个没学", "\(c.total) words, \(left) still to learn")
-                              : T("共 \(c.total) 词，都学过了", "\(c.total) words, all studied"))
+                Text(left > 0 ? T("共 \(grouped(c.total)) 词，还有 \(grouped(left)) 个没学", "\(grouped(c.total)) words, \(grouped(left)) still to learn")
+                              : T("共 \(grouped(c.total)) 词，都学过了", "\(grouped(c.total)) words, all studied"))
                     .font(.subheadline)
                     .monospacedDigit()
                     .opacity(0.78)
@@ -431,7 +431,7 @@ struct HelpPage: View {
                 }
                 HelpTopic(T("记忆规则", "Review rules")) {
                     HelpItem(T("升级", "Moving up"),
-                    T("一共 7 级。当天第一次答「认识」升一级，各级之间隔 1、2、4、7、15、30、60 天。第 7 级再认对一次就算掌握。", "There are 7 levels. Knowing a word on your first answer of the day moves it up one. The gaps are 1, 2, 4, 7, 15, 30 and 60 days. One more correct answer at level 7 masters it."))
+                    T("一共 7 级，卡片上方的圆点亮几个就是几级。当天第一次答「认识」升一级，各级之间隔 1、2、4、7、15、30、60 天。第 7 级再认对一次就算掌握。", "There are 7 levels; the dots at the top of the card show the current one. Knowing a word on your first answer of the day moves it up one. The gaps are 1, 2, 4, 7, 15, 30 and 60 days. One more correct answer at level 7 masters it."))
                     HelpItem(T("忘了", "Forgetting"),
                     T("「不认识」和「记错了」都回到第 1 级。当天过几张卡片会再出现，要再认对 2 次才过。", "Don't know and Wrong both send a word back to level 1. It returns a few cards later and needs 2 more correct answers that day."))
                     HelpItem(T("先后", "Order"),

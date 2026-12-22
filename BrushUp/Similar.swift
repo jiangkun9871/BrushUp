@@ -10,6 +10,7 @@ struct SimIndex {
     var byFirst: [UInt8: [Int]] = [:]
     var byTail: [String: [Int]] = [:]                 // same last 5 letters
     var keyOfLower: [String: String] = [:]            // lower-case word → key
+    var meaningOf: [String: String] = [:]             // key → its Chinese meaning in the book
     var segsOf: [String: Set<String>] = [:]           // key → pieces of its Chinese meaning
     var posOf: [String: Set<String>] = [:]            // key → parts of speech
     var segIndex: [String: [String]] = [:]            // piece → keys (in book order)
@@ -54,6 +55,7 @@ enum Similar {
                 if b.count >= 5 { x.byTail[String(lw.suffix(5)), default: []].append(i) }
             }
             let (segs, pos) = parseMeaning(it.m)
+            x.meaningOf[k] = it.m
             x.segsOf[k] = segs
             x.posOf[k] = pos
             for sg in segs { x.segIndex[sg, default: []].append(k) }
@@ -86,7 +88,7 @@ enum Similar {
         }
         if let ex = store.extra(k), ex.count > 8 {
             for s in ex[8].split(separator: ",").map({ $0.trimmingCharacters(in: .whitespaces) }) {
-                if let ok = x.keyOfLower[s.lowercased()], !fits(ok) { continue }
+                if let ok = x.keyOfLower[s.lowercased()], !fits(ok) || !sameSense(x, k, ok, nil) { continue }     // only the book's meaning is on the spelling page
                 out.append(s)
             }
         }
@@ -252,11 +254,9 @@ enum Similar {
             for u in g.usages { add(u.k) }
         }
         // 2. Synonyms that are also in the book
-        if let ex = extra, ex.count > 8 {
-            for w in ex[8].split(separator: ",") {
-                if let ok = x.keyOfLower[w.trimmingCharacters(in: .whitespaces).lowercased()] { add(ok) }
-            }
-        }
+        let listed = (extra.map { $0.count > 8 ? $0[8] : "" } ?? "").split(separator: ",")
+            .compactMap { x.keyOfLower[$0.trimmingCharacters(in: .whitespaces).lowercased()] }
+        for ok in listed where sameSense(x, k, ok, nil) { add(ok) }
         // 3. Words in the book whose Chinese meanings share a phrase (very common phrases don't count)
         var count: [String: Int] = [:]
         for sg in x.segsOf[k] ?? [] {
@@ -272,7 +272,30 @@ enum Similar {
             return (x.orderOf[a] ?? 0) < (x.orderOf[b] ?? 0)
         }
         for ok in ranked { add(ok) }
+        // 4. Synonyms for another sense of this word, one that only the dictionary gives
+        for ok in listed where sameSense(x, k, ok, extra) { add(ok) }
         return Array(out.prefix(limit))
+    }
+
+    /// A dictionary lists synonyms for every sense of a word, however rare: soup for hasten, stomach for brook.
+    /// Keep one only if its meaning in the book has something in common with this word, in the same part of speech
+    static func sameSense(_ x: SimIndex, _ k: String, _ o: String, _ extra: [String]?) -> Bool {
+        let mine = (x.meaningOf[k] ?? "") + " " + (extra.map { $0.count > 5 ? $0[5] : "" } ?? "")
+        let theirs = x.posOf[o] ?? [], pos = parseMeaning(mine).1
+        guard theirs.isEmpty || pos.isEmpty || !theirs.isDisjoint(with: pos) else { return false }
+        let a = pairs(mine), b = pairs(x.meaningOf[o] ?? "")
+        return a.isEmpty || b.isEmpty || !a.isDisjoint(with: b)      // no Chinese meaning to go by: trust the dictionary
+    }
+
+    /// Every two neighbouring characters of a Chinese meaning, sense by sense; a sense of one character counts as it is
+    private static func pairs(_ m: String) -> Set<String> {
+        var out = Set<String>()
+        for part in m.split(whereSeparator: { c in !c.unicodeScalars.allSatisfy { (0x4E00...0x9FFF).contains($0.value) } }) {
+            var c = Array(part)
+            if c.count > 1, let l = c.last, l == "的" || l == "地" { c.removeLast() }
+            if c.count == 1 { out.insert(String(c)) } else { for i in 1..<c.count { out.insert(String(c[i - 1...i])) } }
+        }
+        return out
     }
 
     /// Usage notes stored in extra[7] (JSON), keeping only words in the book; this word must be among them, with at least two in total

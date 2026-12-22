@@ -900,17 +900,18 @@ final class Store: ObservableObject {
         }
     }
 
-    /// Share of reviews recognised at first sight. Uses the last two weeks if there is enough data; otherwise estimates from how often each word has been forgotten
+    /// Share of reviews recognised at first sight. The last two weeks say most about now, but a few hundred answers can be off
+    /// (the words most easily forgotten come first), so they are weighed against how often all words have been forgotten so far
     var recall: Double {
         remember("recall") {
             let s = tally(days: 14)
-            if s.rc >= 100 { return min(0.99, max(0.5, Double(s.ok) / Double(s.rc))) }
             var n = 0, bad = 0
             for p in data.prog.values where p.count >= 6 && p[4] > 1 {
                 n += p[4] - 1
                 bad += p[3]
             }
-            return n < 50 ? 0.9 : min(0.99, max(0.5, 1 - Double(bad) / Double(n)))
+            let long = n < 50 ? 0.9 : 1 - Double(bad) / Double(n), weight = 400.0
+            return min(0.99, max(0.5, (Double(s.ok) + long * weight) / (Double(s.rc) + weight)))
         }
     }
 

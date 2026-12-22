@@ -258,7 +258,8 @@ struct Settings: Codable, Equatable {
     var remindMin = 20 * 60
     var sfx = true
     var haptic = true
-    var lang = "zh"      // interface language: zh Chinese / en English
+    var lang = Settings.systemLang      // interface language: zh Chinese / en English
+    static let systemLang = (Locale.preferredLanguages.first ?? "").hasPrefix("zh") ? "zh" : "en"
     var hardMin = HARD_MIN   // threshold for the hard-word list
     var slowSec = SLOW_SEC   // seconds that count as slow, 0 = off
     // Spell a word again once it passes, with a switch for each mode. Phone and Mac keep their own settings, not synced

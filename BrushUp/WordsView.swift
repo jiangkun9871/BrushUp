@@ -29,7 +29,7 @@ struct WordsView: View {
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(Theme.ink)
                                 Text(c.un > 0
-                                     ? T("按章节划掉认识的词，还有 \(c.un) 个没筛", "Cross off words you know, unit by unit. \(c.un) left.")
+                                     ? T("按章节划掉认识的词，还有 \(grouped(c.un)) 个没筛", "Cross off words you know, unit by unit. \(grouped(c.un)) left.")
                                      : T("全部筛完了，点进来看各章进度", "All sifted. Open to see progress by unit."))
                                     .font(.footnote)
                                     .foregroundStyle(Theme.sub)
@@ -46,8 +46,8 @@ struct WordsView: View {
                             .listRowBackground(Theme.paper)
                     }
                     Text(MAC
-                         ? T("\(rows.count) 个词 · 点一下发音，右键有更多操作", "\(rows.count) words · Click to hear it, right-click for more")
-                         : T("\(rows.count) 个词 · 点一下发音，左滑划掉，长按有更多操作", "\(rows.count) words · Tap to hear it, swipe left to cross off, long-press for more"))
+                         ? T("\(grouped(rows.count)) 个词 · 点一下发音，右键有更多操作", "\(grouped(rows.count)) words · Click to hear it, right-click for more")
+                         : T("\(grouped(rows.count)) 个词 · 点一下发音，左滑划掉，长按有更多操作", "\(grouped(rows.count)) words · Tap to hear it, swipe left to cross off, long-press for more"))
                         .listNote()
                 } header: {
                     FlatSeg(pick: $filter, items: [(T("全部", "All"), "all"), (T("未学", "New"), "new"), (T("学习中", "Learning"), "learn"), (T("已掌握", "Mastered"), "master"), (T("划掉", "Crossed"), "known")])
