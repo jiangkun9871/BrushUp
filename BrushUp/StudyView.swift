@@ -802,6 +802,7 @@ struct CardFace: View, Equatable {
                         .overlay(Circle().stroke(Theme.line, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
+                NoteButton(store: store, k: k)
             }
             }
             .opacity(veil ? Double(rp) : 1)
@@ -919,7 +920,13 @@ struct RelatedWords: View {
     @EnvironmentObject var store: Store
     let k: String
     let word: String
-    @State private var open = false
+    @State private var open: Bool
+
+    init(k: String, word: String, open: Bool = false) {
+        self.k = k
+        self.word = word
+        _open = State(initialValue: open)
+    }
 
     var body: some View {
         let look = Similar.lookAlike(k, store: store)
@@ -929,13 +936,13 @@ struct RelatedWords: View {
             VStack(alignment: .leading, spacing: 16) {
                 Rectangle().fill(Theme.line).frame(height: 1)
                 if !look.isEmpty {
-                    section(T("形近词", "Look-alikes")) {
-                        ForEach(look) { o in row(o, mark: Similar.diffRange(word, o.w)) }
+                    section(T("形近、音近", "Look or sound alike")) {
+                        ForEach(look) { o in row(o, mark: Similar.diff(word, o.w)) }
                     }
                 }
                 if !near.isEmpty || !disc.isEmpty {
                     section(T("意近词", "Similar meaning")) {
-                        ForEach(near) { o in row(o, mark: nil) }
+                        ForEach(near) { o in row(o, mark: []) }
                         if !disc.isEmpty { discView(disc) }
                     }
                 }
@@ -956,7 +963,7 @@ struct RelatedWords: View {
     }
 
     /// One word: the word itself (letters that differ in red for look-alikes) + its Chinese meaning in the book; tap to hear it
-    private func row(_ o: WordItem, mark: Range<Int>?) -> some View {
+    private func row(_ o: WordItem, mark: Set<Int>) -> some View {
         Button {
             Speaker.shared.speak(o.w, accent: store.data.settings.accent)
         } label: {
@@ -975,15 +982,14 @@ struct RelatedWords: View {
         .accessibilityHint(T("播放发音", "Plays the pronunciation"))
     }
 
-    private func styled(_ w: String, _ r: Range<Int>?) -> AttributedString {
-        var a = AttributedString(w)
-        a.foregroundColor = Theme.ink
-        if let r = r, r.upperBound <= w.count {
-            let lo = a.index(a.startIndex, offsetByCharacters: r.lowerBound)
-            let hi = a.index(a.startIndex, offsetByCharacters: r.upperBound)
-            a[lo..<hi].foregroundColor = Theme.red
+    private func styled(_ w: String, _ red: Set<Int>) -> AttributedString {
+        var out = AttributedString()
+        for (i, c) in w.enumerated() {
+            var a = AttributedString(String(c))
+            a.foregroundColor = red.contains(i) ? Theme.red : Theme.ink
+            out += a
         }
-        return a
+        return out
     }
 
     /// Usage notes: collapsed by default; open to see what each word stresses

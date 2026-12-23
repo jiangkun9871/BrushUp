@@ -24,7 +24,7 @@
 
 BrushUp (刷百遍) turns a word book into a daily plan. It decides which words to review, on which day and in which order, and tests each one by sight, by ear and by spelling. Progress moves between iPhone and Mac through a folder in iCloud Drive, so there is no account and no server.
 
-A sample book of 60 words is included, with meanings and examples written for this project. Import your own word books from Excel, CSV or TXT; the app then finds look-alikes and words with similar meanings in them by itself.
+A sample book of 60 words is included, with meanings and examples written for this project. Import your own word books from Excel, CSV or TXT; the app then finds words in them that look alike, sound alike or have similar meanings by itself.
 
 ## Features
 
@@ -55,7 +55,7 @@ A sample book of 60 words is included, with meanings and examples written for th
     <td><img src="docs/images/dark.webp" alt="Answer page in dark mode"></td>
   </tr>
   <tr valign="top">
-    <td><b>Compare</b><br>Look-alikes and similar meanings side by side, with quizzes.</td>
+    <td><b>Compare</b><br>Words that look, sound or mean much the same, side by side, with quizzes. Words you know well leave by themselves. A notebook keeps the ones to read closely.</td>
     <td><b>Stats</b><br>Study history, recognition rate and a review forecast.</td>
     <td><b>Check-in</b><br>A day counts once its reviews and new words are done.</td>
     <td><b>Dark mode</b><br>Its own set of colours, not an inverted copy.</td>
@@ -187,7 +187,9 @@ BrushUp/
 ├── Dictionary.swift           Sample examples and Wiktionary look-ups
 ├── StudyView.swift            Study card and listening mode
 ├── Spelling.swift             Spelling groups and keypad
-├── Similar.swift              Look-alikes and similar meanings
+├── Similar.swift              Words that look alike and similar meanings
+├── Alike.swift                How alike two words are in sound and spelling
+├── Notebook.swift             The meaning notebook
 ├── MixQuiz.swift              Comparison quizzes
 ├── StatsView.swift            Charts
 ├── Backup.swift, Sync.swift   iCloud Drive backup and merging

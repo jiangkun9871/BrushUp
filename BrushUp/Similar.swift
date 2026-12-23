@@ -7,19 +7,155 @@ struct SimIndex {
     var orderOf: [String: Int] = [:]
     var wordOf: [String: String] = [:]
     var singles: [(k: String, b: [UInt8])] = []       // single words (no spaces or hyphens)
+    var shapes: [(k: String, s: WordShape)] = []          // the same words with their letters and sounds
+    var shapeAt: [String: Int] = [:]                  // key → its place in shapes
+    var byStart: [UInt8: [Int]] = [:]                 // first letter or kind of first sound → places in shapes
     var byFirst: [UInt8: [Int]] = [:]
     var byTail: [String: [Int]] = [:]                 // same last 5 letters
     var keyOfLower: [String: String] = [:]            // lower-case word → key
     var meaningOf: [String: String] = [:]             // key → its Chinese meaning in the book
+    var mainOf: [String: MainSense] = [:]             // key → its main meaning
+    var mainIndex: [String: [String]] = [:]           // part of speech + piece of a main meaning → keys (in book order)
     var segsOf: [String: Set<String>] = [:]           // key → pieces of its Chinese meaning
     var posOf: [String: Set<String>] = [:]            // key → parts of speech
     var segIndex: [String: [String]] = [:]            // piece → keys (in book order)
 }
 
-/// Look-alikes and near-synonyms. Every word listed comes from the current book.
-/// - Look-alikes: pairs from a list of commonly confused words (only if both are in the book), plus ones found automatically
-///     (one letter apart, first two letters swapped, or long words differing in one short part in the middle)
-/// - Near-synonyms: words that share a usage note, plus words whose Chinese meanings share a phrase
+/// The main meaning of a word, by part of speech: the first sense in the book, and the first one in the dictionary for the same part of speech.
+/// Near-synonyms go by this alone. Later senses are too far out: pitch can mean throw, but nobody learning "pitch, tar" wants it next to toss
+struct MainSense {
+    var book: [String: Set<String>] = [:]       // n → pieces of the first sense in the book
+    var head: [String: Set<String>] = [:]       // n → the very first piece in the dictionary
+    var all: [String: Set<String>] = [:]        // the book's and the dictionary's first senses together
+
+    init(book m: String, extra: [String]?) {
+        let b = MainSense.first(m)
+        for (p, w) in b { book[p] = Set(w) }
+        all = book
+        guard let ex = extra, ex.count > 5, !ex[5].isEmpty else { return }
+        for (p, w) in MainSense.first(ex[5]) where b.isEmpty || b[p] != nil || b["?"] != nil {
+            head[p] = Set(w.prefix(1))
+            all[p, default: []].formUnion(w)
+        }
+    }
+
+    /// The first sense of each part of speech, cut into pieces: "v. 扔，抛；颠簸 n. 投掷" → v: 扔 / 抛, n: 投掷. "?" when the book gives no part of speech
+    static func first(_ s: String) -> [String: [String]] {
+        let u = Array(s.utf16), n = u.count
+        var out: [String: [String]] = [:]
+        var pos = "?", open = true, depth = 0
+        var waiting: [String] = []          // "n./v. 争论": the noun shares the meaning after the verb
+        var piece: [UInt16] = [], got: [String] = []
+        func endPiece() {
+            if !piece.isEmpty, let p = tidy(piece) { got.append(p) }
+            piece.removeAll(keepingCapacity: true)
+        }
+        func endSense() {
+            endPiece()
+            if open && !got.isEmpty {
+                for q in waiting + [pos] where out[q] == nil { out[q] = got }
+                waiting = []
+                open = false
+            }
+            got = []
+        }
+        var i = 0
+        while i < n {
+            let c = u[i]
+            switch c {
+            case 0x28, 0xFF08, 0x5B, 0xFF3B, 0x7B, 0xFF5B, 0x3010, 0x3014, 0x3C: depth += 1                     // ( （ [ ［ { ｛ 【 〔 <
+            case 0x29, 0xFF09, 0x5D, 0xFF3D, 0x7D, 0xFF5D, 0x3011, 0x3015, 0x3E: depth = max(0, depth - 1)      // and their closing ones
+            case 0x3B, 0xFF1B:                                                                                  // ; ；
+                endSense()
+                depth = 0
+            case 0x0A:
+                endSense()
+                depth = 0
+                pos = ""
+                open = false
+                waiting = []
+            case 0x4E00...0x9FFF:
+                if depth == 0 && open { piece.append(c) }
+            case 0x41...0x5A, 0x61...0x7A:
+                var j = i
+                while j < n, (0x41...0x5A).contains(u[j]) || (0x61...0x7A).contains(u[j]) { j += 1 }
+                if depth == 0, let p = partOfSpeech(String(decoding: u[i..<j], as: UTF16.self)) {
+                    var k = j
+                    while k < n, u[k] == 0x20 { k += 1 }
+                    let dot = k < n && (u[k] == 0x2E || u[k] == 0xFF0E)
+                    if dot || k < n && (0x4E00...0x9FFF).contains(u[k]) && k == j && p.count <= 3 {
+                        endSense()
+                        if open && pos != "?" { waiting.append(pos) }
+                        pos = p
+                        open = out[p] == nil
+                        i = dot ? k + 1 : j
+                        continue
+                    }
+                }
+                endPiece()
+                i = j
+                continue
+            default: if depth == 0 { endPiece() }
+            }
+            i += 1
+        }
+        endSense()
+        return out
+    }
+
+    private static func partOfSpeech(_ w: String) -> String? {
+        switch w.lowercased() {
+        case "v", "vt", "vi": return "v"
+        case "a", "adj": return "adj"
+        case "n": return "n"
+        case "adv": return "adv"
+        case "prep", "conj", "pron", "num", "int", "aux": return w.lowercased()
+        default: return nil
+        }
+    }
+
+    /// 稳定的 → 稳定, 使恐惧 → 恐惧
+    private static func tidy(_ u: [UInt16]) -> String? {
+        var c = u[...]
+        if c.count > 1, let l = c.last, l == 0x7684 || l == 0x5730 { c = c.dropLast() }
+        if c.count > 2, c.first == 0x4F7F, c.dropFirst().first != 0x7528 { c = c.dropFirst() }
+        return c.isEmpty ? nil : String(decoding: c, as: UTF16.self)
+    }
+
+    /// Whether two words have the same main meaning in the same part of speech. The notes only list words that belong together,
+    /// so one telling character is enough there (特性, 特征), or both matching what the notes say they share. Otherwise two neighbouring characters have to match
+    func near(_ o: MainSense, noted: Set<String>? = nil) -> Bool {
+        for (p, a) in all {
+            for (q, b) in o.all where p == q || p == "?" || q == "?" {
+                if MainSense.share(a, b) { return true }
+                guard let t = noted else { continue }
+                if !MainSense.telling(a).isDisjoint(with: MainSense.telling(b)) { return true }
+                if MainSense.share(a, t) && MainSense.share(b, t) { return true }
+            }
+        }
+        return false
+    }
+
+    private static func share(_ a: Set<String>, _ b: Set<String>) -> Bool { !pairs(a).isDisjoint(with: pairs(b)) }
+
+    private static func pairs(_ ws: Set<String>) -> Set<String> {
+        var out = Set<String>()
+        for w in ws {
+            let c = Array(w)
+            if c.count == 1 { out.insert(w) } else { for i in 1..<c.count { out.insert(String(c[i - 1...i])) } }
+        }
+        return out
+    }
+
+    /// Characters too common to say anything about the meaning
+    private static let filler = Set("人物的不动大子用一有出小成地为者作于上事性对到下得起部会面可在")
+    private static func telling(_ ws: Set<String>) -> Set<Character> { Set(ws.joined()).subtracting(filler) }
+}
+
+/// Look-alikes, sound-alikes and near-synonyms. Every word listed comes from the current book.
+/// - Alike: pairs from a list of commonly confused words (only if both are in the book), plus ones found automatically: a letter or two apart,
+///     or alike as a whole in sound and spelling (see WordShape)
+/// - Near-synonyms: words in the book with the same main meaning (see MainSense). The dictionary's notes and synonyms suggest them, and so does the same Chinese phrase
 enum Similar {
 
     // MARK: - Index (follows the book: rebuilt after switching or importing; main thread only)
@@ -53,12 +189,20 @@ enum Similar {
                 x.singles.append((k, b))
                 x.byFirst[b[0], default: []].append(i)
                 if b.count >= 5 { x.byTail[String(lw.suffix(5)), default: []].append(i) }
+                if let sh = WordShape(lw, book: it.p, extra: store.extra(k)) {
+                    x.shapeAt[k] = x.shapes.count
+                    for c in sh.starts { x.byStart[c, default: []].append(x.shapes.count) }
+                    x.shapes.append((k, sh))
+                }
             }
             let (segs, pos) = parseMeaning(it.m)
             x.meaningOf[k] = it.m
             x.segsOf[k] = segs
             x.posOf[k] = pos
             for sg in segs { x.segIndex[sg, default: []].append(k) }
+            let main = MainSense(book: it.m, extra: store.extra(k))
+            x.mainOf[k] = main
+            for (p, ws) in main.all { for w in ws { x.mainIndex[p + w, default: []].append(k) } }
         }
         return x
     }
@@ -88,7 +232,7 @@ enum Similar {
         }
         if let ex = store.extra(k), ex.count > 8 {
             for s in ex[8].split(separator: ",").map({ $0.trimmingCharacters(in: .whitespaces) }) {
-                if let ok = x.keyOfLower[s.lowercased()], !fits(ok) || !sameSense(x, k, ok, nil) { continue }     // only the book's meaning is on the spelling page
+                if let ok = x.keyOfLower[s.lowercased()], !fits(ok) || !sameSense(x, k, ok) { continue }
                 out.append(s)
             }
         }
@@ -97,8 +241,10 @@ enum Similar {
 
     static func nearMeaning(_ k: String, store: Store) -> [WordItem] {
         let x = index(store)
-        if nearCache[k] == nil { nearCache[k] = nearKeys(x, k, extra: store.extra(k)) }
-        return (nearCache[k] ?? []).compactMap { store.byKey[$0] }
+        // The dictionary's data may arrive after the card is first shown
+        let ex = store.extra(k), id = k + "\t\((ex?.count ?? 0) > 8 ? ex![5].count + ex![7].count + ex![8].count : 0)"
+        if nearCache[id] == nil { nearCache[id] = nearKeys(x, k, extra: ex) }
+        return (nearCache[id] ?? []).compactMap { store.byKey[$0] }
     }
 
     /// Usage notes with at least two words in the book (including this one): shared meaning + how each word is used
@@ -109,45 +255,79 @@ enum Similar {
         }
     }
 
-    // MARK: - Look-alikes (pure functions, can run in the background)
+    // MARK: - Look-alikes and sound-alikes (pure functions, can run in the background)
 
-    static func lookKeys(_ x: SimIndex, _ k: String, limit: Int = 4) -> [String] {
+    /// The words most easily taken for this one, closest first
+    static func lookKeys(_ x: SimIndex, _ k: String, limit: Int = 6) -> [String] {
         guard let w = x.wordOf[k] else { return [] }
         let lw = w.lowercased()
         let a = Array(lw.utf8)
-        // Three-letter words (rug / rod / rid / rub) get confused as soon as the first letter matches, so list a few more
-        let limit = a.count == 3 && lw.allSatisfy({ $0.isLetter }) ? 6 : limit
-        var out: [String] = []
         // 1. The list of commonly confused words (both in the book)
+        var out: [String] = []
         for o in CONFUSABLE_INDEX[lw] ?? [] {
             if let ok = x.keyOfLower[o], ok != k, !out.contains(ok) { out.append(ok) }
         }
+        guard a.count >= 3 && !lw.contains(" ") && !lw.contains("-") else { return Array(out.prefix(limit)) }
         // 2. Found automatically in the book
-        if a.count == 3 && lw.allSatisfy({ $0.isLetter }) {
-            // Three-letter words: all with the same first letter count; one letter apart ranks higher, and the same last letter higher still
-            var scored: [(Int, Int, String)] = []
+        var scored: [(sc: Double, k: String)] = alikes(x, k).filter { !out.contains($0.k) }
+        if a.count >= 5 {       // inhibit / exhibit: only the beginning differs
+            for i in x.byTail[String(lw.suffix(5))] ?? [] {
+                let (ok, b) = x.singles[i]
+                if ok == k || out.contains(ok) || scored.contains(where: { $0.k == ok }) { continue }
+                if formScore(a, b) != nil && !sameFamily(a, b) { scored.append((0.3, ok)) }
+            }
+        }
+        if a.count == 3 && lw.allSatisfy({ $0.isLetter }) && out.count + scored.count < limit {
+            // Three-letter words (rug / rod / rid / rub) get confused as soon as the first letter matches
             for i in x.byFirst[a[0]] ?? [] {
                 let (ok, b) = x.singles[i]
-                guard ok != k, b.count == 3, !out.contains(ok) else { continue }
-                let h = (a[1] != b[1] ? 1 : 0) + (a[2] != b[2] ? 1 : 0)
-                scored.append((h * 2 - (a[2] == b[2] ? 1 : 0), x.orderOf[ok] ?? 0, ok))
+                guard ok != k, b.count == 3, !out.contains(ok), !scored.contains(where: { $0.k == ok }) else { continue }
+                scored.append((1 + (a[1] != b[1] ? 1 : 0) + (a[2] != b[2] ? 1.5 : 0), ok))
             }
-            scored.sort { $0.0 != $1.0 ? $0.0 < $1.0 : $0.1 < $1.1 }
-            for (_, _, ok) in scored where out.count < limit { out.append(ok) }
-        } else if a.count >= 3 && !lw.contains(" ") && !lw.contains("-") {
-            var cand = Set<Int>(x.byFirst[a[0]] ?? [])
-            if a.count >= 5 { cand.formUnion(x.byTail[String(lw.suffix(5))] ?? []) }
-            for i in x.byFirst[a[1]] ?? [] where x.singles[i].b.count > 1 && x.singles[i].b[1] == a[0] { cand.insert(i) }
-            var scored: [(Double, Int, String)] = []
-            for i in cand {
-                let (ok, b) = x.singles[i]
-                if ok == k || out.contains(ok) { continue }
-                if let sc = formScore(a, b), !sameFamily(a, b) { scored.append((sc, x.orderOf[ok] ?? 0, ok)) }
-            }
-            scored.sort { $0.0 != $1.0 ? $0.0 < $1.0 : $0.1 < $1.1 }
-            for (_, _, ok) in scored where out.count < limit { out.append(ok) }
         }
-        return Array(out.prefix(limit))
+        scored.sort { ($0.sc, x.orderOf[$0.k] ?? 0) < ($1.sc, x.orderOf[$1.k] ?? 0) }
+        return Array((out + scored.map(\.k)).prefix(limit))
+    }
+
+    /// Every word in the book close enough to this one to be mixed up with it, in no particular order. 0 = as close as it gets
+    private static func alikes(_ x: SimIndex, _ k: String, onlyLater: Bool = false) -> [(sc: Double, k: String)] {
+        guard let me = x.shapeAt[k] else { return [] }
+        let mine = x.shapes[me].s
+        var out: [(sc: Double, k: String)] = []
+        for (n, c) in mine.starts.enumerated() {
+            for i in x.byStart[c] ?? [] where i != me && (!onlyLater || i > me) {
+                let o = x.shapes[i]
+                if n > 0 && mine.starts[..<n].contains(where: { o.s.starts.contains($0) }) { continue }      // already compared
+                if let sc = closeness(mine, o.s) { out.append((sc, o.k)) }
+            }
+        }
+        return out
+    }
+
+    private static func closeness(_ s1: WordShape, _ s2: WordShape) -> Double? {
+        let a = s1.letters, b = s2.letters
+        guard let (spelled, whole) = s1.compare(s2) else { return nil }
+        var best = whole
+        if a[0] == b[0] {
+            if spelled < 0.36, let f = formScore(a, b) { best = min(best ?? 9, f < 1 ? 0.12 : 0.22) }
+            if a.count == 3 && b.count == 3 && a[2] == b[2] { best = min(best ?? 9, 0.3) }
+        }
+        guard best != nil, !sameFamily(a, b) else { return nil }
+        // Compass words and the like: a whole meaningful part of a long word is swapped, so nobody misreads them
+        if a.count >= 8 && b.count >= 8 && (a.suffix(4) == EAST || a.suffix(4) == WEST) { return nil }
+        return best
+    }
+    private static let EAST = ArraySlice(Array("east".utf8)), WEST = ArraySlice(Array("west".utf8))
+
+    /// One word with those it gets mixed up with, itself first. With `needs`, words known well make room for the others,
+    /// but the two closest stay at the end: a new word is often taken for one already known (vest for vase)
+    static func around(_ x: SimIndex, _ k: String, size: Int = 6, needs: ((String) -> Bool)? = nil) -> Group? {
+        var ks = lookKeys(x, k, limit: needs == nil ? size - 1 : 20)
+        if let needs = needs {
+            let known = Array(ks.filter { !needs($0) }.prefix(2))
+            ks = ks.filter(needs).prefix(size - 1 - known.count) + known
+        }
+        return ks.isEmpty ? nil : Group(id: "A" + k, title: "", keys: [k] + ks, discFrom: nil)
     }
 
     /// How alike two words look: nil = not at all; smaller means more alike
@@ -244,46 +424,48 @@ enum Similar {
 
     static func nearKeys(_ x: SimIndex, _ k: String, extra: [String]?, limit: Int = 4) -> [String] {
         guard x.wordOf[k] != nil else { return [] }
+        let main = MainSense(book: x.meaningOf[k] ?? "", extra: extra)
         var out: [String] = []
         func add(_ ok: String) {
-            guard ok != k, !out.contains(ok), x.wordOf[ok] != nil, !family(x, k, ok) else { return }
+            guard ok != k, !out.contains(ok), x.wordOf[ok] != nil, !family(x, k, ok), !unlike(x, k, ok) else { return }
             out.append(ok)
         }
-        // 1. Words in the usage notes that are also in the book
+        // 1. Words in the dictionary's notes that are also in the book
         for g in discGroups(x, k, extra: extra) {
             for u in g.usages { add(u.k) }
         }
-        // 2. Synonyms that are also in the book
-        let listed = (extra.map { $0.count > 8 ? $0[8] : "" } ?? "").split(separator: ",")
-            .compactMap { x.keyOfLower[$0.trimmingCharacters(in: .whitespaces).lowercased()] }
-        for ok in listed where sameSense(x, k, ok, nil) { add(ok) }
-        // 3. Words in the book whose Chinese meanings share a phrase (very common phrases don't count)
-        var count: [String: Int] = [:]
-        for sg in x.segsOf[k] ?? [] {
-            let ks = x.segIndex[sg] ?? []
-            if ks.count > 7 { continue }
-            for ok in ks where ok != k { count[ok, default: 0] += 1 }
+        // 2. The dictionary's synonyms that are also in the book
+        for s in (extra.map { $0.count > 8 ? $0[8] : "" } ?? "").split(separator: ",") {
+            guard let ok = x.keyOfLower[s.trimmingCharacters(in: .whitespaces).lowercased()], let o = x.mainOf[ok] else { continue }
+            if main.near(o) { add(ok) }
         }
-        let myPos = x.posOf[k] ?? []
-        let ranked = count.keys.sorted { a, b in
-            if count[a]! != count[b]! { return count[a]! > count[b]! }
-            let pa = !(x.posOf[a] ?? []).isDisjoint(with: myPos), pb = !(x.posOf[b] ?? []).isDisjoint(with: myPos)
-            if pa != pb { return pa }
-            return (x.orderOf[a] ?? 0) < (x.orderOf[b] ?? 0)
+        // 3. Words whose main meaning is the same phrase: in the book for both, or in the book for one and first in the dictionary for the other
+        var found: [String: Int] = [:]
+        for (p, ws) in main.all {
+            for w in ws where w.count > 1 {
+                let a = main.book[p]?.contains(w) == true
+                for ok in x.mainIndex[p + w] ?? [] where ok != k {
+                    let b = x.mainOf[ok]?.book[p]?.contains(w) == true
+                    guard a && b || a && x.mainOf[ok]?.head[p]?.contains(w) == true || b && main.head[p]?.contains(w) == true else { continue }
+                    found[ok] = max(found[ok] ?? 0, a && b ? 2 : 1)
+                }
+            }
         }
-        for ok in ranked { add(ok) }
-        // 4. Synonyms for another sense of this word, one that only the dictionary gives
-        for ok in listed where sameSense(x, k, ok, extra) { add(ok) }
+        for ok in found.keys.sorted(by: { (-found[$0]!, x.orderOf[$0] ?? 0) < (-found[$1]!, x.orderOf[$1] ?? 0) }) { add(ok) }
         return Array(out.prefix(limit))
     }
 
-    /// A dictionary lists synonyms for every sense of a word, however rare: soup for hasten, stomach for brook.
-    /// Keep one only if its meaning in the book has something in common with this word, in the same part of speech
-    static func sameSense(_ x: SimIndex, _ k: String, _ o: String, _ extra: [String]?) -> Bool {
-        let mine = (x.meaningOf[k] ?? "") + " " + (extra.map { $0.count > 5 ? $0[5] : "" } ?? "")
-        let theirs = x.posOf[o] ?? [], pos = parseMeaning(mine).1
+    /// Pairs that share a Chinese word but not a main meaning (see UNLIKE)
+    private static func unlike(_ x: SimIndex, _ a: String, _ b: String) -> Bool {
+        guard let w = x.wordOf[a]?.lowercased(), let v = x.wordOf[b]?.lowercased() else { return false }
+        return UNLIKE.contains(w < v ? w + " " + v : v + " " + w)
+    }
+
+    /// For the spelling page: whether two words have something in common in the book, in the same part of speech. That page shows the book's whole meaning, so every sense counts
+    private static func sameSense(_ x: SimIndex, _ k: String, _ o: String) -> Bool {
+        let theirs = x.posOf[o] ?? [], pos = x.posOf[k] ?? []
         guard theirs.isEmpty || pos.isEmpty || !theirs.isDisjoint(with: pos) else { return false }
-        let a = pairs(mine), b = pairs(x.meaningOf[o] ?? "")
+        let a = pairs(x.meaningOf[k] ?? ""), b = pairs(x.meaningOf[o] ?? "")
         return a.isEmpty || b.isEmpty || !a.isDisjoint(with: b)      // no Chinese meaning to go by: trust the dictionary
     }
 
@@ -298,21 +480,23 @@ enum Similar {
         return out
     }
 
-    /// Usage notes stored in extra[7] (JSON), keeping only words in the book; this word must be among them, with at least two in total
+    /// The dictionary's notes stored in extra[7] (JSON), keeping only words in the book with the same main meaning as this one; at least two in total, this word included
     static func discGroups(_ x: SimIndex, _ k: String, extra: [String]?) -> [(tran: String, usages: [(k: String, usage: String)])] {
-        guard let w = x.wordOf[k], let ex = extra, ex.count > 7, !ex[7].isEmpty,
+        guard x.wordOf[k] != nil, let ex = extra, ex.count > 7, !ex[7].isEmpty,
               let data = ex[7].data(using: .utf8),
               let groups = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else { return [] }
-        let me = w.lowercased()
+        let main = MainSense(book: x.meaningOf[k] ?? "", extra: extra)
         var out: [(tran: String, usages: [(k: String, usage: String)])] = []
         for g in groups {
-            let tran = g["t"] as? String ?? ""
+            let tran = g["t"] as? String ?? "", shared = Set((MainSense.first(tran)["?"] ?? []))
             var rows: [(k: String, usage: String)] = []
             var hasMe = false
             for u in (g["u"] as? [[String]]) ?? [] where u.count == 2 {
                 let lw = u[0].lowercased()
                 guard let ok = x.keyOfLower[lw] else { continue }
-                if lw == me { hasMe = true }
+                if ok == k { hasMe = true } else {
+                    guard let o = x.mainOf[ok], main.near(o, noted: shared), !unlike(x, k, ok) else { continue }
+                }
                 if !rows.contains(where: { r in r.k == ok }) { rows.append((k: ok, usage: u[1])) }
             }
             if hasMe && rows.count >= 2 { out.append((tran: tran, usages: rows)) }
@@ -325,49 +509,45 @@ enum Similar {
     struct Group: Identifiable {
         let id: String
         let title: String           // near-synonyms: the Chinese meaning they share
-        let keys: [String]
+        var keys: [String]
         let discFrom: String?       // which word's data the usage notes come from (near-synonyms only)
-        /// Look-alike group; anything else is a near-synonym group
+        /// Words that look or sound alike; anything else is a near-synonym group
         var isLook: Bool { title.isEmpty && discFrom == nil }
+
+        /// What is left to compare: words known well leave the group, and the group goes once nobody in it needs it.
+        /// With a single word left, two known ones stay beside it. Usage notes speak about each other, so those groups stay whole
+        func left(_ needs: (String) -> Bool) -> Group? {
+            let low = keys.filter(needs)
+            if low.isEmpty { return nil }
+            var g = self
+            if discFrom == nil && low.count < keys.count { g.keys = low.count > 1 ? low : low + keys.filter { $0 != low[0] }.prefix(2) }
+            return g
+        }
     }
 
     static func buildBook(_ x: SimIndex, extras: [String: [String]]) -> (look: [Group], near: [Group]) {
         (lookGroups(x), nearGroups(x, extras))
     }
 
-    /// A pair that is really easy to misread: from the confused-words list, or one letter apart with the same first letter. Smaller means more alike, nil = not a pair
-    private static func confusing(_ x: SimIndex, _ k1: String, _ k2: String) -> Double? {
-        guard let w1 = x.wordOf[k1]?.lowercased(), let w2 = x.wordOf[k2]?.lowercased() else { return nil }
-        if CONFUSABLE_INDEX[w1]?.contains(w2) == true { return 0 }
-        let a = Array(w1.utf8), b = Array(w2.utf8)
-        // Compass words and the like: a whole meaningful part of a long word is swapped, so nobody misreads them
-        if w1.count >= 8, w2.count >= 8, ["east", "west"].contains(where: { w1.hasSuffix($0) }) { return nil }
-        guard let sc = formScore(a, b), !sameFamily(a, b) else {
-            return a.count == 3 && b.count == 3 && a[0] == b[0] && a[2] == b[2] ? 1.5 : nil
-        }
-        // different first letters and two differences (climate / primate) don't count
-        let swap01 = a[0] == b[1] && a[1] == b[0]
-        if a[0] != b[0] && !swap01 { return nil }
-        return sc
-    }
-
-    /// Look-alikes: each word joins one group only. Merge from the most alike pair outwards; a newcomer must resemble at least half the group, five words at most
+    /// Groups for reading through the book: each word joins one group only. Merge from the most alike pair outwards; every member must resemble at least half the group, six words at most.
+    /// The word in the middle, the one most like all the others, comes first. (For everything close to one word, see around)
     private static func lookGroups(_ x: SimIndex) -> [Group] {
         var pairs: [(sc: Double, a: String, b: String)] = []
         var edge: [String: [String: Double]] = [:]
+        func at(_ k: String) -> Int { x.orderOf[k] ?? 0 }
         for k in x.order {
-            var others = Set(lookKeys(x, k, limit: 8))
-            if let w = x.wordOf[k]?.lowercased(), w.utf8.count == 3 {
-                for i in x.byFirst[Array(w.utf8)[0]] ?? [] where x.singles[i].b.count == 3 { others.insert(x.singles[i].k) }
+            var close = alikes(x, k, onlyLater: true).filter { $0.sc <= 0.3 }
+            for o in CONFUSABLE_INDEX[x.wordOf[k]?.lowercased() ?? ""] ?? [] {
+                guard let ok = x.keyOfLower[o], at(k) < at(ok) else { continue }
+                close.removeAll { $0.k == ok }
+                close.append((0, ok))
             }
-            for o in others where o != k && edge[k]?[o] == nil {
-                guard let sc = confusing(x, k, o) else { continue }
+            for (sc, o) in close {
                 edge[k, default: [:]][o] = sc
                 edge[o, default: [:]][k] = sc
                 pairs.append((sc, k, o))
             }
         }
-        func at(_ k: String) -> Int { x.orderOf[k] ?? 0 }
         pairs.sort { ($0.sc, at($0.a), at($0.b)) < ($1.sc, at($1.a), at($1.b)) }
         var home: [String: Int] = [:]
         var box: [[String]] = []
@@ -375,7 +555,7 @@ enum Similar {
             let ga = home[p.a].map { box[$0] } ?? [p.a], gb = home[p.b].map { box[$0] } ?? [p.b]
             if let i = home[p.a], i == home[p.b] { continue }
             let all = ga + gb
-            guard all.count <= 5 else { continue }
+            guard all.count <= 6 else { continue }
             let close = all.allSatisfy { k in
                 all.filter { $0 != k && edge[k]?[$0] != nil }.count * 2 >= all.count - 1
             }
@@ -386,12 +566,16 @@ enum Similar {
             box.append(all)
         }
         return box.filter { $0.count >= 2 }
-            .map { $0.sorted { at($0) < at($1) } }
+            .map { g -> [String] in
+                func far(_ k: String) -> Double { g.reduce(0) { $0 + ($1 == k ? 0 : edge[k]?[$1] ?? 0.5) } }
+                let mid = g.min { (far($0), at($0)) < (far($1), at($1)) }!
+                return [mid] + g.filter { $0 != mid }.sorted { (edge[mid]?[$0] ?? 0.5, at($0)) < (edge[mid]?[$1] ?? 0.5, at($1)) }
+            }
             .sorted { at($0[0]) < at($1[0]) }
             .map { Group(id: "L" + $0.joined(separator: "|"), title: "", keys: $0, discFrom: nil) }
     }
 
-    /// Near-synonyms: those with usage notes go together with their differences; the rest are grouped by a shared Chinese phrase, with matching parts of speech.
+    /// Near-synonyms: those with usage notes go together with their differences; the rest are grouped by a Chinese phrase that is the main meaning of each, with matching parts of speech.
     /// A small group fully contained in a larger one is merged into it (航海 ⊂ 航行)
     private static func nearGroups(_ x: SimIndex, _ extras: [String: [String]]) -> [Group] {
         struct Raw { var titles: [String]; var keys: [String]; var disc: String? }
@@ -402,16 +586,14 @@ enum Similar {
                 raws.append(Raw(titles: g.tran.isEmpty ? [] : [g.tran], keys: g.usages.map { $0.k }, disc: k))
             }
         }
-        for sg in x.segIndex.keys.sorted() {
-            let ks = x.segIndex[sg] ?? []
-            guard ks.count >= 2 && ks.count <= 7 else { continue }
+        for id in x.mainIndex.keys.sorted() {
+            guard let p = ["adj", "adv", "n", "v"].first(where: { id.hasPrefix($0) }) else { continue }
+            let sg = String(id.dropFirst(p.count))
+            let ks = (x.mainIndex[id] ?? []).filter { x.mainOf[$0]?.book[p]?.contains(sg) == true || x.mainOf[$0]?.head[p]?.contains(sg) == true }
+            guard sg.count > 1, ks.count >= 2 && ks.count <= 7, ks.contains(where: { x.mainOf[$0]?.book[p]?.contains(sg) == true }) else { continue }
             var members: [String] = []
-            for k in ks where !members.contains(where: { family(x, $0, k) }) { members.append(k) }
-            // Different parts of speech aren't interchangeable (drought is a noun, arid an adjective), so split by part of speech
-            for pos in ["n", "v", "adj", "adv"] {
-                let same = members.filter { x.posOf[$0]?.contains(pos) == true }
-                if same.count >= 2 { raws.append(Raw(titles: [sg], keys: same, disc: nil)) }
-            }
+            for k in ks where !members.contains(where: { family(x, $0, k) || unlike(x, $0, k) }) { members.append(k) }
+            if members.count >= 2 { raws.append(Raw(titles: [sg], keys: members, disc: nil)) }
         }
         raws.sort { a, b in
             if (a.disc != nil) != (b.disc != nil) { return a.disc != nil }
@@ -480,15 +662,24 @@ enum Similar {
 
     // MARK: - The letters that differ between look-alikes (shown in red)
 
-    /// Returns the part of b that differs from a (after removing the common start and end)
-    static func diffRange(_ a: String, _ b: String) -> Range<Int>? {
+    /// Which letters of b are not in a: vest → v[a]s[e], confirm → conf[o]rm
+    static func diff(_ a: String, _ b: String) -> Set<Int> {
         let x = Array(a.lowercased()), y = Array(b.lowercased())
-        var p = 0
-        while p < x.count && p < y.count && x[p] == y[p] { p += 1 }
-        var s = 0
-        while s < x.count - p && s < y.count - p && x[x.count - 1 - s] == y[y.count - 1 - s] { s += 1 }
-        let lo = p, hi = y.count - s
-        return lo < hi ? lo..<hi : nil
+        var n = [[Int]](repeating: [Int](repeating: 0, count: y.count + 1), count: x.count + 1)      // longest run of letters they have in common, from i and j on
+        for i in stride(from: x.count - 1, through: 0, by: -1) {
+            for j in stride(from: y.count - 1, through: 0, by: -1) {
+                n[i][j] = x[i] == y[j] ? n[i + 1][j + 1] + 1 : max(n[i + 1][j], n[i][j + 1])
+            }
+        }
+        var out = Set(y.indices), i = 0, j = 0
+        while i < x.count && j < y.count {
+            if x[i] == y[j] {
+                out.remove(j)
+                i += 1
+                j += 1
+            } else if n[i + 1][j] >= n[i][j + 1] { i += 1 } else { j += 1 }
+        }
+        return out
     }
 }
 
@@ -549,4 +740,35 @@ private let CONFUSABLE_INDEX: [String: [String]] = {
         }
     }
     return m
+}()
+
+/// Pairs the rules let through because they share a Chinese word, though nobody would call them similar:
+/// one of them has it only as a side meaning, or the Chinese word itself has two meanings (出口: export and exit)
+let UNLIKE: Set<String> = {
+    let table = """
+    acquire patent, admire impress, adorn deck, adventure gamble, adventure hazard, affect decide, arrange dispose,
+    assign dispose, attain patent, attitude contention, authority specialist, awesome eminent, awesome horrible,
+    awesome terrible, backup favour, barrier rub, basic radical, behalf delegate, biology creature, blame burden, blame duty,
+    blame obligation, block loaf, bolt lightning, bore burden, bother rub, burden duty, canteen kettle, career enterprise,
+    catalogue content, cause sake, cease shutter, chamber indoor, chance turn, chart schedule, climb scale, coach supervise,
+    coach truck, comprehend digest, conceal screen, concern matter, conduct pilot, confine dimension, confine extent,
+    confine sphere, contemplate gaze, contemplate peer, contemplate pore, contemplate stare, content list,
+    contention opinion, contention viewpoint, contingency potential, correspondent press, crack leak, cross object,
+    cross oppose, cross resist, current tendency, current trend, dam dominate, dam harness, dam regulate, dam restrain,
+    dash leap, dawn dusk, deal swap, decide influence, deck embellish, deck ornament, deem figure, deem perceive,
+    derive patent, design engineer, design schedule, deter stem, differ object, digest understand, dimension sphere,
+    diminish muffle, displace pinpoint, dispose exclude, dizzy reel, dominate harness, dominate regulate, ease temper,
+    enact transit, entrance import, excessive multiple, exert invoke, exit export, expense spend, explain state,
+    facilitate stimulate, federal joint, fence grid, figure happen, figure occur, figure perceive, figure regard,
+    figure stature, first premier, fitness welfare, flavour style, foul mess, fraud liar, fundamental radical, gain patent,
+    gap leak, gauge reckon, gaze pore, halt shutter, happen result, harness regulate, hasten stimulate, human mortal,
+    hurdle rub, illuminate state, illustrate state, imitate model, impede stem, implement vehicle, insert sandwich,
+    interest please, judge sentence, language term, layout placement, loaf wander, loudspeaker trumpet, mankind mortal,
+    mechanism motor, medium secondary, mild minor, mimic model, mind skull, mitigate temper, moderate secondary,
+    moderate temper, mount volcano, mountain volcano, muffle weaken, negative sceptical, objective sake, obstacle rub,
+    obtain patent, occur result, opportunity turn, outlook point, overshadow screen, peak volcano, peer pore, pitch stadium,
+    pore stare, protest suggest, pull trail, quit shutter, rudimentary superficial, sane sound, scout seek, stake stock,
+    switch undo, tendency tide, tide trend, tool vehicle
+    """
+    return Set(table.split(whereSeparator: { $0 == "," || $0 == "\n" }).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
 }()

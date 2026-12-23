@@ -296,7 +296,8 @@ struct HomeView: View {
 
     /// Compare book: all look-alikes and near-synonyms in the book, in groups
     func similarCard() -> some View {
-        Door(tab: Side.similar) {
+        let mine = store.notebookWords().count
+        return Door(tab: Side.similar) {
             SimilarBookView()
         } label: {
             HStack(alignment: .center, spacing: 12) {
@@ -305,9 +306,14 @@ struct HomeView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.ink)
                     Text(SimilarBookCache.ready && SimilarBookCache.stamp == store.indexStamp
-                         ? T("形近词 \(grouped(SimilarBookCache.look.count)) 组 · 意近词 \(grouped(SimilarBookCache.near.count)) 组",
-                             "\(grouped(SimilarBookCache.look.count)) look-alike · \(grouped(SimilarBookCache.near.count)) similar-meaning groups")
-                         : T("这本书里的形近词、意近词，按组整理", "Look-alikes and similar meanings in this book, grouped"))
+                         ? T("形近音近 \(grouped(SimilarBookCache.lookLeft)) 组 · 意近词 \(grouped(SimilarBookCache.nearLeft)) 组",
+                             "\(grouped(SimilarBookCache.lookLeft)) alike · \(grouped(SimilarBookCache.nearLeft)) similar-meaning groups")
+                         : T("这本书里形近、音近、意近的词，按组整理", "Words in this book that look, sound or mean much the same"))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.sub)
+                        .multilineTextAlignment(.leading)
+                    Text(mine > 0 ? T("词义本里有 \(grouped(mine)) 个词", "\(grouped(mine)) \(mine == 1 ? "word" : "words") in your notebook")
+                                  : T("想细看的词，点单词旁边的书本图标收进来", "Tap the book next to a word to keep it here"))
                         .font(.footnote)
                         .foregroundStyle(Theme.sub)
                         .multilineTextAlignment(.leading)

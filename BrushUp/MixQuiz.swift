@@ -45,7 +45,7 @@ struct MixQuiz: Identifiable {
     }
 
     private static func rank(_ k: String, _ t: Int, _ store: Store) -> Int {
-        store.trouble(k) + (store.skill(k)[4] == t ? -100 : 0) + (store.st(k) == St.known ? -50 : 0)
+        store.trouble(k) + (store.skill(k)[4] == t ? -100 : 0) + (store.needsCompare(k) ? 0 : -50)
     }
 
     /// If a usage note mentions one of the options, blank it out
@@ -113,7 +113,7 @@ struct MixQuizView: View {
         VStack(spacing: 0) {
             Spacer(minLength: 20)
             VStack(spacing: 12) {
-                SealTag(text: q.near ? T("意近", "Meaning") : T("形近", "Look-alike"), color: Theme.hl)
+                SealTag(text: q.near ? T("意近", "Meaning") : T("易混", "Alike"), color: Theme.hl)
                 if !q.shared.isEmpty {
                     Text(T("都有「\(q.shared)」的意思，哪个是：", "All mean “\(q.shared)”. Which one:"))
                         .font(Theme.zh(15)).foregroundStyle(Theme.sub).multilineTextAlignment(.center)

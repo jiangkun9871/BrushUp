@@ -94,7 +94,7 @@ struct HardWordsView: View {
     func row(_ h: HardInfo) -> some View {
         let meaning = store.shownMeaning(h.item)
         return VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
                 Text(h.item.w)
                     .font(.system(size: 18 * ZOOM, design: .serif))
                     .foregroundStyle(Theme.ink)
@@ -103,6 +103,7 @@ struct HardWordsView: View {
                     .font(.caption)
                     .foregroundStyle(h.lapses > 0 || h.slow > 0 ? Theme.red : Theme.sub)
                     .monospacedDigit()
+                NoteButton(store: store, k: h.item.k, size: 30, ring: false)
             }
             HStack(alignment: .center, spacing: 8) {
                 Text(meaning.isEmpty ? T("查词中…", "Looking up…") : meaning)

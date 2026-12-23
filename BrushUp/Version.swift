@@ -3,7 +3,7 @@ import UserNotifications
 
 /// Before each install: raise MARKETING_VERSION in the project by one, set this date to today, and add a section at the top of CHANGELOG.md
 enum AppVersion {
-    static let date = "2026-12-22"
+    static let date = "2026-12-23"
     static var number: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?" }
 }
 

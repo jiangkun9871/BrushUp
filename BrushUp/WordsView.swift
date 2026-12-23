@@ -130,7 +130,7 @@ struct WordsView: View {
         let known = store.st(it.k) == St.known
         let studied = store.data.prog[it.k] != nil
         return VStack(alignment: .leading, spacing: 3) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .center) {
                 Text(it.w)
                     .font(.system(size: 18 * ZOOM, design: .serif))
                     .strikethrough(known)
@@ -143,6 +143,7 @@ struct WordsView: View {
                 }
                 Spacer()
                 Text(status(it)).font(.caption).foregroundStyle(Theme.sub).monospacedDigit()
+                NoteButton(store: store, k: it.k, size: 30, ring: false)
             }
             Text([store.shownMeaning(it), store.chapterName(it.c)].filter { !$0.isEmpty }.joined(separator: " · "))
                 .font(Theme.zh(13))
@@ -175,6 +176,9 @@ struct WordsView: View {
                         Label(T("加入难词本", "Add to hard words"), systemImage: "flame")
                     }
                 }
+            }
+            Button { store.setNotebook(it.k, !store.inNotebook(it.k)) } label: {
+                Label(store.inNotebook(it.k) ? T("移出词义本", "Remove from the notebook") : T("加入词义本", "Add to the notebook"), systemImage: "text.book.closed")
             }
             if studied && !known {
                 Button { store.setProg(it.k, nil) } label: {

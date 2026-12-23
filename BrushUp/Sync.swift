@@ -168,6 +168,15 @@ extension AppData {
             chapAt = o.chapAt
         }
 
+        // The meaning notebook: whichever device added or removed a word last
+        for (k, v) in o.notebook {
+            let mine = notebook[k] ?? 0
+            if (abs(v), v) > (abs(mine), mine) {
+                notebook[k] = v
+                r.any = true
+            }
+        }
+
         // Examples: fill in missing ones and leave existing ones alone (so familiar examples don't change)
         for (k, v) in o.extras {
             if let e = extras[k], !(e.count <= 6 && v.count > 6) { continue }

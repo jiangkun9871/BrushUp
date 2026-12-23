@@ -2,6 +2,13 @@
 
 Newest first. The version is shown at the bottom of the Settings page.
 
+## 1.4 (2026-12-23)
+
+- Meaning notebook: a small book button next to each word keeps it in a notebook of its own, where all its meanings, the example, look-alikes and differences are laid out to read. The button is on the study card, in the word list and in the hard words; the notebook is the first tab of the compare page and syncs between devices.
+- Similar meanings go by the main meaning alone: the first sense in the book and in the dictionary, in the same part of speech. Words that only meet in a side meaning are gone, from the cards, the usage notes and the compare page (*pitch* no longer comes with *toss*).
+- Look-alikes are now words that look or sound alike as a whole. Spelling and phonetics are compared together, so *vest* comes with *vase*, *phrase* with *phase* and *praise*, *acute* with *accuse*, *discard* with *disregard*. Before, only words a letter or two apart were found. The letters that differ are marked one by one.
+- The compare page keeps itself up to date: words at level 4 and above, mastered or crossed off leave it, and a group goes once all of it is known. Forgotten words come back by themselves. The closest one or two known words stay beside a weak one, in grey. Search still finds everything.
+
 ## 1.3 (2026-12-22)
 
 - Similar meanings: a word already shown as a look-alike is no longer repeated there, and synonyms from a dictionary have to share a meaning and a part of speech with the word.

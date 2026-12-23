@@ -482,6 +482,22 @@ final class Store: ObservableObject {
         }
     }
 
+    // MARK: Meaning notebook
+
+    func inNotebook(_ k: String) -> Bool { (data.notebook[k] ?? 0) > 0 }
+
+    func setNotebook(_ k: String, _ on: Bool) {
+        let now = Int(Date().timeIntervalSince1970)
+        mutate { $0.notebook[k] = on ? now : -now }
+    }
+
+    /// Newest first
+    func notebookWords() -> [WordItem] {
+        remember("notebook") {
+            data.notebook.filter { $0.value > 0 }.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.compactMap { byKey[$0.key] }
+        }
+    }
+
     /// Slow in a review: recorded once a day at most
     func recordSlow(_ k: String) {
         let t = Day.today
@@ -573,6 +589,16 @@ final class Store: ObservableObject {
         if ok { if m[4] != t { m[3] += 1 } } else { m[3] = 0; m[5] += 1 }
         m[4] = t
         mutate { $0.skill[k] = m }
+    }
+
+    /// Whether the word still belongs in the compare book: not once it is crossed off, mastered or solid.
+    /// It comes back by itself when forgotten, picked wrong in the last quiz, or on the hard list
+    func needsCompare(_ k: String) -> Bool {
+        guard let p = data.prog[k], p.count >= 6 else { return true }
+        if p[0] == St.known { return false }
+        if p[0] != St.master && p[1] < SOLID_LV { return true }
+        let m = skill(k)
+        return m[5] > 0 && m[3] == 0 || isHard(k)
     }
 
     /// How easily the word gets mixed up: higher when often forgotten, on the hard list or picked wrong in quizzes; right answers lower it; crossed-off words don't count
@@ -1034,6 +1060,7 @@ final class Store: ObservableObject {
             d.scr.remove(k)
             d.skill[k] = nil
             d.revs[k] = nil
+            d.notebook[k] = nil
         }
         rebuild()
     }

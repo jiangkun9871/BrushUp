@@ -424,10 +424,18 @@ struct HelpPage: View {
                     T("在两个不同的日子一次拼对，这个词以后就不再考拼写。", "Spell it right first time on two different days and it won't be tested again."))
                 }
                 HelpTopic(T("辨析本", "Compare words")) {
+                    HelpItem(T("词义", "Notebook"),
+                    T("想细看的词，点单词旁边的书本图标就收进来，词库和难词本里也能点。这里把它的全部意思、例句、形近音近的词、意近词的区别都摊开。再点一下移出，不影响复习。", "Tap the book next to a word to keep it here; it's in the word list and the hard words too. All its meanings, the example, look-alikes and differences are laid out to read. Tap again to take it out. Reviews aren't affected."))
+                    HelpItem(T("形近音近", "Alike"),
+                    T("拼写和音标一起比，整体像的就放在一组，比如 vest 和 vase，confine、confirm 和 conform。音标还没查到的词先只比拼写。", "Spelling and phonetics are compared together, so words that are alike as a whole share a group: vest and vase, or confine, confirm and conform. Until a word's phonetics have been looked up, its spelling decides."))
+                    HelpItem(T("自动收起", "Put away"),
+                    T("4 级以上、已掌握和划掉的词会自己离开；一组里都熟了，整组收起来。忘了、练的时候选错了，或者进了难词本，就自动回来。灰色的是熟词，只留一两个最像的作对照。搜索能找到全部。词义本里自己加的词不受影响。", "Words at level 4 and above, mastered or crossed off leave by themselves, and a group goes once you know all of it. They return when you forget them, pick them wrong or they join the hard words. Grey words are ones you know: only the closest one or two stay, to compare with. Search still finds everything. Words you added to the notebook stay put."))
+                    HelpItem(T("意近词", "Meanings"),
+                    T("只看主要意思：两个词的第一个意思相同、词性也一样才算，后面少用的意思不算。", "Only main meanings count: two words are listed together when their first senses match in the same part of speech. Rarer senses are left out."))
                     HelpItem(T("常混的", "Yours"),
                     T("背的时候忘过、练的时候选错过的词，和容易跟它混的放在一起，最该看的在前。练对了会慢慢往后排。", "Words you've forgotten or mixed up, next to the ones they get mixed up with, worst first. They move down as you get them right."))
                     HelpItem(T("练一练", "Practise"),
-                    T("十道题：看意思，从长得像的词里挑出对的；意近词看用法区别来挑。不影响记忆等级。", "Ten questions: pick the right word among look-alikes from its meaning, or among near-synonyms from how it's used. Levels aren't affected."))
+                    T("十道题：看意思，从容易混的词里挑出对的；意近词看用法区别来挑。不影响记忆等级。", "Ten questions: pick the right word among look-alikes from its meaning, or among near-synonyms from how it's used. Levels aren't affected."))
                 }
                 HelpTopic(T("记忆规则", "Review rules")) {
                     HelpItem(T("升级", "Moving up"),

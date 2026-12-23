@@ -21,7 +21,7 @@ let MAX_LV = 7
 /// Smoothing peaks: words learned on the same day come due on the same day. When scheduling the next review, pick the lightest day within this range.
 /// Intervals of 1 and 2 days are left alone; a day off matters too much there
 let SPREAD = [0, 0, 0, 1, 1, 2, 4, 7]
-/// Counts as "solid" from this level: still remembered after 4 days, next interval 7 days or more
+/// Counts as "solid" from this level: still remembered after 4 days, next interval 7 days or more. Such words also leave the compare book
 let SOLID_LV = 4
 
 /// Pick a day around due: the lightest first; if tied, the one closest to the original
@@ -404,6 +404,8 @@ struct AppData: Codable {
     var skill: [String: [Int]] = [:]
     /// Every review of each word (see ReviewLog)
     var revs: [String: [Int]] = [:]
+    /// The meaning notebook, words added by hand to read closely: when each was added (seconds since 1970), or, negative, when it was taken out
+    var notebook: [String: Int] = [:]
     /// Checked-in days (that day's reviews and new words were all finished)
     var checks: [Int] = []
     /// When check-ins started. Before this there was no record of finishing, so any day with study counts
@@ -419,7 +421,7 @@ struct AppData: Codable {
     var resetAt = 0     // when study progress was reset
 
     enum CodingKeys: String, CodingKey {
-        case chapters, prog, extras, scr, settings, stats, hist, seed, pos, hard, skill, revs, checks, checkFrom, logs, mod, setAt, chapAt, resetAt
+        case chapters, prog, extras, scr, settings, stats, hist, seed, pos, hard, skill, revs, notebook, checks, checkFrom, logs, mod, setAt, chapAt, resetAt
     }
     init() {}
     init(from d: Decoder) throws {
@@ -436,6 +438,7 @@ struct AppData: Codable {
         hard = (try? c.decode([String: [Int]].self, forKey: .hard)) ?? [:]
         skill = (try? c.decode([String: [Int]].self, forKey: .skill)) ?? [:]
         revs = (try? c.decode([String: [Int]].self, forKey: .revs)) ?? [:]
+        notebook = (try? c.decode([String: Int].self, forKey: .notebook)) ?? [:]
         checks = (try? c.decode([Int].self, forKey: .checks)) ?? []
         checkFrom = try? c.decode(Int.self, forKey: .checkFrom)
         logs = (try? c.decode([String: [[Int]]].self, forKey: .logs)) ?? [:]
