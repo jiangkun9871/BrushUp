@@ -55,6 +55,7 @@ struct NotebookRow: View {
                 } label: {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(it.w).font(Theme.word(24)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7)
+                            .fixedSize(horizontal: false, vertical: true)       // or a closed row squeezes it, and it jumps when opened
                         if !ipa.isEmpty { Text(ipa).font(.system(size: 14 * ZOOM)).foregroundStyle(Theme.sub).lineLimit(1) }
                         Image(systemName: open ? "chevron.up" : "chevron.down")
                             .font(.system(size: 11 * ZOOM, weight: .bold))
