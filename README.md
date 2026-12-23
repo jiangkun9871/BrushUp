@@ -1,12 +1,12 @@
 <div align="center">
 
 <picture>
-  <img src="docs/images/banner.svg" alt="BrushUp (刷百遍): a spaced-repetition vocabulary app for iPhone and Mac" width="100%">
+  <img src="docs/images/banner.svg" alt="刷百遍（BrushUp）：iPhone 和 Mac 上的间隔重复背单词应用" width="100%">
 </picture>
 
-<picture><img src="docs/images/lang-en-on.svg" alt="English" height="50"></picture>
+<a href="../../#readme"><img src="docs/images/lang-en.svg" alt="English" height="50"></a>
 &nbsp;
-<a href="../../tree/zh-Hans#readme"><img src="docs/images/lang-zh-hans.svg" alt="简体中文" height="50"></a>
+<picture><img src="docs/images/lang-zh-hans-on.svg" alt="简体中文" height="50"></picture>
 &nbsp;
 <a href="../../tree/zh-Hant#readme"><img src="docs/images/lang-zh-hant.svg" alt="繁體中文" height="50"></a>
 
@@ -16,198 +16,206 @@
 ![No dependencies](https://img.shields.io/badge/dependencies-none-1E2D6B)
 [![Licence: PolyForm Noncommercial](https://img.shields.io/badge/licence-PolyForm%20NC-1E2D6B)](LICENSE.md)
 
-[Features](#features) &nbsp;|&nbsp; [Method](#method) &nbsp;|&nbsp; [Architecture](#architecture) &nbsp;|&nbsp; [Getting started](#getting-started) &nbsp;|&nbsp; [Changelog](CHANGELOG.md)
+[功能](#zh-hans-features) &nbsp;|&nbsp; [方法](#zh-hans-method) &nbsp;|&nbsp; [架构](#zh-hans-architecture) &nbsp;|&nbsp; [开始使用](#zh-hans-start) &nbsp;|&nbsp; [更新记录（英文）](CHANGELOG.md)
 
 </div>
 
-## Overview
+## 简介
 
-BrushUp (刷百遍) turns a word book into a daily plan. It decides which words to review, on which day and in which order, and tests each one by sight, by ear and by spelling. Progress moves between iPhone and Mac through a folder in iCloud Drive, so there is no account and no server.
+刷百遍（BrushUp）把一本词书变成每天的计划。它决定每天复习哪些词、按什么顺序复习，再从认、听、拼三方面来考。进度通过 iCloud 云盘里的一个文件夹在 iPhone 和 Mac 之间合并，不用注册账号，也没有服务器。
 
-A sample book of 60 words is included, with meanings and examples written for this project. Import your own word books from Excel, CSV or TXT; the app then finds words in them that look alike, sound alike or have similar meanings by itself.
+自带一本 60 个词的示例词书，释义和例句都是为这个项目写的。你自己的词书可以从 Excel、CSV 或 TXT 导入，应用会自动从里面找出形近、音近和意近的词。
 
-## Features
+<a name="zh-hans-features"></a>
+
+## 功能
 
 <table>
   <tr>
-    <td width="34%"><picture><img src="docs/images/demo.svg" alt="Studying on the phone: a word that is not known, one that is, and spelling it" width="100%"></picture></td>
-    <td><b>Don't know it?</b><br>Tap the card. The answer opens with all meanings, an example and related words, and the word comes back a few cards later.<br><br><b>Know it?</b><br>Swipe left. The answer opens so you can check yourself. Tap the card if you were wrong.<br><br><b>Now spell it.</b><br>Words that have passed are spelled from their meaning and sound. <i>Baggage</i> means the same as <i>luggage</i>, so it isn't marked wrong: the page says how the word it wants begins.</td>
+    <td width="34%"><picture><img src="docs/images/demo.svg" alt="在手机上背单词：一个不认识的词，一个认识的词，再把它拼出来" width="100%"></picture></td>
+    <td><b>不认识？</b><br>点一下卡片。答案打开，有全部释义、例句和相关的词，过几张卡片它还会再出现。<br><br><b>认识？</b><br>往左滑。答案会打开让你核对，记错了就点一下卡片。<br><br><b>再拼一遍。</b><br>过关的词，看意思、听发音把它拼出来。<i>baggage</i> 和 <i>luggage</i> 意思一样，拼成它不算错，页面会提示要拼的词以什么开头。</td>
   </tr>
 </table>
 
 <table>
   <tr>
-    <td width="25%"><img src="docs/images/study.webp" alt="Study card showing the word curious"></td>
-    <td width="25%"><img src="docs/images/answer.webp" alt="Back of the card with meanings and an example"></td>
-    <td width="25%"><img src="docs/images/listening.webp" alt="Listening card with the word hidden"></td>
-    <td width="25%"><img src="docs/images/spelling.webp" alt="Spelling page with an on-screen letter keypad"></td>
+    <td width="25%"><img src="docs/images/study.webp" alt="背诵卡片，单词是 curious"></td>
+    <td width="25%"><img src="docs/images/answer.webp" alt="卡片背面，有释义和例句"></td>
+    <td width="25%"><img src="docs/images/listening.webp" alt="听音卡片，单词被盖住"></td>
+    <td width="25%"><img src="docs/images/spelling.webp" alt="拼写页和字母键盘"></td>
   </tr>
   <tr valign="top">
-    <td><b>Study</b><br>Swipe left if you know the word, or tap the card if you don't.</td>
-    <td><b>Answer</b><br>All meanings, an example, and related words from the same book.</td>
-    <td><b>Listening</b><br>Hear the word before you see it, then hear it in a sentence.</td>
-    <td><b>Spelling</b><br>Spell words in small groups after they pass.</td>
+    <td><b>背诵</b><br>认识就左滑，不认识就点一下卡片。</td>
+    <td><b>答案</b><br>全部释义、例句，还有同一本书里的相关词。</td>
+    <td><b>听音认词</b><br>先听出是哪个词，再听它在句子里怎么用。</td>
+    <td><b>拼写</b><br>过关的词攒够一组，再集中拼一遍。</td>
   </tr>
   <tr>
-    <td><img src="docs/images/compare.webp" alt="Look-alike words in groups with different letters in red"></td>
-    <td><img src="docs/images/stats.webp" alt="Study history and review forecast"></td>
-    <td><img src="docs/images/check-in.webp" alt="Calendar of checked-in days"></td>
-    <td><img src="docs/images/dark.webp" alt="Answer page in dark mode"></td>
+    <td><img src="docs/images/compare.webp" alt="成组的形近词，不同的字母标红"></td>
+    <td><img src="docs/images/stats.webp" alt="学习记录和复习预测"></td>
+    <td><img src="docs/images/check-in.webp" alt="打卡日历"></td>
+    <td><img src="docs/images/dark.webp" alt="深色模式下的答案页"></td>
   </tr>
   <tr valign="top">
-    <td><b>Compare</b><br>Words that look, sound or mean much the same, side by side, with quizzes. Words you know well leave by themselves. A notebook keeps the ones to read closely.</td>
-    <td><b>Stats</b><br>Study history, recognition rate and a review forecast.</td>
-    <td><b>Check-in</b><br>A day counts once its reviews and new words are done.</td>
-    <td><b>Dark mode</b><br>Its own set of colours, not an inverted copy.</td>
+    <td><b>辨析本</b><br>形近、音近、意近的词放在一起对照，还能做题；背熟的词会自己离开，想细看的词收进词义本。</td>
+    <td><b>统计</b><br>学习记录、认识率和未来的复习量。</td>
+    <td><b>打卡</b><br>当天的复习和新词都背完才算。</td>
+    <td><b>深色模式</b><br>单独配色，不是简单反色。</td>
   </tr>
 </table>
 
-The Mac version adds a sidebar and full keyboard control, and has the same progress as the phone. The interface is available in English and Chinese.
+Mac 版多了侧边栏，可以全程用键盘操作，进度和手机上的一样。界面有中文和英文两种（截图为英文界面）。
 
-<img src="docs/images/mac.webp" alt="BrushUp on a Mac and an iPhone, showing the same numbers for today" width="100%">
+<img src="docs/images/mac.webp" alt="Mac 和 iPhone 上的刷百遍，今天的数字一样" width="100%">
 
-## Method
+<a name="zh-hans-method"></a>
 
-### 1. Levels
+## 方法
 
-Each word sits on one of seven levels, and the level sets the number of days until its next review. Only the first answer of the day changes the level. Missed words come back a few cards later until they are recognised.
+### 1. 等级
+
+每个词处在七个等级中的一级，等级决定隔几天再复习。只有当天第一次作答会改变等级。没认出来的词，过几张卡片会再出现，直到认出来为止。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/levels-dark.svg">
-  <img src="docs/images/levels-light.svg" alt="Seven levels with intervals of 1, 2, 4, 7, 15, 30 and 60 days" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/levels-dark.zh-Hans.svg">
+  <img src="docs/images/levels-light.zh-Hans.svg" alt="七个等级，间隔依次是 1、2、4、7、15、30、60 天" width="100%">
 </picture>
 
-### 2. Load smoothing
+### 2. 错开高峰
 
-Words learned on the same day would all come due on the same day. When a word passes, its next review moves to the lightest day within a small window around the planned date $d$:
+同一天学的词，本来会在同一天到期。一个词过关时，下次复习会排到原定日期 $d$ 前后几天里最空的一天：
 
 ```math
 d^{*} = \underset{|x - d| \le w_\ell}{\arg\min} \; \mathrm{load}(x)
 ```
 
-If several days are equally light, the one closest to $d$ wins. The window $w_\ell$ grows with the interval, so short intervals stay exact:
+如果有几天一样空，就选离 $d$ 最近的那天。间隔越长，可以挪动的范围 $w_\ell$ 越大，短间隔则保持不变：
 
-| Level $\ell$ | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| 等级 $\ell$ | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 | :-- | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| Interval (days) | 1 | 2 | 4 | 7 | 15 | 30 | 60 |
-| Window (± days) | 0 | 0 | 1 | 1 | 2 | 4 | 7 |
+| 间隔（天） | 1 | 2 | 4 | 7 | 15 | 30 | 60 |
+| 可挪动（± 天） | 0 | 0 | 1 | 1 | 2 | 4 | 7 |
 
-The figure shows (a) how a day is chosen and (b) one simulated learner who adds 16 new words on weekdays and 100 on weekend days.
+下图左边是怎么挑日子，右边模拟一个人：工作日每天学 16 个新词，周末每天学 100 个。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/load-dark.svg">
-  <img src="docs/images/load-light.svg" alt="Left: a review moves to the lightest day in its window. Right: reviews per day with and without load smoothing" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/load-dark.zh-Hans.svg">
+  <img src="docs/images/load-light.zh-Hans.svg" alt="左：复习挪到前后几天里最空的一天。右：错开高峰前后，每天的复习量" width="100%">
 </picture>
 
-Over 200 simulated learners, the average change from one day to the next falls from 54 reviews to 29, and as much is remembered as before (see part 5).
+模拟 200 个人，相邻两天的复习量平均相差从 54 个降到 29 个，记住的词没有变少（见第 5 节）。
 
-The simulation compiles together with the app's own rules and can be run from the command line:
+模拟程序直接使用应用自己的规则，可以在命令行里重跑：
 
 ```sh
 swiftc -O BrushUp/Core.swift tools/load-simulation/main.swift -o /tmp/load
 /tmp/load
 ```
 
-### 3. Review order
+### 3. 复习顺序
 
-Reviews start with the words most likely to be forgotten. If a session is cut short, the words left over are the safest ones to postpone. Each word gets a risk score:
+最容易忘的词先出。中途停下来的话，剩下的都是晚一点背也最稳的词。每个词有一个风险分：
 
 ```math
 r = \frac{\Delta + 1}{I_\ell} + 0.1 \cdot \min(f, 5)
 ```
 
-Here $\Delta$ is the number of days since the last review, $I_\ell$ is the interval of the current level, and $f$ is the number of times the word has been forgotten. The sorted list is then shuffled in blocks of 40, so the order gives nothing away.
+其中 $\Delta$ 是距离上次复习的天数，间隔 $I_\ell$ 由当前等级决定，次数 $f$ 是一共忘过几回。排好以后每 40 个词内部打乱，免得靠前后顺序猜出来。
 
-### 4. Hard words
+### 4. 难词本
 
-Words that take more effort than usual are collected for extra practice. The difficulty of a word at level $\ell$ after $n$ reviews is
+比一般词更费劲的词会自动收进难词本，另外加练。一个词处在第 $\ell$ 级、复习过 $n$ 次时，难度是
 
 ```math
 D = \max(0, n - (\ell - 1)) + 2f + 2s
 ```
 
-where $s$ is the number of slow answers (over five seconds by default). A word joins the list at $D \ge 6$. It leaves after being recognised at first sight on three different days.
+其中 $s$ 是反应慢的次数（默认超过 5 秒算慢）。难度 $D \ge 6$ 就收进来；在三个不同的日子都第一眼认出来，就移出去。
 
-### 5. Comparison with SM-2 and FSRS
+### 5. 和 SM-2、FSRS 对比
 
-200 simulated learners study for 120 days, with 16 new words on weekdays and 100 on weekend days, half of them known at first sight. Their memory follows [FSRS-4.5](https://github.com/open-spaced-repetition/awesome-fsrs/wiki/The-Algorithm) with its default parameters: the longer a word waits, the more likely it is forgotten. The busiest day and the change from day to day cover days 30 to 75.
+让 200 个模拟的人各学 120 天：工作日每天 16 个新词，周末每天 100 个，其中一半第一眼就认识。他们的记忆按 [FSRS-4.5](https://github.com/open-spaced-repetition/awesome-fsrs/wiki/The-Algorithm) 的默认参数计算，隔得越久越容易忘。「最忙一天」和「相邻两天相差」取第 30 到 75 天。
 
-| Schedule | Reviews in 120 days | Busiest day | Change from day to day | Recognised in reviews | Remembered after 120 days |
+| 复习安排 | 120 天总复习次数 | 最忙一天 | 相邻两天相差 | 复习时认识 | 120 天后还记得 |
 |---|---:|---:|---:|---:|---:|
-| **BrushUp** | 19,751 | 317 | **29** | 91.7% | 96.3% |
-| BrushUp without smoothing | 20,008 | 343 | 54 | 92.0% | 95.9% |
+| **刷百遍** | 19,751 | 317 | **29** | 91.7% | 96.3% |
+| 刷百遍，不错开高峰 | 20,008 | 343 | 54 | 92.0% | 95.9% |
 | [SM-2](https://super-memory.org/english/ol/sm2.htm) | 14,861 | 364 | 77 | 87.2% | 94.3% |
-| FSRS-4.5, 90% target | 15,770 | 279 | 37 | 89.0% | 95.3% |
-| FSRS-4.5, 93% target | 19,605 | 320 | 44 | 91.8% | 96.5% |
+| FSRS-4.5，目标 90% | 15,770 | 279 | 37 | 89.0% | 95.3% |
+| FSRS-4.5，目标 93% | 19,605 | 320 | 44 | 91.8% | 96.5% |
 
-- **Smoothing costs almost no memory.** The change from one day to the next falls by almost half. Recognition in reviews is 0.3 points lower, and as much is remembered at the end.
-- **Fixed intervals hold up.** At the same recognition rate, FSRS-4.5 needs about as many reviews as BrushUp. SM-2 and FSRS-4.5 with its usual 90% target need 20 to 25% fewer, but more words are forgotten along the way.
-- **It doesn't hinge on one kind of memory.** The comparison was repeated with weaker and stronger memories, with memories that differ from learner to learner, and with exponential forgetting, none of which match what FSRS assumes. Smoothing still takes 40 to 50% off the change from day to day and costs 0.2 to 0.5 points of recognition, and FSRS still needs about as many reviews at a similar recognition rate.
-- **Limits.** This is a simulation, not a study with real learners, and it assumes that every day's reviews get done. SM-2 only hears "recognised" or "not recognised" here, so its ease factor never changes. How even the days are with FSRS depends heavily on the exact target: the change from day to day is anywhere from 25 to 68 for targets between 92 and 94%, so the 44 above doesn't rank the two. Anki has had [a load balancer of its own](<https://forums.ankiweb.net/t/native-implementation-of-load-balance/46007>) since version 24.11; SM-2 and FSRS run without one here.
+- **错开高峰几乎不影响记忆。** 相邻两天的差距少了将近一半，复习时的认识率只低 0.3 个百分点，最后记住的一样多。
+- **固定间隔不吃亏。** 认识率相同时，FSRS-4.5 要复习的次数和刷百遍差不多。SM-2 和目标 90% 的 FSRS-4.5 能少复习 20%～25%，但中途忘掉的词更多。
+- **换一种记忆，结论不变。** 又用记性更差、记性更好、每个人都不一样、按指数曲线遗忘这几种记忆各测了一遍，它们都和 FSRS 假设的不一样。错开高峰仍然让相邻两天的差距减少 40%～50%，认识率低 0.2～0.5 个百分点；认识率相近时，FSRS 要复习的次数仍然和刷百遍差不多。
+- **局限。** 这是模拟，没有真人数据，而且假设每天的复习都背完。这里的 SM-2 只分「认识」和「不认识」，它的难度系数一直不变。FSRS 每天平不平稳，和目标定多少关系很大：目标在 92% 到 94% 之间时，相邻两天的差距从 25 到 68 都有，所以表里的 44 不能说明谁更平稳。Anki 从 24.11 版起也自带[类似的负载均衡](<https://forums.ankiweb.net/t/native-implementation-of-load-balance/46007>)，这里的 SM-2 和 FSRS 都没有加。
 
-## Architecture
+<a name="zh-hans-architecture"></a>
+
+## 架构
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.svg">
-  <img src="docs/images/architecture-light.svg" alt="Views use Session and Similar, which use Core and Store. Sync and Backup connect Store to iCloud Drive." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.zh-Hans.svg">
+  <img src="docs/images/architecture-light.zh-Hans.svg" alt="界面使用 Session 和 Similar，它们再使用 Core 和 Store；Sync 和 Backup 把 Store 接到 iCloud 云盘" width="100%">
 </picture>
 
-`Core` holds the scheduling rules as plain functions, with no interface or storage code. The app, the forecast and the simulation above all share them.
+`Core` 里全是排期规则，写成普通函数，不含界面和存储的代码。应用本身、复习预测和上面的模拟用的是同一套规则。
 
-**Sync without conflicts.** Each device writes only its own file and reads the files of the others, so two devices never edit the same file. Progress is merged word by word, and the later change wins. Where no time is recorded, both devices apply the same fixed comparison and reach the same result. Study logs are kept per device and added up for display, so nothing is counted twice.
+**同步不会冲突。** 每台设备只写自己的文件，再读取其他设备的文件，所以不会有两台设备抢着改同一个文件。进度按词合并，以后改的为准。没有记录时间的，两边用同一套固定的比较规则，结果一定相同。学习记录每台设备各记各的，显示时再相加，不会重复计算。
 
-## Getting started
+<a name="zh-hans-start"></a>
 
-**Requirements:** a Mac with Xcode, and iOS 17 or later for the iPhone version.
+## 开始使用
 
-Get the code first: **Code → Download ZIP** at the top of this page, or clone the repository. Then open `BrushUp.xcodeproj` in Xcode.
+**需要：** 一台装有 Xcode 的 Mac；iPhone 版需要 iOS 17 或更高版本。
 
-**On a Mac:** choose **My Mac (Mac Catalyst)** as the destination and press **Run**.
+先拿到代码：点这个页面顶部的 **Code → Download ZIP**，或者克隆仓库，再用 Xcode 打开 `BrushUp.xcodeproj`。
 
-**On an iPhone:**
+**装到 Mac：** 运行目标选 **My Mac (Mac Catalyst)**，点 **Run**。
 
-1. In Xcode's settings, sign in with your Apple Account. A free account is enough.
-2. Click **BrushUp** at the top of the file list, open **Signing & Capabilities**, choose your team and change the bundle identifier to one of your own, such as `com.yourname.brushup`.
-3. Connect the iPhone with a cable, unlock it and tap **Trust**.
-4. On the iPhone, turn on **Settings → Privacy & Security → Developer Mode**. The phone restarts. The switch only appears once the phone has been connected to Xcode.
-5. Choose the iPhone as the destination and press **Run**.
-6. If the iPhone says the developer isn't trusted, go to **Settings → General → VPN & Device Management**, tap your account and trust it. Then open the app again.
+**装到 iPhone：**
 
-With a free account the app stops opening after 7 days. Press **Run** again to renew it, without deleting the app first: your progress stays. The date is at the bottom of the Settings page, and if notifications are allowed, a reminder comes the evening before.
+1. 在 Xcode 的设置里登录自己的 Apple 账户，免费账户就行。
+2. 点文件列表最上面的 **BrushUp**，打开 **Signing & Capabilities**，选择自己的团队，再把 Bundle Identifier 改成自己的，比如 `com.yourname.brushup`。
+3. 用数据线连上 iPhone，解锁，点 **信任**。
+4. 在 iPhone 上打开 **设置 → 隐私与安全性 → 开发者模式**，手机会重启。连过 Xcode 之后才会出现这个开关。
+5. 运行目标选这台 iPhone，点 **Run**。
+6. 如果 iPhone 提示开发者不受信任，到 **设置 → 通用 → VPN 与设备管理**，点自己的账户，选择信任，再打开应用。
 
-The app works offline: words are read aloud by the system voice, and the sample book brings its own examples. For imported books, an example is looked up in Wiktionary the first time a word appears and then stored on the device. If Wiktionary can't be reached, the card simply shows no example.
+用免费账户安装，7 天后应用会打不开。再点一次 **Run** 就能续上，不要先删应用，进度会保留。到期时间写在设置页最下面；允许通知的话，前一天晚上会提醒。
 
-## Project layout
+不联网也能用：发音用系统语音，示例词书自带例句。导入的词书，每个词第一次出现时会到维基词典（Wiktionary）查一条例句，查到后存在设备上。连不上维基词典时，卡片上就没有例句。
+
+## 项目结构
 
 ```text
 BrushUp/
-├── Core.swift                 Data model, levels, smoothing and review order
-├── Store.swift                Saving, statistics and forecast
-├── Session.swift              Study sessions and audio
-├── Dictionary.swift           Sample examples and Wiktionary look-ups
-├── StudyView.swift            Study card and listening mode
-├── Spelling.swift             Spelling groups and keypad
-├── Similar.swift              Words that look alike and similar meanings
-├── Alike.swift                How alike two words are in sound and spelling
-├── Notebook.swift             The meaning notebook
-├── Explain.swift              Words out to a shortcut and its answer back
-├── ExplainView.swift          Pages for the answer
-├── MixQuiz.swift              Comparison quizzes
-├── StatsView.swift            Charts
-├── Backup.swift, Sync.swift   iCloud Drive backup and merging
-├── BookImport.swift           Excel, CSV and TXT import
-├── Mac.swift                  Sidebar, keyboard and window
-└── Theme.swift, Flat.swift    Colours, type and controls
+├── Core.swift                 数据模型、等级、错开高峰、复习顺序
+├── Store.swift                存储、统计和预测
+├── Session.swift              背诵流程和发音
+├── Dictionary.swift           示例词书的例句、维基词典查词
+├── StudyView.swift            背诵卡片和听音认词
+├── Spelling.swift             分组拼写和字母键盘
+├── Similar.swift              形近词和意近词
+├── Alike.swift                按读音和拼写比较两个词有多像
+├── Notebook.swift             词义本
+├── Explain.swift              把单词交给快捷指令，收回它的说明
+├── ExplainView.swift          说明的页面
+├── MixQuiz.swift              辨析练习
+├── StatsView.swift            图表
+├── Backup.swift, Sync.swift   iCloud 云盘备份与合并
+├── BookImport.swift           导入 Excel、CSV 和 TXT
+├── Mac.swift                  侧边栏、键盘和窗口
+└── Theme.swift, Flat.swift    颜色、字体和控件
 tools/
-└── load-simulation/           Simulation behind the load smoothing figures
+└── load-simulation/           错开高峰的模拟程序
 ```
 
-## Licence
+## 授权
 
-The code is **source-available**, under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): personal use, study, research and other noncommercial purposes are free. For commercial use, please open an issue to ask for a separate licence.
+代码采用 [PolyForm Noncommercial License 1.0.0](LICENSE.md)，属于**源码公开**：个人使用、学习、研究和其他非商业用途免费。需要商用，请提 issue 单独取得授权。
 
-Other parts have their own terms:
+其他部分各有授权：
 
-- `words.json` and `examples.json` were written for this project and are covered by the same licence. Word books you import stay yours; please check that you may use them.
-- Examples and definitions looked up online come from [Wiktionary](https://en.wiktionary.org), under CC BY-SA 4.0.
-- The bundled Chinese typeface is a subset of Noto Serif SC, under the [SIL Open Font License 1.1](licenses/OFL-1.1.txt). The English wordmark is drawn from Nunito, under the same licence.
+- `words.json` 和 `examples.json` 是为这个项目写的，授权与代码相同。你导入的词书仍然属于原来的权利人，请确认自己可以使用。
+- 联网查到的例句和释义来自[维基词典](https://en.wiktionary.org)，采用 CC BY-SA 4.0。
+- 自带的中文字体是思源宋体（Noto Serif SC）的子集，采用 [SIL Open Font License 1.1](licenses/OFL-1.1.txt)。英文字标由 Nunito 字体改成，授权相同。
