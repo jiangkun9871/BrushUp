@@ -1,0 +1,7 @@
+/* Names of the steps in the Shortcuts app */
+"Get words to explain" = "取要辨析的词";
+"Keep the explanations" = "存下辨析";
+"Text" = "文字";
+"Keep the explanations in ${text}" = "存下辨析 ${text}";
+"Stores the text with the words. Each part starts with the word in 【】, just as the words were given." = "把说明存到对应的词下面。每一段开头是【单词】，和给出去的一样。";
+"The words marked with the book, each with its meaning. Nothing when there are none." = "用书本标记过、还没有说明的词，连同词书上的意思。没有时什么也不给。";

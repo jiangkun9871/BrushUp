@@ -2,6 +2,14 @@
 
 Newest first. The version is shown at the bottom of the Settings page.
 
+## 1.5 (2026-12-23)
+
+- Words can be explained by a shortcut. While studying, the book next to a word just marks it. When the app is closed, a shortcut named “Word notes” (辨析 in Chinese) can take the marked words in the background and hand back a text for each, about that word alone: what it means at heart, how it is used, common phrases, an example, what to watch out for. The texts appear in the notebook, on the back of the card, and on the Mac. The app adds the two steps this needs to Shortcuts: Get words to explain, and Keep the explanations.
+- The notebook is folded: the meaning and one line on what the word is about, and a tap opens the rest.
+- Time spent in another app no longer counts as a slow answer.
+- Fixed: on the practice page of the compare book, the old and the new question shared the height while they changed places, so the new one came in too low and jumped up. They now slide past each other, all the way across the window.
+- The answers keep their size when the meanings appear, and the word glides up to make room. Another round slides in like the next question instead of closing the page and opening it again.
+
 ## 1.4 (2026-12-23)
 
 - Meaning notebook: a small book button next to each word keeps it in a notebook of its own, where all its meanings, the example, look-alikes and differences are laid out to read. The button is on the study card, in the word list and in the hard words; the notebook is the first tab of the compare page and syncs between devices.

@@ -177,6 +177,15 @@ extension AppData {
             }
         }
 
+        // Explanations: the newer one
+        for (k, v) in o.notes where v.count == 2 {
+            let mine = notes[k] ?? ["", "0"]
+            if (Int(v[1]) ?? 0, v[0]) > (Int(mine.last ?? "") ?? 0, mine[0]) {
+                notes[k] = v
+                r.any = true
+            }
+        }
+
         // Examples: fill in missing ones and leave existing ones alone (so familiar examples don't change)
         for (k, v) in o.extras {
             if let e = extras[k], !(e.count <= 6 && v.count > 6) { continue }

@@ -45,6 +45,18 @@ struct SimilarBookView: View {
                         .listRowSeparator(.hidden)
                 }
                 Text(note(tab == .notes ? words.count : groups.count)).listNote()
+                if tab == .notes && query.isEmpty && Explainer.here {
+                    let n = store.unexplained().count
+                    if n > 0 {
+                        HStack {
+                            Text(T("\(n) 个词还没查辨析", "\(n) not explained yet")).font(.footnote).foregroundStyle(Theme.sub)
+                            Spacer(minLength: 12)
+                            ExplainButton(title: T("现在查", "Explain now"), icon: "text.magnifyingglass")
+                        }
+                        .listRowBackground(Theme.paper)
+                        .listRowSeparator(.hidden)
+                    }
+                }
             }
             if tab == .notes {
                 Section {
@@ -100,14 +112,13 @@ struct SimilarBookView: View {
             refresh()
         }
         .fullScreenCover(item: $quiz) { q in
-            MixQuizView(quiz: q) { again in
+            MixQuizView(quiz: q, more: {
+                sort()
+                return MixQuiz.make(shown, store: store)
+            }, close: {
                 sort()
                 quiz = nil
-                if again {
-                    let next = MixQuiz.make(shown, store: store)
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { quiz = next }
-                }
-            }
+            })
             .environmentObject(store)
             .tint(Theme.accent)
             .foregroundStyle(Theme.ink)
@@ -150,7 +161,7 @@ struct SimilarBookView: View {
 
     private func note(_ n: Int) -> String {
         if tab == .notes && query.isEmpty {
-            return n > 0 ? T("\(grouped(n)) 个词，新加的在前。再点一下书本图标就移出。", "\(grouped(n)) \(n == 1 ? "word" : "words"), newest first. Tap the book again to take one out.")
+            return n > 0 ? T("\(grouped(n)) 个词，新加的在前。点单词展开，再点一下书本就移出。", "\(grouped(n)) \(n == 1 ? "word" : "words"), newest first. Tap a word to open it, tap the book again to take it out.")
                          : T("还没有。背单词时点单词旁边的书本图标，就会收到这里，方便细看它的每个意思。", "Nothing yet. While studying, tap the book next to a word to keep it here and read its meanings closely.")
         }
         if tab == .notes { return n > 0 ? T("找到 \(grouped(n)) 个", "\(grouped(n)) found") : T("词义本里没有「\(query)」。", "“\(query)” isn't in the notebook.") }

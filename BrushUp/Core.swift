@@ -271,9 +271,11 @@ struct Settings: Codable, Equatable {
     var earRev = false
     var earFocus = false
     var earSent = true          // after the word, read the example sentence too
+    /// Give words in the notebook to the shortcut when it asks for them (see Explain). Phone only
+    var explain = true
 
     enum CodingKeys: String, CodingKey {
-        case daily, accent, auto, frontEx, order, blur, remind, remindMin, sfx, haptic, lang, hardMin, slowSec, spellNew, spellRev, spellFocus, spellGroup, earRev, earFocus, earSent
+        case daily, accent, auto, frontEx, order, blur, remind, remindMin, sfx, haptic, lang, hardMin, slowSec, spellNew, spellRev, spellFocus, spellGroup, earRev, earFocus, earSent, explain
     }
     init() {}
     init(from d: Decoder) throws {
@@ -299,6 +301,7 @@ struct Settings: Codable, Equatable {
         earRev = (try? c.decode(Bool.self, forKey: .earRev)) ?? false
         earFocus = (try? c.decode(Bool.self, forKey: .earFocus)) ?? false
         earSent = (try? c.decode(Bool.self, forKey: .earSent)) ?? true
+        explain = (try? c.decode(Bool.self, forKey: .explain)) ?? def.explain
     }
 }
 
@@ -406,6 +409,8 @@ struct AppData: Codable {
     var revs: [String: [Int]] = [:]
     /// The meaning notebook, words added by hand to read closely: when each was added (seconds since 1970), or, negative, when it was taken out
     var notebook: [String: Int] = [:]
+    /// Explanations that came back from the shortcut (see Explain): word → [text, when (seconds since 1970)]
+    var notes: [String: [String]] = [:]
     /// Checked-in days (that day's reviews and new words were all finished)
     var checks: [Int] = []
     /// When check-ins started. Before this there was no record of finishing, so any day with study counts
@@ -421,7 +426,7 @@ struct AppData: Codable {
     var resetAt = 0     // when study progress was reset
 
     enum CodingKeys: String, CodingKey {
-        case chapters, prog, extras, scr, settings, stats, hist, seed, pos, hard, skill, revs, notebook, checks, checkFrom, logs, mod, setAt, chapAt, resetAt
+        case chapters, prog, extras, scr, settings, stats, hist, seed, pos, hard, skill, revs, notebook, notes, checks, checkFrom, logs, mod, setAt, chapAt, resetAt
     }
     init() {}
     init(from d: Decoder) throws {
@@ -439,6 +444,7 @@ struct AppData: Codable {
         skill = (try? c.decode([String: [Int]].self, forKey: .skill)) ?? [:]
         revs = (try? c.decode([String: [Int]].self, forKey: .revs)) ?? [:]
         notebook = (try? c.decode([String: Int].self, forKey: .notebook)) ?? [:]
+        notes = (try? c.decode([String: [String]].self, forKey: .notes)) ?? [:]
         checks = (try? c.decode([Int].self, forKey: .checks)) ?? []
         checkFrom = try? c.decode(Int.self, forKey: .checkFrom)
         logs = (try? c.decode([String: [[Int]]].self, forKey: .logs)) ?? [:]

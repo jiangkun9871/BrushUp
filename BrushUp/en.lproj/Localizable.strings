@@ -1,0 +1,5 @@
+/* Names of the steps in the Shortcuts app */
+"Get words to explain" = "Get words to explain";
+"Keep the explanations" = "Keep the explanations";
+"Text" = "Text";
+"Keep the explanations in ${text}" = "Keep the explanations in ${text}";

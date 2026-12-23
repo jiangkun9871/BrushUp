@@ -59,21 +59,29 @@ struct MixQuiz: Identifiable {
 }
 
 struct MixQuizView: View {
-    let quiz: MixQuiz
-    /// parameter: whether to do another round
-    let close: (Bool) -> Void
+    @State private var quiz: MixQuiz
+    /// The next round, made from what is most confusing by then
+    let more: () -> MixQuiz?
+    let close: () -> Void
     @EnvironmentObject var store: Store
     @State private var at = 0
     @State private var pick: String? = nil
     @State private var right = 0
     @State private var wrong: [MixQuiz.Q] = []
 
+    init(quiz: MixQuiz, more: @escaping () -> MixQuiz?, close: @escaping () -> Void) {
+        _quiz = State(initialValue: quiz)
+        self.more = more
+        self.close = close
+    }
+
     private var q: MixQuiz.Q? { at < quiz.qs.count ? quiz.qs[at] : nil }
+    private static let slide = Animation.timingCurve(0.25, 0.45, 0.3, 1, duration: 0.4)
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Button { close(false) } label: {
+                Button { close() } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 15 * ZOOM, weight: .semibold))
                         .foregroundStyle(Theme.ink)
@@ -90,23 +98,30 @@ struct MixQuizView: View {
                     .fixedSize()
             }
             .padding(.top, MAC ? 18 : 8)
-            .padding(.horizontal, MAC ? 20 : 0)
-            Group {
+            .padding(.horizontal, MAC ? 36 : 16)
+            // One on top of the other: directly in the vertical stack, the old and the new question would share the height while they change places.
+            // Each is as wide as the window, so it slides all the way out instead of vanishing in the margin
+            ZStack {
                 if let q = q {
-                    ask(q)
-                        .id(q.id)
-                        .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
+                    page(ask(q)).id("\(quiz.id) \(q.id)").transition(turn)
                 } else {
-                    result
+                    page(result).id("\(quiz.id) result").transition(turn)
                 }
             }
-            .frame(maxWidth: MAC ? 620 : .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.paper.ignoresSafeArea())
         .background { if MAC { KeyCatcher(typing: true) { key($0) } } }
         .onAppear { Feedback.prepare() }
+    }
+
+    private var turn: AnyTransition { .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)) }
+
+    private func page<V: View>(_ v: V) -> some View {
+        v.frame(maxWidth: MAC ? 620 : .infinity, maxHeight: .infinity)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func ask(_ q: MixQuiz.Q) -> some View {
@@ -153,37 +168,52 @@ struct MixQuizView: View {
         return Button { choose(k) } label: {
             HStack(spacing: 12) {
                 if MAC { KeyCap(text: "\(i + 1)", on: fill ? Theme.onPrimary : Theme.sub) }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(store.byKey[k]?.w ?? k)
-                        .font(Theme.word(25))
-                        .foregroundStyle(fill ? Theme.onPrimary : (done && mine ? Theme.red : Theme.ink))
-                    // After answering, show every word's meaning for comparison
-                    if done, let it = store.byKey[k] {
-                        Text(q.notes[k] ?? store.shownMeaning(it))
-                            .font(Theme.zh(14))
-                            .foregroundStyle(fill ? Theme.onPrimary.opacity(0.85) : Theme.sub)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
-                    }
+                ZStack(alignment: .leading) {
+                    // Room for the longest meaning from the start: the boxes are all the same height and stay that way once the meanings appear
+                    ForEach(q.options, id: \.self) { o in face(q, o, open: true, word: Theme.ink, note: Theme.sub) }.hidden()
+                    face(q, k, open: done, word: fill ? Theme.onPrimary : (done && mine ? Theme.red : Theme.ink), note: fill ? Theme.onPrimary.opacity(0.85) : Theme.sub)
                 }
                 Spacer(minLength: 8)
-                if done && (good || mine) {
-                    Image(systemName: good ? "checkmark" : "xmark")
-                        .font(.system(size: 17 * ZOOM, weight: .bold))
-                        .foregroundStyle(good ? Theme.gold : Theme.red)
-                }
+                Image(systemName: good ? "checkmark" : "xmark")
+                    .font(.system(size: 17 * ZOOM, weight: .bold))
+                    .foregroundStyle(good ? Theme.gold : Theme.red)
+                    .opacity(done && (good || mine) ? 1 : 0)
+                    .accessibilityHidden(!done)
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: 74, alignment: .leading)
             .background(fill ? Theme.primary : Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay {
-                if done && mine && !good { RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.red, lineWidth: 1.5) }
+                RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.red, lineWidth: 1.5)
+                    .opacity(done && mine && !good ? 1 : 0)
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(StillButton())
+        .buttonStyle(BareButton())
         .disabled(done)
+    }
+
+    /// The word, and once answered every word's meaning for comparison: the word moves up a little to make room
+    private func face(_ q: MixQuiz.Q, _ k: String, open: Bool, word: Color, note: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(store.byKey[k]?.w ?? k)
+                .font(Theme.word(25))
+                .foregroundStyle(word)
+            if open, let it = store.byKey[k] {
+                Text(q.notes[k] ?? store.shownMeaning(it))
+                    .font(Theme.zh(14))
+                    .foregroundStyle(note)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    /// No effect of its own when pressed, so that everything inside moves with the answer
+    private struct BareButton: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View { configuration.label }
     }
 
     private var result: some View {
@@ -217,9 +247,9 @@ struct MixQuizView: View {
             }
             Spacer(minLength: 20)
             VStack(spacing: 10) {
-                Button { close(true) } label: { Text(T("再来一组", "Another round")).frame(maxWidth: .infinity) }
+                Button { again() } label: { Text(T("再来一组", "Another round")).frame(maxWidth: .infinity) }
                     .buttonStyle(PrimaryButton())
-                Button { close(false) } label: { Text(T("回辨析本", "Back")).frame(maxWidth: .infinity) }
+                Button { close() } label: { Text(T("回辨析本", "Back")).frame(maxWidth: .infinity) }
                     .buttonStyle(QuietButton())
             }
             .padding(.bottom, MAC ? 34 : 14)
@@ -228,7 +258,7 @@ struct MixQuizView: View {
 
     private func choose(_ k: String) {
         guard pick == nil, let q = q, q.options.contains(k) else { return }
-        withAnimation(.easeOut(duration: 0.2)) { pick = k }
+        withAnimation(.easeOut(duration: 0.25)) { pick = k }
         let ok = k == q.target
         store.recordMix(q.target, ok)
         if ok {
@@ -242,18 +272,30 @@ struct MixQuizView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { Speaker.shared.speak(w, accent: store.data.settings.accent) }
         }
         if ok {
-            let now = at
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) { if at == now { next() } }
+            let now = at, round = quiz.id
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) { if at == now && quiz.id == round { next() } }
         }
     }
 
     private func next() {
         guard pick != nil else { return }
-        withAnimation(.timingCurve(0.25, 0.45, 0.3, 1, duration: 0.35)) {
+        withAnimation(MixQuizView.slide) {
             at += 1
             pick = nil
         }
         if at >= quiz.qs.count { Feedback.done(store.data.settings) }
+    }
+
+    /// Another round slides in like the next question; the page stays open
+    private func again() {
+        guard q == nil, let m = more() else { return close() }
+        withAnimation(MixQuizView.slide) {
+            quiz = m
+            at = 0
+            pick = nil
+            right = 0
+            wrong = []
+        }
     }
 
     /// Mac: number keys to answer, Return for the next question, Esc to close
@@ -262,8 +304,8 @@ struct MixQuizView: View {
         case .char(let c):
             if let n = c.wholeNumberValue, let q = q, (1...q.options.count).contains(n) { choose(q.options[n - 1]) }
         case .enter, .right, .space:
-            if q == nil { if k == .enter { close(true) } } else { next() }
-        case .esc: close(false)
+            if q == nil { if k == .enter { again() } } else { next() }
+        case .esc: close()
         default: break
         }
     }

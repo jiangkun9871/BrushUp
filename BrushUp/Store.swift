@@ -498,6 +498,23 @@ final class Store: ObservableObject {
         }
     }
 
+    func explained(_ k: String) -> String? {
+        guard let t = data.notes[k]?.first, !t.isEmpty else { return nil }
+        return t
+    }
+
+    /// Words in the notebook without an explanation, in the order they were added
+    func unexplained() -> [String] { notebookWords().reversed().map(\.k).filter { explained($0) == nil } }
+
+    /// Keeps the explanation and makes sure the word is in the notebook
+    func setExplained(_ k: String, _ text: String) {
+        let now = Int(Date().timeIntervalSince1970)
+        mutate {
+            $0.notes[k] = [text, String(now)]
+            if ($0.notebook[k] ?? 0) <= 0 { $0.notebook[k] = now }
+        }
+    }
+
     /// Slow in a review: recorded once a day at most
     func recordSlow(_ k: String) {
         let t = Day.today
@@ -1061,6 +1078,7 @@ final class Store: ObservableObject {
             d.skill[k] = nil
             d.revs[k] = nil
             d.notebook[k] = nil
+            d.notes[k] = nil
         }
         rebuild()
     }

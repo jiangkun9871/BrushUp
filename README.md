@@ -190,6 +190,8 @@ BrushUp/
 ├── Similar.swift              Words that look alike and similar meanings
 ├── Alike.swift                How alike two words are in sound and spelling
 ├── Notebook.swift             The meaning notebook
+├── Explain.swift              Words out to a shortcut and its answer back
+├── ExplainView.swift          Pages for the answer
 ├── MixQuiz.swift              Comparison quizzes
 ├── StatsView.swift            Charts
 ├── Backup.swift, Sync.swift   iCloud Drive backup and merging

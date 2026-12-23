@@ -195,6 +195,15 @@ struct StudySettingsPage: View {
                        "Words you pass are collected and spelled together from their meanings. A slip doesn't lower the level, but the word comes back at the end of the group and again another day. Spell it right first time on two different days and it's done. The keyboard button at the top left while studying also switches this."))
                     .foregroundStyle(Theme.sub)
             }
+            if Explainer.here {
+                Section {
+                    Toggle(T("自动查辨析", "Explain marked words"), isOn: store.binding(\.settings.explain))
+                } footer: {
+                    Text(T("背的时候点书本标记的词，由叫「辨析」的快捷指令在后台查好，说明存在词义本和卡片背面，Mac 上也能看。指令分三步：「取要辨析的词」、写说明、「存下辨析」；再在快捷指令的「自动化」里设成关闭这个应用时运行。",
+                           "Words marked with the book are explained in the background by a shortcut named “Word notes”. The texts appear in the notebook and on the back of the card, and sync to your Mac. The shortcut has three steps: Get words to explain, write something about them, Keep the explanations. In Shortcuts, add an automation that runs it when this app is closed."))
+                        .foregroundStyle(Theme.sub)
+                }
+            }
             Section {
                 Toggle(T("复习时听音认词", "Review by ear"), isOn: store.binding(\.settings.earRev))
                 Toggle(T("重点背时听音认词", "Focus by ear"), isOn: store.binding(\.settings.earFocus))
@@ -425,7 +434,7 @@ struct HelpPage: View {
                 }
                 HelpTopic(T("辨析本", "Compare words")) {
                     HelpItem(T("词义", "Notebook"),
-                    T("想细看的词，点单词旁边的书本图标就收进来，词库和难词本里也能点。这里把它的全部意思、例句、形近音近的词、意近词的区别都摊开。再点一下移出，不影响复习。", "Tap the book next to a word to keep it here; it's in the word list and the hard words too. All its meanings, the example, look-alikes and differences are laid out to read. Tap again to take it out. Reviews aren't affected."))
+                    T("想细看的词，点单词旁边的书本图标就收进来，词库和难词本里也能点。点开单词，它的全部意思、例句、形近音近的词、意近词的区别都在里面。再点一下书本移出，不影响复习。", "Tap the book next to a word to keep it here; it's in the word list and the hard words too. Tap the word to open it: all its meanings, the example, look-alikes and differences are there to read. Tap the book again to take it out. Reviews aren't affected."))
                     HelpItem(T("形近音近", "Alike"),
                     T("拼写和音标一起比，整体像的就放在一组，比如 vest 和 vase，confine、confirm 和 conform。音标还没查到的词先只比拼写。", "Spelling and phonetics are compared together, so words that are alike as a whole share a group: vest and vase, or confine, confirm and conform. Until a word's phonetics have been looked up, its spelling decides."))
                     HelpItem(T("自动收起", "Put away"),

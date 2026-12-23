@@ -12,6 +12,7 @@ struct BrushUpApp: App {
         Theme.setupAppearance()
         let s = Store()
         let ses = SessionModel(store: s)
+        Explainer.shared.attach(s, ses)
         _store = StateObject(wrappedValue: s)
         _session = StateObject(wrappedValue: ses)
         let n = Nav()
@@ -69,6 +70,8 @@ struct ContentView: View {
 
     /// Opening animation: once per fresh launch
     @State private var splash = true
+    /// When the app went to the background
+    @State private var leftAt: Date? = nil
 
     var body: some View {
         ZStack {
@@ -136,12 +139,15 @@ struct ContentView: View {
         .macType()
         .fullScreenCover(isPresented: Binding(get: { session.presented }, set: { session.presented = $0 })) {
             StudyView()
+                .modifier(ExplainArrives(store: store, active: true))
                 .environmentObject(store)
                 .environmentObject(session)
                 .tint(Theme.accent)
                 .foregroundStyle(Theme.ink)
                 .macType()
         }
+        .modifier(ExplainArrives(store: store, active: !session.presented))
+        .onOpenURL { Explainer.shared.open($0) }
         .onAppear {
             store.rollDay()
             session.dropOld()
@@ -172,6 +178,8 @@ struct ContentView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
+                if let d = leftAt { session.away(Date().timeIntervalSince(d)) }
+                leftAt = nil
                 store.rollDay()
                 session.dropOld()
                 store.checkIn()
@@ -180,6 +188,7 @@ struct ContentView: View {
                 // Just pulling down notifications or Control Centre (inactive) shouldn't wait for saving; only really going to the background should
                 store.saveNow(wait: phase == .background)
                 if phase == .background {
+                    leftAt = Date()
                     Reminder.reschedule(store)
                     BackupCenter.shared.run(store)
                 }

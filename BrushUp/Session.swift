@@ -144,6 +144,9 @@ final class SessionModel: ObservableObject {
     /// Time spent on this card, added to today's total (45 seconds at most, so walking away doesn't count)
     private func clock(_ from: Date) -> Int { Int(min(45, max(0, Date().timeIntervalSince(from))).rounded()) }
 
+    /// Time spent in another app doesn't count: coming back after a look elsewhere is not a slow answer
+    func away(_ secs: TimeInterval) { shownAt = min(Date(), shownAt.addingTimeInterval(max(0, secs))) }
+
     /// The word has passed for today: queue it for spelling if that is on
     private func passed(_ k: String) {
         if spellOn, store.needsSpell(k), !pending.contains(k) { pending.append(k) }

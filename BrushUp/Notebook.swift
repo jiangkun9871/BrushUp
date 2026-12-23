@@ -31,10 +31,12 @@ struct NoteButton: View {
     }
 }
 
-/// One word in the meaning notebook, with everything there is to read about it: all meanings, the example, look-alikes and near-synonyms with their differences
+/// One word in the meaning notebook. Closed: the meaning in the book and what the word is about, in a few lines.
+/// Open: how it is used, and everything there is to read about it, all meanings, the example, look-alikes and near-synonyms with their differences
 struct NotebookRow: View {
     @EnvironmentObject var store: Store         // the meanings may still be on their way
     let it: WordItem
+    @State private var open = false
 
     var body: some View {
         let ex = store.extra(it.k) ?? []
@@ -42,39 +44,67 @@ struct NotebookRow: View {
         let sound = us ? ex[4] : (ex.first ?? "")
         let ipa = !it.p.isEmpty ? it.p : (sound.isEmpty ? "" : "/\(sound)/")
         let meaning = !it.m.isEmpty ? it.m : (ex.count > 3 ? ex[3] : "")
-        let sentence = ex.count > 1 ? ex[1] : "", sentenceZh = ex.count > 2 ? ex[2] : ""
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(it.w).font(Theme.word(28)).foregroundStyle(Theme.ink)
-                    if !ipa.isEmpty { Text(ipa).font(.system(size: 15 * ZOOM)).foregroundStyle(Theme.sub) }
+        let told = store.explained(it.k) != nil
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                // Opens at once, arrow and all: the list moves the row while it opens, and whatever is still animated trails behind or flies across
+                Button {
+                    var t = Transaction()
+                    t.disablesAnimations = true
+                    withTransaction(t) { open.toggle() }
+                } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(it.w).font(Theme.word(24)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7)
+                        if !ipa.isEmpty { Text(ipa).font(.system(size: 14 * ZOOM)).foregroundStyle(Theme.sub).lineLimit(1) }
+                        Image(systemName: open ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 11 * ZOOM, weight: .bold))
+                            .foregroundStyle(Theme.sub)
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(Rectangle())
                 }
-                Spacer(minLength: 8)
+                .buttonStyle(.plain)
+                .accessibilityHint(open ? T("收起", "Closes it") : T("展开全部意思和例句", "Shows all meanings and the example"))
                 Button { Speaker.shared.speak(it.w, accent: store.data.settings.accent) } label: {
                     Image(systemName: "speaker.wave.2.fill")
-                        .font(.system(size: 15 * ZOOM))
+                        .font(.system(size: 14 * ZOOM))
                         .foregroundStyle(Theme.hl)
-                        .frame(width: 38, height: 38)
-                        .overlay(Circle().stroke(Theme.line, lineWidth: 1))
-                        .contentShape(Circle())
+                        .frame(width: 34, height: 34)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(T("发音", "Pronounce"))
-                NoteButton(store: store, k: it.k, size: 38)
+                NoteButton(store: store, k: it.k, size: 34, ring: false)
             }
-            MeaningList(lines: ex.count > 5 ? ex[5] : "", key: meaning, fromBook: !it.m.isEmpty, builtin: store.isBuiltin)
-                .equatable()
-            if !sentence.isEmpty {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(highlight(sentence, it.w, size: 17)).font(Theme.ex(17)).foregroundStyle(Theme.ink)
-                    if !sentenceZh.isEmpty { Text(sentenceZh).font(Theme.zh(15)).foregroundStyle(Theme.sub) }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            RelatedWords(k: it.k, word: it.w, open: true)
-                .environmentObject(store)
-                .padding(.horizontal, -12)
+            if !open { Text(meaning).font(Theme.zh(15)).foregroundStyle(Theme.sub).lineLimit(2) }
+            if told { ExplainText(k: it.k, size: 15, short: !open) }
+            if open { all(ex, meaning, told) }
         }
-        .onAppear { Dict.ensure([it.k], store: store) }
+        .onAppear {
+            Dict.ensure([it.k], store: store)
+            // Work out what opening will show while nothing is moving; the results are kept
+            DispatchQueue.main.async {
+                _ = Similar.lookAlike(it.k, store: store)
+                _ = Similar.nearMeaning(it.k, store: store)
+                _ = MeaningList.prepared(lines: ex.count > 5 ? ex[5] : "", key: meaning, fromBook: !it.m.isEmpty, builtin: store.isBuiltin)
+            }
+        }
+    }
+
+    @ViewBuilder private func all(_ ex: [String], _ meaning: String, _ told: Bool) -> some View {
+        let sentence = ex.count > 1 ? ex[1] : "", sentenceZh = ex.count > 2 ? ex[2] : ""
+        MeaningList(lines: ex.count > 5 ? ex[5] : "", key: meaning, fromBook: !it.m.isEmpty, builtin: store.isBuiltin)
+            .equatable()
+        if !sentence.isEmpty {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(highlight(sentence, it.w, size: 17)).font(Theme.ex(17)).foregroundStyle(Theme.ink)
+                if !sentenceZh.isEmpty { Text(sentenceZh).font(Theme.zh(15)).foregroundStyle(Theme.sub) }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        RelatedWords(k: it.k, word: it.w, open: true, told: false)
+            .environmentObject(store)
+            .padding(.horizontal, -12)
+        ExplainButton(title: told ? T("重新查辨析", "Explain again") : T("现在查辨析", "Explain now"), icon: told ? "arrow.clockwise" : "text.magnifyingglass", k: it.k)
     }
 }

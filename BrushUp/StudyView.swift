@@ -920,11 +920,13 @@ struct RelatedWords: View {
     @EnvironmentObject var store: Store
     let k: String
     let word: String
+    let tell: Bool          // with the explanation, if there is one
     @State private var open: Bool
 
-    init(k: String, word: String, open: Bool = false) {
+    init(k: String, word: String, open: Bool = false, told: Bool = true) {
         self.k = k
         self.word = word
+        tell = told
         _open = State(initialValue: open)
     }
 
@@ -932,9 +934,13 @@ struct RelatedWords: View {
         let look = Similar.lookAlike(k, store: store)
         let near = Similar.nearMeaning(k, store: store).filter { o in !look.contains { $0.k == o.k } }      // process / progress: once is enough
         let disc = Similar.discrimination(k, store: store)
-        if !look.isEmpty || !near.isEmpty || !disc.isEmpty {
+        let told = tell && store.explained(k) != nil
+        if told || !look.isEmpty || !near.isEmpty || !disc.isEmpty {
             VStack(alignment: .leading, spacing: 16) {
                 Rectangle().fill(Theme.line).frame(height: 1)
+                if told {
+                    section(T("详解", "In detail")) { ExplainText(k: k) }
+                }
                 if !look.isEmpty {
                     section(T("形近、音近", "Look or sound alike")) {
                         ForEach(look) { o in row(o, mark: Similar.diff(word, o.w)) }
@@ -995,12 +1001,9 @@ struct RelatedWords: View {
     /// Usage notes: collapsed by default; open to see what each word stresses
     private func discView(_ d: [(tran: String, usages: [(item: WordItem, usage: String)])]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Button {
-                withAnimation(.easeOut(duration: 0.2)) { open.toggle() }
-            } label: {
+            Button { open.toggle() } label: {
                 HStack(spacing: 4) {
-                    Image(systemName: "chevron.right")
-                        .rotationEffect(.degrees(open ? 90 : 0))
+                    Image(systemName: open ? "chevron.down" : "chevron.right")
                     Text(T("辨析", "How they differ"))
                 }
                 .font(.footnote.weight(.semibold))
