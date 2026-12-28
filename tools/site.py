@@ -12,8 +12,16 @@ zh=dict(lang='zh-Hans',r='',url=U,other='en/',otherlang='en',othername='English'
  demoalt='在手机上背单词：点开一个不认识的词，左滑一个认识的词，再把它拼出来',demoh='每个词，三种动作',
  steps=[('不认识，点一下','答案打开，有释义、例句和相关的词。过几张卡片，它还会再出现。'),('认识，往左滑','答案会打开让你核对。记错了，再点一下卡片。'),('过关了，拼一遍','看意思、听发音，把它拼出来。拼成意思一样的另一个词，不算错。')],
  lh='记得越牢，隔得越久',ll='每个词有七个等级，等级决定隔几天再复习。同一天学的词会错开到期，不会都挤在一天。',unit='天',
- ph='容易混的、听不出的，都有地方练',pl='界面有中文和英文两种，这里的截图是英文界面。',
+ ph='容易混的、听不出的，都有地方练',pl='界面有中文和英文两种，随时可以在设置里切换。',
  phones=[('listening','听音卡片，单词被盖住','听音认词','先听出是哪个词，再听它在句子里怎么用。'),('compare','成组的形近词，不同的字母标红','辨析本','形近、音近、意近的词放在一起对照，还能做题。'),('stats','学习记录和复习预测','统计','看认识率，也看未来几天要复习多少。'),('check-in','打卡日历','打卡','当天的复习和新词都背完才算。漏了几天，积压的复习可以按每天上限分摊。')],
+ im='.zh-Hans',nav=('功能','常见问题'),facts=('非商业用途免费','不用注册','没有广告','不联网也能背'),
+ fh='常见问题',faq=[('漏背了几天，会怎么样？','没背的复习会留着，下次打开时，最容易忘的词先出来。积压太多的话，可以在设置里定一个每天最多复习的数量，剩下的会分摊到后面几天。'),
+  ('怎么导入自己的词书？','在设置里选“导入 Excel 词书”，支持 .xlsx、CSV 和 TXT。单词单独放一列就行，最好第一行写上“单词”“释义”“单元”这样的表头，没有也能认。'),
+  ('手机和电脑怎么同步？','两边登录同一个 Apple 账户，打开 iCloud 云盘，再用同一个备份文件夹。两边背的会自动合并，一般几秒到几分钟对上。'),
+  ('换手机或者重装，进度会丢吗？','打开了自动备份就不会。词书、进度、难词和学习记录都存在你的 iCloud 云盘里，保留最近 10 天。在新手机上装好以后，选回同一个位置就能恢复。'),
+  ('不联网能用吗？','能。背诵、发音和示例词书都不用联网。导入的词书会去维基词典查例句，查到后存在设备上；没有网时，还没查过的词就没有例句。'),
+  ('要花钱吗？','Mac 版用于个人学习和其他非商业用途是免费的，没有广告，也没有内购。需要商用，请先联系作者取得授权。'),
+  ('iPhone 版什么时候有？',f'正在准备，时间还没定。会用 Xcode 的话，现在就可以<a href="{G}/tree/zh-Hans#zh-hans-build">自己安装</a>。')],
  dh='词书和进度都是你的',pair=[('用自己的词书','从 Excel、CSV 或 TXT 导入，应用会自动找出形近、音近和意近的词。也自带一本 60 个词的示例词书。'),('不用注册账号','没有账号，也没有服务器。进度通过你自己的 iCloud 云盘，在 iPhone 和 Mac 之间合并。')],
  ih='安装 Mac 版',ol=['双击打开下载的 DMG 文件','把“刷百遍”拖进“应用程序”','从“应用程序”里打开它。系统询问时，点“打开”'],i2='也可以用 Homebrew 安装',i2p='在终端里运行：',i2q='以后更新，运行：',
  soon='iPhone 版', soon2='即将推出',
@@ -29,6 +37,14 @@ en=dict(lang='en',r='../',url=U+'en/',other='../',otherlang='zh-Hans',othername=
  lh='The better you know it, the longer it waits',ll="Each word is at one of seven levels, which decide how many days pass before its next review. Words learned on the same day are spread out, so they don't all come due together.",unit='days',
  ph='Practice for the words you mix up or mishear',pl='The app is in English and Chinese.',
  phones=[('listening','A listening card with the word covered','Listening','Work out the word by ear, then hear it in a sentence.'),('compare','Look-alike words in a group, differing letters in red','Compare words','Words that look, sound or mean alike, side by side, with questions.'),('stats','Study history and review forecast','Stats','How many words you know, and how many reviews are coming.'),('check-in','Check-in calendar','Check-in',"A day counts when its reviews and new words are done. After missed days, a daily limit spreads out what piled up.")],
+ im='',nav=('Features','FAQ'),facts=('Free for noncommercial use','No account','No ads','Works offline'),
+ fh='Common questions',faq=[('What happens if I miss a few days?','The reviews wait for you, and the words you are most likely to forget come first. If too many pile up, set a daily limit in Settings and the rest move to the following days.'),
+  ('How do I import my own word book?','Choose “Import a word book (Excel)” in Settings. It reads .xlsx, CSV and TXT. Put the words in their own column, ideally under headers such as Word, Meaning and Unit; files without headers work too.'),
+  ('How do iPhone and Mac stay in sync?','Sign in to the same Apple Account on both, turn on iCloud Drive and use the same backup folder. What you study on each is merged automatically, usually within seconds to minutes.'),
+  ('Will I lose my progress on a new phone?','Not if automatic backup is on. Your word books, progress, hard words and study log are kept in your iCloud Drive for the last 10 days of use. Install the app on the new phone and choose the same place to restore.'),
+  ('Does it work offline?','Yes. Studying, speech and the sample book need no connection. For books you import, example sentences come from Wiktionary and are then kept on the device; a word not looked up yet has no example until you are online.'),
+  ('Does it cost anything?','The Mac app is free for personal use, study and other noncommercial purposes, with no ads and no in-app purchases. For commercial use, please ask for a licence first.'),
+  ('When is the iPhone version coming?',f'It is being prepared, and there is no date yet. If you use Xcode, you can <a href="{G}#build-from-source">build it yourself</a> today.')],
  dh='Your word books, your progress',pair=[('Bring your own books','Import from Excel, CSV or TXT, and the app finds words that look, sound or mean alike. A sample book of 60 words is included.'),('No account','There is no sign-up and no server. Progress moves between iPhone and Mac through your own iCloud Drive.')],
  ih='Install on a Mac',ol=['Double-click the DMG file to open it','Drag the app, 刷百遍, to Applications','Open it from Applications. If macOS asks, click Open'],i2='Or install with Homebrew',i2p='Run in Terminal:',i2q='To update later:',
  soon='iPhone', soon2='Coming soon',
@@ -55,30 +71,34 @@ def page(t):
 <meta property="og:title" content="{t['title']}">
 <meta property="og:description" content="{t['desc']}">
 <meta property="og:url" content="{t['url']}">
-<meta property="og:image" content="{U}images/share.jpg">
+<meta property="og:image" content="{U}images/share{t["im"]}.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{im}icon.png">
 <link rel="apple-touch-icon" href="{im}icon.png">
 <link rel="stylesheet" href="{r}site.css">
 </head>
 <body>
-<div class="top">
 <header><div class="wrap">
 <a class="name" href="./"><img src="{im}icon.png" alt="" width="36" height="36">{t['name']}</a>
+<a class="wide" href="#features">{t['nav'][0]}</a>
+<a href="#faq">{t['nav'][1]}</a>
 <a href="{t['other']}" lang="{t['otherlang']}" hreflang="{t['otherlang']}">{t['othername']}</a>
-<a href="{G}">GitHub</a>
+<a class="wide" href="{G}">GitHub</a>
+<a class="go" href="#install">{t['get']}</a>
 </div></header>
+<div class="top">
 <div class="wrap hero">
 <h1>{t['h1']}</h1>
 <p class="lead">{t['lead']}</p>
 <div class="act"><a class="btn" href="{D}">{MAC}{t['b1']}</a><span class="btn soon">{PHONE}<span>{t['soon']}</span> <small>{t['soon2']}</small></span></div>
 <p class="small">{t['req']}</p>
-<img class="shot" src="{im}mac.webp" width="1676" height="985" alt="{t['macalt']}">
+<ul class="facts">{''.join(f'<li>{x}</li>' for x in t['facts'])}</ul>
+<img class="shot" src="{im}mac{t["im"]}.webp" width="1676" height="985" alt="{t['macalt']}">
 </div>
 </div>
 <main>
-<section class="wrap demo">
-<img src="{im}demo.svg" width="438" height="906" alt="{t['demoalt']}">
+<section class="wrap demo" id="features">
+<img src="{im}demo{t["im"]}.svg" width="438" height="906" alt="{t['demoalt']}">
 <div><h2>{t['demoh']}</h2>
 <ul class="steps">
 {chr(10).join(f'<li><h3>{a}</h3><p>{b}</p></li>' for a,b in t['steps'])}
@@ -95,13 +115,19 @@ def page(t):
 <h2>{t['ph']}</h2>
 <p class="lead">{t['pl']}</p>
 <div class="phones">
-{chr(10).join(f'<div><img src="{im}{i}.webp" width="546" height="1134" loading="lazy" alt="{a}"><h3>{h}</h3><p>{p}</p></div>' for i,a,h,p in t['phones'])}
+{chr(10).join(f'<div><img src="{im}{i}{t["im"]}.webp" width="546" height="1134" loading="lazy" alt="{a}"><h3>{h}</h3><p>{p}</p></div>' for i,a,h,p in t['phones'])}
 </div>
 </section>
 <section class="wrap">
 <h2>{t['dh']}</h2>
 <div class="pair">
 {chr(10).join(f'<div><h3>{h}</h3><p>{p}</p></div>' for h,p in t['pair'])}
+</div>
+</section>
+<section class="wrap" id="faq">
+<h2>{t['fh']}</h2>
+<div class="faq">
+{chr(10).join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q,a in t['faq'])}
 </div>
 </section>
 </main>
@@ -139,7 +165,7 @@ else:
     os.makedirs('fonts', exist_ok=True)
     seen = {ord(c) for p in ('index.html', 'en/index.html') for c in open(p, encoding='utf-8').read() if ord(c) > 0x2000}
     for weight in ('Medium', 'Bold'):
-        font = TTFont(f'../BrushUp/BrushUpSong-{weight}.ttf')
+        font = TTFont(f'../BrushUp/BrushUpSong-{weight}.ttf', recalcTimestamp=False)
         o = subset.Options(); o.flavor = 'woff2'; o.layout_features = ['kern', 'liga', 'lnum', 'locl']; o.name_IDs = ['*']
         s = subset.Subsetter(o); s.populate(unicodes=seen); s.subset(font)
         font.flavor = 'woff2'; font.save(f'fonts/zh-{weight.lower()}.woff2')
