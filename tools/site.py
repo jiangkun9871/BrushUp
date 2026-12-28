@@ -27,7 +27,7 @@ zh=dict(lang='zh-Hans',r='',url=U,other='en/',otherlang='en',othername='English'
  ih='安装 Mac 版',ol=['双击打开下载的 DMG 文件','把“刷百遍”拖进“应用程序”','从“应用程序”里打开它。系统询问时，点“打开”'],i2='也可以用 Homebrew 安装',i2p='在终端里运行：',i2q='以后更新，运行：',
  soon='iPhone 版', soon2='即将推出',
  iphone=f'iPhone 版目前没有上架 App Store，需要用 Xcode 自己安装，见<a href="{G}/tree/zh-Hans#zh-hans-build">安装说明</a>。',
- lic='© 2026 Kun Jiang，非商业用途可免费使用',fl=[('源代码',G+'/tree/zh-Hans'),('更新记录（英文）',G+'/blob/main/CHANGELOG.md'),('反馈问题',G+'/issues'),('许可（英文）',G+'/blob/main/LICENSE.md')])
+ lic='© 2026 Kun Jiang，非商业用途可免费使用',fl=[('源代码',G+'/tree/zh-Hans'),('更新记录（英文）',G+'/blob/main/CHANGELOG.md'),('反馈问题',G+'/issues'),('许可（英文）',G+'/blob/main/LICENSE.md'),('隐私政策','privacy.html')])
 en=dict(lang='en',r='../',url=U+'en/',other='../',otherlang='zh-Hans',othername='中文',title='BrushUp: vocabulary for iPhone and Mac',
  desc='BrushUp turns a word book into a daily plan and tests each word by sight, by ear and by spelling. Download it for Mac; no account needed.',name='BrushUp',get='Download',
  h1='Turn a word book into a <em>daily plan</em>',lead='BrushUp works out which words are due today, then tests them by sight, by ear and by spelling.',
@@ -51,7 +51,7 @@ en=dict(lang='en',r='../',url=U+'en/',other='../',otherlang='zh-Hans',othername=
  ih='Install on a Mac',ol=['Double-click the DMG file to open it','Drag the app, 刷百遍, to Applications','Open it from Applications. If macOS asks, click Open'],i2='Or install with Homebrew',i2p='Run in Terminal:',i2q='To update later:',
  soon='iPhone', soon2='Coming soon',
  iphone=f"The iPhone version isn't on the App Store yet. You can <a href=\"{G}#build-from-source\">build it with Xcode</a>.",
- lic='© 2026 Kun Jiang. Free for noncommercial use',fl=[('Source code',G),('Changelog',G+'/blob/main/CHANGELOG.md'),('Report a problem',G+'/issues'),('Licence',G+'/blob/main/LICENSE.md')])
+ lic='© 2026 Kun Jiang. Free for noncommercial use',fl=[('Source code',G),('Changelog',G+'/blob/main/CHANGELOG.md'),('Report a problem',G+'/issues'),('Licence',G+'/blob/main/LICENSE.md'),('Privacy','privacy.html')])
 ICON = '<svg viewBox="0 0 28 24" width="28" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg>'
 MAC = ICON % '<rect x="5" y="4" width="18" height="12.5" rx="2"/><path d="M2 20h24"/>'
 PHONE = ICON.replace('0 0 28 24', '6 0 16 24').replace('width="28"', 'width="16"') % '<rect x="8" y="2" width="12" height="20" rx="3"/><path d="M12.5 5h3"/>'
@@ -156,6 +156,57 @@ brew install --cask jiangkun9871/brushup/brushup</code></pre>
 '''
 open('index.html','w').write(page(zh)); open('en/index.html','w').write(page(en))
 
+# The privacy policy; the app shows the same points in PrivacyPage (BrushUp/SettingsPages.swift): change them together
+PRIVACY = dict(zh=dict(title='隐私政策', back='回首页', date='2026 年 12 月 28 日起生效', parts=[
+  ('我们不收集你的数据', '刷百遍没有账号，没有广告，也没有统计或跟踪。作者没有服务器，看不到你的词书、进度和设置。'),
+  ('数据存在哪里', '词书、进度和设置存在你的设备上。打开自动备份后，也会存进你选的文件夹，比如你自己的 iCloud 云盘，用来备份和在 iPhone、Mac 之间同步。iCloud 云盘由 Apple 按它的隐私政策管理。'),
+  ('什么时候联网', '<b>查例句和释义：</b>把单词发给维基词典（Wiktionary）。<br><b>下载词书：</b>从放在 GitHub 上的本网站下载，不发出你的内容。<br><b>AI 查词：</b>默认关闭。只有你填了自己的密钥，并且同意之后，才会把要查的单词、它在词书上的意思和密钥发给你选的服务（默认是 DeepSeek）。学习进度不会发出。<br>和访问任何网站一样，这些服务能看到你的 IP 地址，怎样处理以它们的隐私政策为准：<a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">维基媒体</a>、<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>，AI 服务请看你所选的那一家。'),
+  ('通知', '学习提醒由手机自己安排，不经过任何服务器。'),
+  ('测试版', '如果你通过 TestFlight 安装，Apple 会把崩溃记录、使用次数和你主动提交的反馈提供给作者，只用来改进应用。'),
+  ('怎样删除', '删掉应用，设备上的词书和进度就没了。备份在你选的文件夹里，需要自己删除。不想再用 AI 查词，在“设置 → 查词”里删掉密钥，同意也一并撤回。'),
+  ('联系和变更', f'有问题请<a href="{G}/issues">在 GitHub 上提出</a>，那里的内容是公开的，请不要写个人信息。政策有变化时会更新这一页和上面的日期。')]),
+ en=dict(title='Privacy policy', back='Home', date='In effect from 28 December 2026', parts=[
+  ('We collect no data', 'BrushUp has no account, no advertising, and no analytics or tracking. The author runs no server and can’t see your word books, progress or settings.'),
+  ('Where your data is kept', 'Word books, progress and settings are stored on your device. With automatic backup on, they are also saved in the folder you choose, such as your own iCloud Drive, for backup and for syncing between iPhone and Mac. Apple runs iCloud Drive under its own privacy policy.'),
+  ('When the app goes online', '<b>Examples and definitions:</b> the word is sent to Wiktionary.<br><b>Downloading word books:</b> they come from this website, which is hosted on GitHub. Nothing of yours is sent.<br><b>AI look-up:</b> off by default. Only after you enter your own key and agree are the word, its meaning in the book and the key sent to the service you chose (DeepSeek unless you change it). Your progress is never sent.<br>As with any website, these services see your IP address and handle it under their own policies: <a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">Wikimedia</a>, <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>, and that of the AI service you chose.'),
+  ('Notifications', 'Study reminders are scheduled by the phone itself and pass through no server.'),
+  ('Test versions', 'If you install through TestFlight, Apple gives the author crash reports, usage counts and any feedback you send. They are used only to improve the app.'),
+  ('Deleting your data', 'Deleting the app removes the word books and progress on that device. Backups stay in the folder you chose until you delete them. To stop using AI look-up, remove the key in Settings → Word look-up; that also withdraws your agreement.'),
+  ('Contact and changes', f'Please <a href="{G}/issues">ask on GitHub</a>. What you write there is public, so leave out personal details. If this policy changes, this page and the date above are updated.')]))
+
+
+def privacy(t, p, other):
+    r = t['r']
+    return f'''<!DOCTYPE html>
+<html lang="{t['lang']}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{p['title']} · {t['name']}</title>
+<link rel="canonical" href="{t['url']}privacy.html">
+<link rel="icon" href="{r}images/icon.png">
+<link rel="stylesheet" href="{r}site.css">
+</head>
+<body>
+<header><div class="wrap">
+<a class="name" href="./"><img src="{r}images/icon.png" alt="" width="36" height="36">{t['name']}</a>
+<a href="{other}" lang="{t['otherlang']}" hreflang="{t['otherlang']}">{t['othername']}</a>
+<a href="./">{p['back']}</a>
+</div></header>
+<main>
+<section class="wrap text">
+<h1>{p['title']}</h1>
+<p class="lead">{p['date']}</p>
+{chr(10).join(f'<h2>{h}</h2><p>{b}</p>' for h, b in p['parts'])}
+</section>
+</main>
+</body>
+</html>
+'''
+
+
+open('privacy.html', 'w').write(privacy(zh, PRIVACY['zh'], 'en/privacy.html')); open('en/privacy.html', 'w').write(privacy(en, PRIVACY['en'], '../privacy.html'))
+
 # The app's own Chinese typeface (Noto Serif SC, licenses/OFL-1.1.txt), cut down to the characters
 # on the pages. Needed only when the text has new characters: pip install fonttools brotli
 try:
@@ -165,7 +216,7 @@ except ImportError:
     print('fonttools is missing: docs/fonts left as they were')
 else:
     os.makedirs('fonts', exist_ok=True)
-    seen = {ord(c) for p in ('index.html', 'en/index.html') for c in open(p, encoding='utf-8').read() if ord(c) > 0x2000}
+    seen = {ord(c) for p in ('index.html', 'en/index.html', 'privacy.html', 'en/privacy.html') for c in open(p, encoding='utf-8').read() if ord(c) > 0x2000}
     for weight in ('Medium', 'Bold'):
         font = TTFont(f'../BrushUp/BrushUpSong-{weight}.ttf', recalcTimestamp=False)
         o = subset.Options(); o.flavor = 'woff2'; o.layout_features = ['kern', 'liga', 'lnum', 'locl']; o.name_IDs = ['*']
@@ -178,7 +229,7 @@ tag = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()[:8]
 css = open('site.css', encoding='utf-8').read()
 css = re.sub(r'(fonts/[\w-]+\.woff2)(\?\w+)?', lambda m: f'{m[1]}?{tag(m[1])}', css)
 open('site.css', 'w', encoding='utf-8').write(css)
-for p in ('index.html', 'en/index.html'):
+for p in ('index.html', 'en/index.html', 'privacy.html', 'en/privacy.html'):
     html = open(p, encoding='utf-8').read()
     html, n = re.subn(r'site\.css(\?\w+)?"', f'site.css?{tag("site.css")}"', html)
     assert n == 1, p
