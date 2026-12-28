@@ -183,7 +183,8 @@ D = \max(0, n - (\ell - 1)) + 2f + 2s
 也可以用 Homebrew 安裝（第一次打開同樣要放行）：
 
 ```bash
-brew install --cask jiangkun9871/tap/brushup
+brew tap jiangkun9871/brushup https://github.com/jiangkun9871/BrushUp
+brew install --cask jiangkun9871/brushup/brushup
 ```
 
 iPhone 版要按下面的步驟用 Xcode 安裝。
