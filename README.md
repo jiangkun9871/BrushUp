@@ -16,9 +16,20 @@
 ![No dependencies](https://img.shields.io/badge/dependencies-none-1E2D6B)
 [![Licence: PolyForm Noncommercial](https://img.shields.io/badge/licence-PolyForm%20NC-1E2D6B)](LICENSE.md)
 
-[功能](#zh-hant-features) &nbsp;|&nbsp; [方法](#zh-hant-method) &nbsp;|&nbsp; [架構](#zh-hant-architecture) &nbsp;|&nbsp; [開始使用](#zh-hant-start) &nbsp;|&nbsp; [更新紀錄（英文）](CHANGELOG.md)
+[最新動態](#zh-hant-news) &nbsp;|&nbsp; [功能](#zh-hant-features) &nbsp;|&nbsp; [方法](#zh-hant-method) &nbsp;|&nbsp; [架構](#zh-hant-architecture) &nbsp;|&nbsp; [開始使用](#zh-hant-start) &nbsp;|&nbsp; [更新紀錄（英文）](CHANGELOG.md)
 
 </div>
+
+<a name="zh-hant-news"></a>
+
+## 最新動態
+
+- **2026-12-28 · 1.6** iPhone 的背誦頁更清爽：頂列只留一個 ⋯ 選單，答案先只顯示釋義和例句。難詞從紅色改成琥珀色；系統打開「減少動態效果」時，動畫改為淡入淡出。
+- **2026-12-28 · 1.6** 漏背了幾天？設一個每天最多複習的數量，積壓的複習會分攤到後面幾天，最容易忘的先背。
+- **2026-12-28 · 1.6** 標記的詞直接在應用程式裡查，用自己的 DeepSeek 或同類服務的金鑰。
+- **2026-12-23 · 1.4、1.5** 新增詞義本，收想細看的詞；形近、音近的詞分組更準。
+
+全部版本見[更新紀錄（英文）](CHANGELOG.md)。
 
 ## 簡介
 
@@ -59,7 +70,7 @@ BrushUp（刷百遍）把一本單字書變成每天的計畫。它決定每天�
   <tr valign="top">
     <td><b>辨析本</b><br>形近、音近、意近的詞放在一起對照，還能做題；背熟的詞會自己離開，想細看的詞收進詞義本。</td>
     <td><b>統計</b><br>學習紀錄、認識率和未來的複習量。</td>
-    <td><b>打卡</b><br>當天的複習和新詞都背完才算。</td>
+    <td><b>打卡</b><br>當天的複習和新詞都背完才算。漏背幾天積壓的複習，可以按每天上限分攤。</td>
     <td><b>深色模式</b><br>單獨配色，不是簡單反色。</td>
   </tr>
 </table>
@@ -198,8 +209,8 @@ BrushUp/
 ├── Similar.swift              形近詞和意近詞
 ├── Alike.swift                按讀音和拼寫比較兩個詞有多像
 ├── Notebook.swift             詞義本
-├── Explain.swift              把單字交給捷徑，收回它的說明
-├── ExplainView.swift          說明的頁面
+├── Explain.swift              查詞時發出去和收回來的內容
+├── ExplainView.swift          查詞和它的設定
 ├── MixQuiz.swift              辨析練習
 ├── StatsView.swift            圖表
 ├── Backup.swift, Sync.swift   iCloud 雲碟備份與合併
@@ -207,6 +218,7 @@ BrushUp/
 ├── Mac.swift                  側邊欄、鍵盤和視窗
 └── Theme.swift, Flat.swift    顏色、字型和控制項
 tools/
+├── tests/                     每日複習上限的測試
 └── load-simulation/           錯開高峰的模擬程式
 ```
 

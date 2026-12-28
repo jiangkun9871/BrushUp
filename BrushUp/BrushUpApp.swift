@@ -12,7 +12,7 @@ struct BrushUpApp: App {
         Theme.setupAppearance()
         let s = Store()
         let ses = SessionModel(store: s)
-        Explainer.shared.attach(s, ses)
+        Explainer.shared.attach(s)
         _store = StateObject(wrappedValue: s)
         _session = StateObject(wrappedValue: ses)
         let n = Nav()
@@ -105,9 +105,10 @@ struct ContentView: View {
 
     /// Check with the other devices once and merge anything new. Not while a study page is open; wait until it closes
     private func sync() {
-        let ses = session, st = store
+        let ses = session, st = store, cap = store.data.settings.revMax
         BackupCenter.shared.pull(st, ready: { !ses.presented }) { r in
             if r.prog { ses.dropAll() }
+            if st.data.settings.revMax != cap { ses.dropReview() }
             if r.any {
                 st.checkIn()
                 Reminder.reschedule(st)
@@ -139,15 +140,12 @@ struct ContentView: View {
         .macType()
         .fullScreenCover(isPresented: Binding(get: { session.presented }, set: { session.presented = $0 })) {
             StudyView()
-                .modifier(ExplainArrives(store: store, active: true))
                 .environmentObject(store)
                 .environmentObject(session)
                 .tint(Theme.accent)
                 .foregroundStyle(Theme.ink)
                 .macType()
         }
-        .modifier(ExplainArrives(store: store, active: !session.presented))
-        .onOpenURL { Explainer.shared.open($0) }
         .onAppear {
             store.rollDay()
             session.dropOld()
@@ -184,6 +182,8 @@ struct ContentView: View {
                 session.dropOld()
                 store.checkIn()
                 sync()
+                // A little later, once words marked and explained on the other device have come in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 6) { Explainer.shared.catchUp() }
             } else {
                 // Just pulling down notifications or Control Centre (inactive) shouldn't wait for saving; only really going to the background should
                 store.saveNow(wait: phase == .background)

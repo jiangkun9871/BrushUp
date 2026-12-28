@@ -1,41 +1,80 @@
 import Foundation
 
-/// Has marked words explained by a shortcut: it takes the words with their meaning in the book, and hands back a text for each.
-/// What it does in between is up to whoever made it. This file is the text going out and coming in; see ExplainView for the rest
+/// Words marked with the book are looked up with a language model service of the reader's own: DeepSeek, or any other that speaks the same format.
+/// This file is what goes out and what comes back; see ExplainView for the rest
 enum Explain {
-    /// The name the shortcut must have to be started from here
-    static var shortcut: String { T("辨析", "Word notes") }
-    /// Shortcuts opens this app again with its bundle identifier as the link scheme (see Info.plist)
-    static let scheme = Bundle.main.bundleIdentifier ?? ""
-    /// Words per run: more would take too long in the background
-    static let size = 5
+    static let address = "https://api.deepseek.com", model = "deepseek-flash"
 
-    /// One part per word: 【word】 on a line of its own, then its meaning in the book. Only the word itself, so that the text is about nothing else
-    static func text(_ words: [(w: String, m: String)]) -> String {
-        words.map { "【\($0.w)】\n\($0.m.replacingOccurrences(of: "\n", with: " "))" }.joined(separator: "\n\n")
+    /// The address people copy may or may not have the last part. Only https, because the key travels with it
+    static func url(_ address: String) -> URL? {
+        var a = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        while a.hasSuffix("/") { a.removeLast() }
+        if !a.contains("://") { a = "https://" + a }
+        guard a.lowercased().hasPrefix("https://") else { return nil }
+        if !a.hasSuffix("/chat/completions") { a += "/chat/completions" }
+        guard let u = URL(string: a), let h = u.host, !h.isEmpty else { return nil }
+        return u
     }
 
-    /// The answer cut up again, one text per word. The 【word】 lines say which is which; without them it can only be about a single word
-    static func split(_ answer: String, _ words: [String]) -> [(word: String, text: String)] {
-        var parts: [(head: String, text: [String])] = []
-        for l in tidy(answer).components(separatedBy: "\n") {
-            if l.hasPrefix("【"), let end = l.firstIndex(of: "】") {
-                let head = l[l.index(after: l.startIndex)..<end].trimmingCharacters(in: .whitespaces)
-                let rest = l[l.index(after: end)...].trimmingCharacters(in: CharacterSet(charactersIn: " ：:"))
-                parts.append((head, rest.isEmpty ? [] : [rest]))
-            } else if parts.isEmpty {
-                if words.count == 1 { parts.append((words[0], [l])) }
-            } else {
-                parts[parts.count - 1].text.append(l)
+    static func ask(english: Bool) -> String {
+        english ? """
+        The reader is learning English words and gives you one word with its meaning in their word book. Explain that word only; do not bring up words that look alike or mean the same. \
+        Write five lines, each starting with its label: "Core:" the main meaning, made clear in a sentence or two; "Usage:" part of speech, how it is used, what follows it, where it fits; \
+        "Collocations:" the three or four most common; "Example:" one natural sentence of medium difficulty; "Note:" what is easiest to get wrong or tested most. \
+        Under 120 words. Plain text, no tables or asterisks, nothing else.
+        """ : """
+        读者在背英语单词，会给你一个单词和它在词书上的意思。只讲这一个词，不要提形近词、近义词。\
+        写五行，每行以标签开头：「核心：」最主要的意思，一两句讲透；「用法：」词性、怎么用、后面接什么、什么场合用；「搭配：」三四个最常见的，带中文；\
+        「例句：」一句难度适中的英文，带中文；「注意：」最容易用错或考到的地方。\
+        200 字以内。用中文，纯文本，不要表格和星号，不要多余的话。
+        """
+    }
+
+    static func body(_ word: String, _ meaning: String, model: String, address: String, english: Bool) -> Data? {
+        var o: [String: Any] = ["model": model, "max_tokens": 1200, "temperature": 0.3, "stream": false,
+                                "messages": [["role": "system", "content": ask(english: english)],
+                                             ["role": "user", "content": word + "\n" + meaning.replacingOccurrences(of: "\n", with: " ")]]]
+        // Thinking it over first takes several times as long and adds nothing here. Other services may not know this field
+        if url(address)?.host?.hasSuffix("deepseek.com") == true { o["thinking"] = ["type": "disabled"] }
+        return try? JSONSerialization.data(withJSONObject: o)
+    }
+
+    enum Trouble: Error, Equatable {
+        case key, balance, busy, offline, slow, address
+        case other(String)
+
+        var text: String {
+            switch self {
+            case .key: return T("密钥不对，去「设置 → 查词」重新填一次。", "The key was refused. Enter it again in Settings → Word look-up.")
+            case .balance: return T("账户余额不够了，充值后再试。", "The account has run out of credit.")
+            case .busy: return T("服务器太忙，过一会儿再试。", "The service is busy. Try again in a moment.")
+            case .offline: return T("没连上网。", "No connection.")
+            case .slow: return T("等太久没有回应，再试一次。", "No answer in time. Try again.")
+            case .address: return T("接口地址不对，要以 https:// 开头。", "The address is not right. It has to start with https://.")
+            case .other(let s): return s
             }
         }
-        var out: [(word: String, text: String)] = []
-        for (i, p) in parts.enumerated() {
-            let t = p.text.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
-            let w = words.first { $0.lowercased() == p.head.lowercased() } ?? (parts.count == words.count ? words[i] : nil)
-            if let w = w, !t.isEmpty, !out.contains(where: { $0.word == w }) { out.append((w, t)) }
+    }
+
+    /// The text for the word, or what went wrong
+    static func answer(_ data: Data, status: Int, word: String) -> Result<String, Trouble> {
+        let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        guard status == 200 else {
+            switch status {
+            case 401, 403: return .failure(.key)
+            case 402: return .failure(.balance)
+            case 429, 500...599: return .failure(.busy)
+            default:
+                let why = (o?["error"] as? [String: Any])?["message"] as? String ?? ""
+                return .failure(.other(T("没查到（\(status)）", "No result (\(status))") + (why.isEmpty ? "" : T("：", ": ") + String(why.prefix(160)))))
+            }
         }
-        return out
+        let first = (o?["choices"] as? [[String: Any]])?.first
+        var lines = tidy((first?["message"] as? [String: Any])?["content"] as? String ?? "").components(separatedBy: "\n")
+        // Some answers repeat the word on top
+        if let l = lines.first, l.trimmingCharacters(in: CharacterSet(charactersIn: " 【】[]:：")).lowercased() == word.lowercased() { lines.removeFirst() }
+        let t = lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.isEmpty ? .failure(.other(T("回来的内容是空的，再试一次。", "The answer was empty. Try again."))) : .success(t)
     }
 
     /// The one line worth reading first: what the word means at heart. It is shown alone, so its label goes
@@ -52,31 +91,6 @@ enum Explain {
         let chinese = h.count <= 5 && h.allSatisfy { !$0.isASCII }
         let english = ["core", "core meaning", "meaning", "usage", "use", "collocations", "example", "examples", "note", "notes"].contains(h.lowercased())
         return !h.isEmpty && !rest.isEmpty && (chinese || english) ? (h, rest) : ("", line)
-    }
-
-    /// The link that starts the shortcut and comes back here. k = the word to show then, empty for several
-    static func link(_ k: String, scheme: String = scheme) -> URL? {
-        func plain(_ s: String) -> String { s.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "" }
-        func back(_ to: String) -> String { plain("\(scheme)://\(to)/\(plain(k))") }
-        return URL(string: "shortcuts://x-callback-url/run-shortcut?name=\(plain(shortcut))"
-                   + "&x-success=\(back("explained"))&x-cancel=\(back("cancelled"))&x-error=\(back("failed"))")
-    }
-
-    enum Return: Equatable {
-        case done(k: String)
-        case failed(String)              // what Shortcuts says went wrong
-        case cancelled
-    }
-
-    /// nil = not one of these links
-    static func back(_ url: URL, scheme: String = scheme) -> Return? {
-        guard url.scheme?.lowercased() == scheme.lowercased(), let c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
-        switch c.host?.lowercased() {
-        case "explained": return .done(k: String(c.path.drop { $0 == "/" }))
-        case "failed": return .failed(c.queryItems?.last { $0.name == "errorMessage" }?.value ?? "")
-        case "cancelled": return .cancelled
-        default: return nil
-        }
     }
 
     /// Plain text: no formatting marks, one empty line at most

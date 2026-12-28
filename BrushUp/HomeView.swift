@@ -127,17 +127,14 @@ struct HomeView: View {
         let new = session.newCount, rev = session.reviewCount
         let log = store.checkLog()
         return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .bottom, spacing: 26) {
-                // Both numbers mean "still to do today": each word studied takes one off
-                tile("\(rev)", T("今天要复习", "Due today"), size: 80, color: Theme.hl)
-                tile("\(new)", T("今日新词", "New today"))
-                Door(tab: Side.check) {
-                    CheckInView()
-                } label: {
-                    tile("\(log.streak)", T("连续打卡", "Day streak"), more: true).contentShape(Rectangle())
-                }
-                Spacer(minLength: 0)
+            // The largest size that fits: four figures would otherwise push the whole page wider than the window
+            ViewThatFits(in: .horizontal) {
+                numbers(rev, new, log.streak, 80, 26)
+                numbers(rev, new, log.streak, 70, 22)
+                numbers(rev, new, log.streak, 60, 18)
+                numbers(rev, new, log.streak, 48, 14)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.bottom, 4)
             if new + rev > 0 {
                 Text(T("复习和新词大约还要 \(spanText(store.minutes(rev: rev, new: new)))", "About \(spanText(store.minutes(rev: rev, new: new))) of reviews and new words left"))
@@ -149,7 +146,10 @@ struct HomeView: View {
                     reviewButton(rev)
                     newButton(c, new)
                 }
-            } else if c.neu == 0 && c.un > 0 {
+                if store.reviewHeld > 0 {
+                    Text(heldNote).font(.footnote).foregroundStyle(Theme.sub).monospacedDigit()
+                }
+            } else if c.neu == 0 && c.un > 0 && store.reviewHeld == 0 {
                 Button { nav.openSift() } label: {
                     Text(T("先去筛词", "Sift words first")).frame(maxWidth: .infinity)
                 }
@@ -160,9 +160,14 @@ struct HomeView: View {
                     .foregroundStyle(Theme.sub)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
+                if store.reviewHeld > 0 {
+                    Text(heldNote).font(.footnote).foregroundStyle(Theme.sub).monospacedDigit()
+                    Button(moreReviews) { _ = session.start(.review, extra: 50) }
+                        .buttonStyle(QuietButton(wide: true))
+                }
                 if c.neu > 0 {
                     Button(T("再学 10 个新词", "Learn 10 more new words")) { _ = session.start(.new, extra: 10) }
-                        .frame(maxWidth: .infinity)
+                        .buttonStyle(QuietButton(wide: true))
                 }
             }
             if c.un > 0 && max(0, daily - store.todayNew) > c.neu {
@@ -191,6 +196,19 @@ struct HomeView: View {
         }
     }
 
+    /// Both numbers mean "still to do today": each word studied takes one off
+    private func numbers(_ rev: Int, _ new: Int, _ streak: Int, _ size: CGFloat, _ gap: CGFloat) -> some View {
+        HStack(alignment: .bottom, spacing: gap) {
+            tile("\(rev)", T("今天要复习", "Due today"), size: size, color: Theme.hl)
+            tile("\(new)", T("今日新词", "New today"), size: min(40, size * 0.6))
+            Door(tab: Side.check) {
+                CheckInView()
+            } label: {
+                tile("\(streak)", T("连续打卡", "Day streak"), size: min(40, size * 0.6), more: true).contentShape(Rectangle())
+            }
+        }
+    }
+
     private func buttonText(_ t: String) -> some View {
         Text(t).monospacedDigit().lineLimit(1).minimumScaleFactor(MAC ? 1 : 0.7).frame(maxWidth: .infinity).transaction { $0.animation = nil }
     }
@@ -207,11 +225,21 @@ struct HomeView: View {
         } else if c.un > 0 {
             Button { nav.openSift() } label: { buttonText(T("先去筛词", "Sift first")) }
                 .buttonStyle(QuietButton())
-        } else {
-            Button {} label: { buttonText(T("新词学完了", "None left")) }
-                .buttonStyle(QuietButton())
-                .disabled(true)
+        }       // no words left in the book: nothing here, so Review takes the whole row
+    }
+
+    private var moreReviews: String {
+        let n = min(50, store.reviewHeld)
+        return T("再复习 \(n) 个", "\(n) more")
+    }
+
+    /// Words over the daily limit: how many wait, and when they will be done
+    private var heldNote: String {
+        let n = grouped(store.reviewHeld)
+        guard let d = store.backlog()?.days else {
+            return T("超出上限的 \(n) 个复习顺延到后面几天。", "\(n) reviews over your daily limit move to the next days.")
         }
+        return T("超出上限的 \(n) 个复习顺延到后面几天，约 \(d) 天后清完。", "\(n) reviews over your daily limit move to the next days, cleared in about \(d) days.")
     }
 
     @ViewBuilder private func reviewButton(_ n: Int) -> some View {
@@ -220,15 +248,18 @@ struct HomeView: View {
                 buttonText(session.going(.review) ? T("继续复习", "Continue review") : T("复习", "Review"))
             }
             .buttonStyle(PrimaryButton())
-        } else {
-            Button {} label: { buttonText(T("复习完了 ✓", "All done ✓")) }
+        } else if store.reviewHeld > 0 {
+            Button { _ = session.start(.review, extra: 50) } label: { buttonText(moreReviews) }
                 .buttonStyle(QuietButton())
-                .disabled(true)
-        }
+        }       // reviews done: nothing here, so New takes the whole row
     }
 
     /// How many words focus practice still needs and roughly how long; those already in today's reviews are listed separately, no need to do them twice
     private func hardNote(_ todo: Int, _ wait: Int) -> String {
+        if wait > 0 && store.reviewHeld > 0 {       // with a daily limit some of them may come up later than today
+            let rest = T("另有 \(wait) 个排在复习里", "\(wait) more are waiting in reviews")
+            return todo > 0 ? T("今天要单独练 \(todo) 个，约 \(spanText(store.minutes(rev: todo, new: 0)))\n", "\(todo) to practise, about \(spanText(store.minutes(rev: todo, new: 0)))\n") + rest : rest
+        }
         if todo > 0 {
             let span = spanText(store.minutes(rev: todo, new: 0))
             return wait > 0 ? T("今天要单独练 \(todo) 个，约 \(span)\n另有 \(wait) 个复习时会背到", "\(todo) to practise, about \(span)\n\(wait) more are in today's reviews")
@@ -262,7 +293,7 @@ struct HomeView: View {
                     Text("\(n)")
                         .font(Theme.num(40))
                         .monospacedDigit()
-                        .foregroundStyle(n > 0 ? Theme.red : Theme.sub)
+                        .foregroundStyle(n > 0 ? Theme.hard : Theme.sub)
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Theme.sub)
@@ -283,9 +314,9 @@ struct HomeView: View {
                         .font(.system(size: 17 * ZOOM, weight: .bold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 15)
-                        .foregroundStyle(busy ? Theme.red : Theme.sub)
+                        .foregroundStyle(busy ? Theme.hard : Theme.sub)
                         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(busy ? Theme.red.opacity(0.6) : Theme.line, lineWidth: 1.5))
+                            .stroke(busy ? Theme.hard.opacity(0.6) : Theme.line, lineWidth: 1.5))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

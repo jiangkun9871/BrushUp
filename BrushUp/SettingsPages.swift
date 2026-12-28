@@ -142,33 +142,19 @@ struct StudySettingsPage: View {
     @EnvironmentObject var relay: Relay
     var store: Store { relay.store }
     @State private var text = ""
-    @FocusState private var typing: Bool
+    @State private var most = ""
+    private enum Field { case daily, most }
+    @FocusState private var typing: Field?
 
     var body: some View {
         SettingsPage(title: T("背诵", "Study")) {
             Section {
-                HStack {
-                    Text(T("每天新词", "New words per day"))
-                    Spacer()
-                    TextField("40", text: $text)
-                        .keyboardType(.numberPad)
-                        .multilineTextAlignment(.trailing)
-                        .focused($typing)
-                        .frame(width: 90)
-                        .onSubmit(commit)
-                    if typing {
-                        // The number pad has no Done key, so put one beside it
-                        Button(T("完成", "Done")) { typing = false }
-                            .buttonStyle(.plain)
-                            .font(.system(size: 14 * ZOOM, weight: .bold))
-                            .foregroundStyle(Theme.onPrimary)
-                            .padding(.horizontal, 14)
-                            .frame(height: 30)
-                            .background(Theme.primary, in: Capsule())
-                    } else {
-                        Text(T("个", "")).foregroundStyle(Theme.sub)
-                    }
-                }
+                numberRow(T("每天新词", "New words per day"), "40", $text, .daily)
+                numberRow(T("每天最多复习", "Most reviews per day"), T("不限", "No limit"), $most, .most)
+            } footer: {
+                Text(limitNote).foregroundStyle(Theme.sub).monospacedDigit()
+            }
+            Section {
                 HStack {
                     Text(T("发音", "Pronunciation"))
                     Spacer(minLength: 16)
@@ -191,37 +177,80 @@ struct StudySettingsPage: View {
                         .frame(width: 170)
                 }
             } footer: {
-                Text(T("过关的词攒够一组，再看着中文集中拼一遍。拼错不降等级，但这组最后和隔天都会再考；在两个不同的日子一次拼对，就不再考。背的时候点左上角的键盘按钮也能开关。",
-                       "Words you pass are collected and spelled together from their meanings. A slip doesn't lower the level, but the word comes back at the end of the group and again another day. Spell it right first time on two different days and it's done. The keyboard button at the top left while studying also switches this."))
+                Text(T("过关的词攒够一组，再看着中文集中拼一遍。拼错不降等级，但这组最后和隔天都会再考；在两个不同的日子一次拼对，就不再考。背的时候\(MAC ? "点左上角的键盘按钮" : "点右上角的 ⋯")也能开关。",
+                       "Words you pass are collected and spelled together from their meanings. A slip doesn't lower the level, but the word comes back at the end of the group and again another day. Spell it right first time on two different days and it's done. \(MAC ? "The keyboard button at the top left" : "The ⋯ button at the top right") while studying also switches this."))
                     .foregroundStyle(Theme.sub)
-            }
-            if Explainer.here {
-                Section {
-                    Toggle(T("自动查辨析", "Explain marked words"), isOn: store.binding(\.settings.explain))
-                } footer: {
-                    Text(T("背的时候点书本标记的词，由叫「辨析」的快捷指令在后台查好，说明存在词义本和卡片背面，Mac 上也能看。指令分三步：「取要辨析的词」、写说明、「存下辨析」；再在快捷指令的「自动化」里设成关闭这个应用时运行。",
-                           "Words marked with the book are explained in the background by a shortcut named “Word notes”. The texts appear in the notebook and on the back of the card, and sync to your Mac. The shortcut has three steps: Get words to explain, write something about them, Keep the explanations. In Shortcuts, add an automation that runs it when this app is closed."))
-                        .foregroundStyle(Theme.sub)
-                }
             }
             Section {
                 Toggle(T("复习时听音认词", "Review by ear"), isOn: store.binding(\.settings.earRev))
                 Toggle(T("重点背时听音认词", "Focus by ear"), isOn: store.binding(\.settings.earFocus))
                 Toggle(T("读完单词接着读例句", "Then read the example"), isOn: store.binding(\.settings.earSent))
             } footer: {
-                Text(T("正面只放发音，先听出是哪个词，再翻面核对。听不出来就点卡片看单词，等级不受影响，过几张再听一次。背的时候点左上角的耳朵按钮也能开关。",
-                       "The front only plays the word: work out which one it is, then check the back. If you can't, tap the card to see it. The level isn't affected and you hear it again soon. The ear button at the top left while studying also switches this."))
+                Text(T("正面只放发音，先听出是哪个词，再翻面核对。听不出来就点卡片看单词，等级不受影响，过几张再听一次。背的时候\(MAC ? "点左上角的耳朵按钮" : "点右上角的 ⋯")也能开关。",
+                       "The front only plays the word: work out which one it is, then check the back. If you can't, tap the card to see it. The level isn't affected and you hear it again soon. \(MAC ? "The ear button at the top left" : "The ⋯ button at the top right") while studying also switches this."))
                     .foregroundStyle(Theme.sub)
             }
         }
-        .onAppear { text = "\(store.data.settings.daily)" }
+        .onAppear {
+            text = "\(store.data.settings.daily)"
+            most = mostText
+        }
         .onDisappear { commit() }
-        .onChange(of: typing) { _, on in
-            if !on { commit() }
+        .onChange(of: typing) { _, _ in commit() }
+    }
+
+    private func numberRow(_ title: String, _ empty: String, _ value: Binding<String>, _ field: Field) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            TextField(empty, text: value)
+                .keyboardType(.numberPad)
+                .multilineTextAlignment(.trailing)
+                .focused($typing, equals: field)
+                .frame(width: 90)
+                .onSubmit(commit)
+            if typing == field {
+                // The number pad has no Done key, so put one beside it
+                Button(T("完成", "Done")) { typing = nil }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 14 * ZOOM, weight: .bold))
+                    .foregroundStyle(Theme.onPrimary)
+                    .padding(.horizontal, 14)
+                    .frame(height: 30)
+                    .background(Theme.primary, in: Capsule())
+            } else if !value.wrappedValue.isEmpty {
+                Text(T("个", "")).foregroundStyle(Theme.sub)
+            }
         }
     }
 
+    private var mostText: String { store.data.settings.revMax > 0 ? "\(store.data.settings.revMax)" : "" }
+
+    /// What the limit does, and what it means for the words due now
+    private var limitNote: String {
+        let rule = T("漏了几天、复习太多时，设一个上限：先背最容易忘的，其余顺延到后面几天，背完当天的份额就能打卡。留空就是不限。",
+                     "For when missed days pile up: the words most easily forgotten come first and the rest move to the next days. Finishing the day's share is enough to check in. Leave it empty for no limit.")
+        guard store.data.settings.revMax > 0 else { return rule }
+        guard let b = store.backlog() else {
+            return rule + T("\n按现在的进度，这个上限够用，没有词要顺延。", "\nAt your current pace this limit is enough: no words have to wait.")
+        }
+        guard let days = b.days else {
+            return rule + T("\n按现在的进度，30 天内都清不完，最多会积压 \(grouped(b.peak)) 个。建议调高上限，或者少学点新词。",
+                            "\nAt your current pace the backlog won't clear within 30 days and reaches \(grouped(b.peak)) words. Raise the limit or learn fewer new words.")
+        }
+        return rule + T("\n按现在的进度，最多积压 \(grouped(b.peak)) 个，约 \(days) 天后清完。", "\nAt your current pace up to \(grouped(b.peak)) words wait, cleared in about \(days) days.")
+    }
+
     private func commit() {
+        // Empty or 0 = no limit
+        let m = min(5000, Int(most.filter { $0.isNumber }) ?? 0)
+        if m != store.data.settings.revMax {
+            store.mutate { $0.settings.revMax = m }
+            relay.session.dropReview()
+            store.checkIn()
+            Reminder.reschedule(store)
+        }
+        most = mostText
         guard !text.isEmpty else { return }
         let v = Int(text.filter { $0.isNumber }) ?? store.data.settings.daily
         let n = min(500, max(1, v))
@@ -364,8 +393,8 @@ struct HardRulePage: View {
             }
             Section {
                 HelpItem(T("怎么进来", "How words get in"),
-                         T("忘记一次、反应慢一次各算 2 分，比一路认识多复习一次算 1 分，满 \(line) 分就收进来。背的时候点火苗图标，也能手动加。",
-                           "Forgetting a word or answering slowly adds 2 points; each extra review adds 1. Words reaching \(line) points land here. You can also add one with the flame button."))
+                         T("忘记一次、反应慢一次各算 2 分，比一路认识多复习一次算 1 分，满 \(line) 分就收进来。背的时候\(MAC ? "点火苗图标" : "点右上角的 ⋯")，也能手动加。",
+                           "Forgetting a word or answering slowly adds 2 points; each extra review adds 1. Words reaching \(line) points land here. You can also add one with \(MAC ? "the flame button" : "the ⋯ button") while studying."))
                 HelpItem(T("怎么出去", "How they leave"),
                          T("不同的 \(HARD_PASS) 天都第一眼就认出来（而且不慢），就移出难词本。同一天刷多少遍都只算一天；没认出来就重新数。以后再忘，还会回来。",
                            "Know a word at first sight, and not slowly, on \(HARD_PASS) different days and it leaves. Extra practice on the same day counts once; a miss starts the count over. Forget it again and it comes back."))
@@ -416,7 +445,7 @@ struct HelpPage: View {
                 }
                 HelpTopic(T("听音认词", "By ear")) {
                     HelpItem(T("怎么打开", "Turning it on"),
-                    T("复习、重点背的时候点左上角的耳朵按钮，或者在「背诵」设置里打开。学新词时没有：没见过的词听不出来。", "Tap the ear button at the top left while reviewing or in focus practice, or use the Study settings. It isn't there for new words."))
+                    T("复习、重点背的时候\(MAC ? "点左上角的耳朵按钮" : "点右上角的 ⋯")，或者在「背诵」设置里打开。学新词时没有：没见过的词听不出来。", "Tap \(MAC ? "the ear button at the top left" : "⋯ at the top right") while reviewing or in focus practice, or use the Study settings. It isn't there for new words."))
                     HelpItem(T("怎么背", "How it works"),
                     T("正面先读单词，再读一遍例句，都不显示文字。听出来就按「认识」，翻面核对；听不出来就先看单词，再选认识不认识。", "The front plays the word, then an example sentence, with no text. If you got it, choose Know and check the back. If not, look at the word first, then choose."))
                     HelpItem(T("听不出来会怎样", "If you miss it"),
@@ -424,7 +453,7 @@ struct HelpPage: View {
                 }
                 HelpTopic(T("拼写", "Spelling")) {
                     HelpItem(T("怎么打开", "Turning it on"),
-                    T("背的时候点左上角的键盘按钮，或者在「背诵」设置里打开。学新词、复习、重点背分开记，手机和 Mac 也分开记。", "Tap the keyboard button at the top left while studying, or use the Study settings. New words, reviews and focus practice are separate, and so are your phone and Mac."))
+                    T("背的时候\(MAC ? "点左上角的键盘按钮" : "点右上角的 ⋯")，或者在「背诵」设置里打开。学新词、复习、重点背分开记，手机和 Mac 也分开记。", "Tap \(MAC ? "the keyboard button at the top left" : "⋯ at the top right") while studying, or use the Study settings. New words, reviews and focus practice are separate, and so are your phone and Mac."))
                     HelpItem(T("什么时候拼", "When it comes up"),
                     T("过关的词攒够一组（默认 10 个）再一起拼，不会刚看完答案就让你照抄。一轮背完时，剩下不够一组的也会拼。空格和连字符不用打。", "Words you pass are collected and spelled 10 at a time, so you aren't just copying what you saw. Any left over are spelled when the round ends. Spaces and hyphens are filled in for you."))
                     HelpItem(T("拼错了", "If you slip"),
@@ -460,7 +489,7 @@ struct HelpPage: View {
                 }
                 HelpTopic(T("打卡", "Check-in")) {
                     HelpItem(T("怎样算打卡", "What counts"),
-                    T("当天的复习和新词都背完，自动打卡。背了没背完的不算。点首页的「连续打卡」看日历。", "Finish the day's reviews and new words and you're checked in automatically. Partly done days don't count. Tap Day streak on Home to see the calendar."))
+                    T("当天的复习和新词都背完，自动打卡（设了复习上限，背完上限就算）。背了没背完的不算。点首页的「连续打卡」看日历。", "Finish the day's reviews (up to your daily limit) and new words and you're checked in automatically. Partly done days don't count. Tap Day streak on Home to see the calendar."))
                     HelpItem(T("补签卡", "Cover cards"),
                     T("每连续打卡 7 天攒 1 张，最多存 \(CHECK_CARDS) 张。漏了一天会自动用掉一张，连续天数不断。", "Every 7 days in a row earns one, up to \(CHECK_CARDS). Miss a day and one is used automatically, so your streak holds."))
                 }

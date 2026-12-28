@@ -64,12 +64,14 @@ struct ForecastDay: Identifiable {
     let day: Int
     let rev: Int
     let new: Int
+    var held = 0        // over the daily limit, moved to the next day
     var id: Int { day }
     var date: Date { Day.localDate(day: day, minutes: 12 * 60) ?? Date() }
 }
 
 struct Counts {
     var known = 0, master = 0, learn = 0, neu = 0, un = 0, due = 0, total = 0
+    var again = 0       // of those due, already answered today but not passed yet
     var fc = [Int](repeating: 0, count: 8)
     var lv = [Int](repeating: 0, count: MAX_LV + 1)   // levels of the words being learned (1…7)
 }
@@ -506,13 +508,8 @@ final class Store: ObservableObject {
     /// Words in the notebook without an explanation, in the order they were added
     func unexplained() -> [String] { notebookWords().reversed().map(\.k).filter { explained($0) == nil } }
 
-    /// Keeps the explanation and makes sure the word is in the notebook
     func setExplained(_ k: String, _ text: String) {
-        let now = Int(Date().timeIntervalSince1970)
-        mutate {
-            $0.notes[k] = [text, String(now)]
-            if ($0.notebook[k] ?? 0) <= 0 { $0.notebook[k] = now }
-        }
+        mutate { $0.notes[k] = [text, String(Int(Date().timeIntervalSince1970))] }
     }
 
     /// Slow in a review: recorded once a day at most
@@ -699,6 +696,13 @@ final class Store: ObservableObject {
     /// New words that can still be learned today: the daily limit minus those learned today, capped by the sifted words not yet started
     var newLeft: Int { min(counts().neu, max(0, data.settings.daily - todayNew)) }
     var todayNew: Int { today().new }
+    /// Reviews left today: everything due, or what the daily limit still allows
+    var reviewLeft: Int {
+        let c = counts()
+        return reviewShare(due: c.due, again: c.again, done: today().rev, cap: data.settings.revMax)
+    }
+    /// Words due that the daily limit moves to the next days
+    var reviewHeld: Int { counts().due - reviewLeft }
     /// Everything studied today, phone and Mac together
     func today() -> (new: Int, rev: Int) {
         remember("today") {
@@ -770,7 +774,10 @@ final class Store: ObservableObject {
                 r.learn += 1
                 r.lv[min(max(p.count > 1 ? p[1] : 1, 1), MAX_LV)] += 1
                 let d = (p.count > 2 ? p[2] : t) - t
-                if d <= 0 { r.due += 1 } else if d <= 7 { r.fc[d] += 1 }
+                if d <= 0 {
+                    r.due += 1
+                    if p.count > 5 && p[5] == t { r.again += 1 }
+                } else if d <= 7 { r.fc[d] += 1 }
             default:
                 if isScr(k) { r.neu += 1 } else { r.un += 1 }
             }
@@ -840,14 +847,14 @@ final class Store: ObservableObject {
 
     // MARK: Check-ins
 
-    /// Once today's reviews and new words are all done (and something was studied today), record a check-in. Returns whether it was just earned
+    /// Once today's reviews (up to the daily limit) and new words are all done (and something was studied today), record a check-in. Returns whether it was just earned
     @discardableResult
     func checkIn() -> Bool {
         rollDay()
         let t = Day.today
         if data.checkFrom == nil { mutate { $0.checkFrom = t } }
         guard !data.checks.contains(t), today().new + today().rev > 0 else { return false }
-        guard counts().due == 0, newLeft == 0 else { return false }
+        guard reviewLeft == 0, newLeft == 0 else { return false }
         mutate { $0.checks.append(t) }
         return true
     }
@@ -971,42 +978,25 @@ final class Store: ObservableObject {
     func forecast(days n: Int) -> [ForecastDay] { remember("forecast-\(n)") { makeForecast(days: n) } }
 
     private func makeForecast(days n: Int) -> [ForecastDay] {
-        let t = Day.today, keep = recall
-        let size = n + INTERVALS[MAX_LV] + SPREAD[MAX_LV] + 2
-        var cnt = [[Double]](repeating: [Double](repeating: 0, count: MAX_LV + 1), count: size)
-        var load = [Double](repeating: 0, count: size)
-        func put(_ d: Int, _ lv: Int, _ c: Double) {
-            guard d < size else { return }
-            cnt[d][lv] += c
-            load[d] += c
-        }
-        for p in data.prog.values where p.count >= 6 && p[0] == St.learn {
-            put(max(p[2] - t, 0), min(max(1, p[1]), MAX_LV), 1)
-        }
+        let t = Day.today, daily = data.settings.daily
         var nw = [Int](repeating: 0, count: n)
         var left = eligibleNew().count
-        let daily = data.settings.daily
         for i in 0..<n where left > 0 {
-            let q = min(left, max(0, daily - (i == 0 ? todayNew : 0)))
-            guard q > 0 else { continue }
-            nw[i] = q
-            left -= q
-            // About half of new words are known at first sight: those start at level 2 and return in two days; the other half return the next day
-            put(i + 1, 1, Double(q) / 2)
-            put(i + 2, 2, Double(q) / 2)
+            nw[i] = min(left, max(0, daily - (i == 0 ? todayNew : 0)))
+            left -= nw[i]
         }
-        for d in 0..<n {
-            for lv in 1...MAX_LV where cnt[d][lv] > 0 {
-                let c = cnt[d][lv]
-                put(d + 1, 1, c * (1 - keep))
-                guard lv < MAX_LV else { continue }
-                for _ in 0..<8 {        // Split into portions, each going to the emptiest of the allowed days
-                    let x = spreadDay(d + INTERVALS[lv + 1], lv + 1) { $0 > d && $0 < size ? load[$0] : .infinity }
-                    put(x, lv + 1, c * keep / 8)
-                }
-            }
-        }
-        return (0..<n).map { ForecastDay(day: t + $0, rev: Int(load[$0].rounded()), new: nw[$0]) }
+        let r = planReviews(Array(data.prog.values), new: nw, today: t, keep: recall,
+                            cap: data.settings.revMax, done: today().rev, again: counts().again)
+        return (0..<n).map { ForecastDay(day: t + $0, rev: r.rev[$0], new: nw[$0], held: r.held[$0]) }
+    }
+
+    /// With a daily limit: the most words that will be waiting at the end of a day in the next month, and in how many days none are left
+    /// (days = nil: not within the month). nil = the limit never holds anything back
+    func backlog() -> (peak: Int, days: Int?)? {
+        guard data.settings.revMax > 0 else { return nil }
+        let held = forecast(days: 30).map(\.held)
+        guard let last = held.lastIndex(where: { $0 > 0 }) else { return nil }
+        return (held.max() ?? 0, last + 1 < held.count ? last + 1 : nil)
     }
 
     func toggleKnown(_ k: String) {

@@ -281,8 +281,8 @@ struct CheckPanel: View {
     private func cards(_ log: CheckLog) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(T("补签卡 \(log.cards) 张", "\(log.cards) cover cards")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).monospacedDigit()
-            Text(T("当天的复习和新词都背完，就自动打卡。每连续打卡 7 天攒 1 张补签卡，最多存 \(CHECK_CARDS) 张；漏了一天会自动用掉一张，连续天数不断，但那天不计入。",
-                   "Finish the day's reviews and new words and you're checked in. Every 7 days in a row earns a cover card (up to \(CHECK_CARDS)). Miss a day and one is used automatically: your streak holds, but that day doesn't add to it."))
+            Text(T("当天的复习和新词都背完，就自动打卡；设了复习上限，背完上限就算。每连续打卡 7 天攒 1 张补签卡，最多存 \(CHECK_CARDS) 张；漏了一天会自动用掉一张，连续天数不断，但那天不计入。",
+                   "Finish the day's reviews (up to your daily limit) and new words and you're checked in. Every 7 days in a row earns a cover card (up to \(CHECK_CARDS)). Miss a day and one is used automatically: your streak holds, but that day doesn't add to it."))
                 .font(.footnote)
                 .foregroundStyle(Theme.sub)
         }
@@ -352,11 +352,14 @@ struct CheckedInView: View {
             VStack(spacing: 14) {
                 if s.focusLive {
                     Button(T("接着重点背 · 还剩 \(s.focusLeft) 个", "Back to focus · \(s.focusLeft) left")) { s.resume(.focus) }
+                        .buttonStyle(QuietButton(wide: true))
                 }
                 if store.counts().neu > 0 {
                     Button(T("再学 10 个新词", "Learn 10 more new words")) { _ = s.start(.new, extra: 10) }
+                        .buttonStyle(QuietButton(wide: true))
                 }
             }
+            .padding(.horizontal, 24)
             .padding(.top, 22)
         }
         .onChange(of: go, initial: true) { _, on in
