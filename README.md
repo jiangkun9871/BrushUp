@@ -1,8 +1,10 @@
 <div align="center">
 
-<picture>
+<a href="https://jiangkun9871.github.io/BrushUp/en/">
   <img src="docs/images/banner.svg" alt="BrushUp (刷百遍): a spaced-repetition vocabulary app for iPhone and Mac" width="100%">
-</picture>
+</a>
+
+<a href="https://jiangkun9871.github.io/BrushUp/en/"><img src="docs/images/site.svg" alt="Visit the website" height="84"></a>
 
 <picture><img src="docs/images/lang-en-on.svg" alt="English" height="50"></picture>
 &nbsp;
@@ -16,7 +18,7 @@
 ![No dependencies](https://img.shields.io/badge/dependencies-none-1E2D6B)
 [![Licence: PolyForm Noncommercial](https://img.shields.io/badge/licence-PolyForm%20NC-1E2D6B)](LICENSE.md)
 
-[**Website**](https://jiangkun9871.github.io/BrushUp/en/) &nbsp;|&nbsp; [News](#news) &nbsp;|&nbsp; [Quick start](#quick-start) &nbsp;|&nbsp; [Features](#features) &nbsp;|&nbsp; [Method](#method) &nbsp;|&nbsp; [Architecture](#architecture) &nbsp;|&nbsp; [Build from source](#build-from-source) &nbsp;|&nbsp; [Changelog](CHANGELOG.md)
+[News](#news) &nbsp;|&nbsp; [Quick start](#quick-start) &nbsp;|&nbsp; [Features](#features) &nbsp;|&nbsp; [Method](#method) &nbsp;|&nbsp; [Architecture](#architecture) &nbsp;|&nbsp; [Build from source](#build-from-source) &nbsp;|&nbsp; [Changelog](CHANGELOG.md)
 
 </div>
 
