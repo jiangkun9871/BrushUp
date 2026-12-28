@@ -16,7 +16,7 @@
 ![No dependencies](https://img.shields.io/badge/dependencies-none-1E2D6B)
 [![Licence: PolyForm Noncommercial](https://img.shields.io/badge/licence-PolyForm%20NC-1E2D6B)](LICENSE.md)
 
-[最新动态](#zh-hans-news) &nbsp;|&nbsp; [功能](#zh-hans-features) &nbsp;|&nbsp; [方法](#zh-hans-method) &nbsp;|&nbsp; [架构](#zh-hans-architecture) &nbsp;|&nbsp; [开始使用](#zh-hans-start) &nbsp;|&nbsp; [更新记录（英文）](CHANGELOG.md)
+[最新动态](#zh-hans-news) &nbsp;|&nbsp; [快速开始](#zh-hans-start) &nbsp;|&nbsp; [功能](#zh-hans-features) &nbsp;|&nbsp; [方法](#zh-hans-method) &nbsp;|&nbsp; [架构](#zh-hans-architecture) &nbsp;|&nbsp; [从源码安装](#zh-hans-build) &nbsp;|&nbsp; [更新记录（英文）](CHANGELOG.md)
 
 </div>
 
@@ -37,6 +37,36 @@
 刷百遍（BrushUp）把一本词书变成每天的计划。它决定每天复习哪些词、按什么顺序复习，再从认、听、拼三方面来考。进度通过 iCloud 云盘里的一个文件夹在 iPhone 和 Mac 之间合并，不用注册账号，也没有服务器。
 
 自带一本 60 个词的示例词书，释义和例句都是为这个项目写的。你自己的词书可以从 Excel、CSV 或 TXT 导入，应用会自动从里面找出形近、音近和意近的词。
+
+<a name="zh-hans-start"></a>
+
+## 快速开始
+
+Mac 版需要 macOS 14 或更高版本，Apple 芯片和 Intel 都能用。
+
+**用 Homebrew 安装**
+
+```bash
+brew tap jiangkun9871/brushup https://github.com/jiangkun9871/BrushUp
+brew install --cask jiangkun9871/brushup/brushup
+```
+
+**或者直接下载**
+
+到 [Releases](https://github.com/jiangkun9871/BrushUp/releases/latest) 下载 `BrushUp-…-mac.zip`，解压后把应用拖进“应用程序”。
+
+**第一次打开**
+
+应用没有经过苹果公证，不管用哪种方式安装，第一次都会被系统拦下：先试着打开一次，再到 **系统设置 → 隐私与安全性** 点 **仍要打开**。
+
+**更新和卸载（Homebrew）**
+
+```bash
+brew upgrade --cask brushup      # 更新到最新版本
+brew uninstall --cask brushup    # 卸载应用，学习进度会保留
+```
+
+**iPhone 版**要用 Xcode 安装，见[从源码安装](#zh-hans-build)。
 
 <a name="zh-hans-features"></a>
 
@@ -174,20 +204,9 @@ D = \max(0, n - (\ell - 1)) + 2f + 2s
 
 **同步不会冲突。** 每台设备只写自己的文件，再读取其他设备的文件，所以不会有两台设备抢着改同一个文件。进度按词合并，以后改的为准。没有记录时间的，两边用同一套固定的比较规则，结果一定相同。学习记录每台设备各记各的，显示时再相加，不会重复计算。
 
-<a name="zh-hans-start"></a>
+<a name="zh-hans-build"></a>
 
-## 开始使用
-
-**只想用 Mac 版？** 到 [Releases](https://github.com/jiangkun9871/BrushUp/releases/latest) 下载，解压后拖进“应用程序”。需要 macOS 14 或更高版本，Apple 芯片和 Intel 都能用。应用没有经过苹果公证，第一次打开会被系统拦下：先试着打开一次，再到 **系统设置 → 隐私与安全性** 点 **仍要打开**。
-
-也可以用 Homebrew 安装（第一次打开同样要放行）：
-
-```bash
-brew tap jiangkun9871/brushup https://github.com/jiangkun9871/BrushUp
-brew install --cask jiangkun9871/brushup/brushup
-```
-
-iPhone 版要按下面的步骤用 Xcode 安装。
+## 从源码安装
 
 **需要：** 一台装有 Xcode 的 Mac；iPhone 版需要 iOS 17 或更高版本。
 
