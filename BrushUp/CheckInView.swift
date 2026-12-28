@@ -195,22 +195,7 @@ struct CheckPanel: View {
                 arrow("chevron.right", T("下个月", "Next month"), at < months.count - 1) { month = months[at + 1] }
             }
             WeekHead()
-            if MAC {
-                grid(month, log)
-            } else {
-                // Swipe left or right to change month
-                TabView(selection: $month) {
-                    ForEach(months, id: \.self) { m in
-                        VStack(spacing: 0) {
-                            grid(m, log)
-                            Spacer(minLength: 0)
-                        }
-                        .tag(m)
-                    }
-                }
-                .tabViewStyle(.page(indexDisplayMode: .never))
-                .frame(height: CGFloat(months.map(\.rows).max() ?? 6) * 48)
-            }
+            grid(month, log)
             HStack(spacing: 18) {
                 legend(T("背完了", "Done")) { Circle().fill(Theme.gold) }
                 legend(T("背了，没背完", "Partly done")) { Circle().stroke(Theme.gold, lineWidth: 2).padding(1) }

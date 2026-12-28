@@ -1,33 +1,33 @@
 import SwiftUI
 
 /// The Mac shows everything at 100% (TARGETED_DEVICE_FAMILY includes 6); as the screen is further away, text and icons are slightly larger. No change on the phone
-let ZOOM: CGFloat = MAC ? 1.08 : 1
+let ZOOM: CGFloat = 1.08
 
 /// The system text sizes: they follow the system on the phone and are enlarged on the Mac (which ignores the system text size, so they are fixed)
 extension Font {
-    static var caption2: Font { MAC ? .system(size: 11 * ZOOM) : .system(.caption2) }
-    static var caption: Font { MAC ? .system(size: 12 * ZOOM) : .system(.caption) }
-    static var footnote: Font { MAC ? .system(size: 13 * ZOOM) : .system(.footnote) }
-    static var subheadline: Font { MAC ? .system(size: 15 * ZOOM) : .system(.subheadline) }
-    static var body: Font { MAC ? .system(size: 17 * ZOOM) : .system(.body) }
-    static var headline: Font { MAC ? .system(size: 17 * ZOOM, weight: .semibold) : .system(.headline) }
-    static var title3: Font { MAC ? .system(size: 20 * ZOOM) : .system(.title3) }
+    static var caption2: Font { .system(size: 11 * ZOOM) }
+    static var caption: Font { .system(size: 12 * ZOOM) }
+    static var footnote: Font { .system(size: 13 * ZOOM) }
+    static var subheadline: Font { .system(size: 15 * ZOOM) }
+    static var body: Font { .system(size: 17 * ZOOM) }
+    static var headline: Font { .system(size: 17 * ZOOM, weight: .semibold) }
+    static var title3: Font { .system(size: 20 * ZOOM) }
 }
 
 extension View {
     /// Text without an explicit size is slightly larger on the Mac too
     @ViewBuilder func macType() -> some View {
-        if MAC { font(.body) } else { self }
+        font(.body)
     }
 
     /// Side margins of lists, aligned with the page title
     func listMargins(_ phone: CGFloat = 8) -> some View {
-        contentMargins(.horizontal, MAC ? 4 : phone, for: .scrollContent).macRows(66)
+        contentMargins(.horizontal, 4, for: .scrollContent).macRows(66)
     }
 
     /// List rows are short by default on the Mac, so make them taller; no change on the phone
     @ViewBuilder func macRows(_ h: CGFloat) -> some View {
-        if MAC { environment(\.defaultMinListRowHeight, h) } else { self }
+        environment(\.defaultMinListRowHeight, h)
     }
 
     /// Notes inside a list: placed as a normal row rather than a system footer (which gets a white background on the Mac)
@@ -135,7 +135,7 @@ enum Song {
 
     static func font(_ size: CGFloat, bold: Bool) -> Font {
         _ = ready
-        let pt = MAC ? size * ZOOM : UIFontMetrics(forTextStyle: .body).scaledValue(for: size)      // still follows the system text size on the phone
+        let pt = size * ZOOM
         let id = "\(pt)\(bold)"
         if let f = made[id] { return f }
         // The Chinese font goes first; it only has Chinese characters and punctuation, so letters and digits fall through to the system serif.

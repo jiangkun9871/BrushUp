@@ -72,7 +72,7 @@ brew upgrade --cask brushup      # 更新到最新版本
 brew uninstall --cask brushup    # 移除應用程式，學習進度會保留
 ```
 
-**iPhone 版**要用 Xcode 安裝，見[從原始碼安裝](#zh-hant-build)。
+iPhone 版正在準備，程式碼不在這個儲存庫裡。
 
 <a name="zh-hant-features"></a>
 
@@ -214,22 +214,11 @@ D = \max(0, n - (\ell - 1)) + 2f + 2s
 
 ## 從原始碼安裝
 
-**需要：** 一台裝有 Xcode 的 Mac；iPhone 版需要 iOS 17 或更新版本。
+**需要：** 一台裝有 Xcode 的 Mac。這個儲存庫只有 Mac 版。
 
 先取得程式碼：按這個頁面頂部的 **Code → Download ZIP**，或者複製儲存庫（clone），再用 Xcode 打開 `BrushUp.xcodeproj`。
 
 **裝到 Mac：** 執行目標選 **My Mac (Mac Catalyst)**，按 **Run**。
-
-**裝到 iPhone：**
-
-1. 在 Xcode 的設定裡登入自己的 Apple 帳號，免費帳號就可以。
-2. 按檔案列表最上面的 **BrushUp**，打開 **Signing & Capabilities**，選擇自己的團隊，再把 Bundle Identifier 改成自己的，例如 `com.yourname.brushup`。
-3. 用傳輸線連上 iPhone，解鎖，點 **信任**。
-4. 在 iPhone 上打開 **設定 → 隱私權與安全性 → 開發者模式**，手機會重新啟動。連過 Xcode 之後才會出現這個開關。
-5. 執行目標選這台 iPhone，按 **Run**。
-6. 如果 iPhone 提示開發者不受信任，到 **設定 → 一般 → VPN 與裝置管理**，點自己的帳號，選擇信任，再打開應用程式。
-
-用免費帳號安裝，7 天後應用程式會打不開。再按一次 **Run** 就能續用，不要先刪除應用程式，進度會保留。到期時間寫在設定頁最下面；允許通知的話，前一天晚上會提醒。
 
 不連網也能用：發音用系統語音，範例單字書自帶例句。匯入的單字書，每個詞第一次出現時會到維基詞典（Wiktionary）查一條例句，查到後存在裝置上。連不上維基詞典時，卡片上就沒有例句。
 

@@ -98,8 +98,8 @@ struct MixQuizView: View {
                     .monospacedDigit()
                     .fixedSize()
             }
-            .padding(.top, MAC ? 18 : 8)
-            .padding(.horizontal, MAC ? 36 : 16)
+            .padding(.top, 18)
+            .padding(.horizontal, 36)
             // One on top of the other: directly in the vertical stack, the old and the new question would share the height while they change places.
             // Each is as wide as the window, so it slides all the way out instead of vanishing in the margin
             ZStack {
@@ -113,14 +113,14 @@ struct MixQuizView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.paper.ignoresSafeArea())
-        .background { if MAC { KeyCatcher(typing: true) { key($0) } } }
+        .background { KeyCatcher(typing: true) { key($0) } }
         .onAppear { Feedback.prepare() }
     }
 
     private var turn: AnyTransition { calm ? .opacity : .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)) }
 
     private func page<V: View>(_ v: V) -> some View {
-        v.frame(maxWidth: MAC ? 620 : .infinity, maxHeight: .infinity)
+        v.frame(maxWidth: 620, maxHeight: .infinity)
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -151,7 +151,7 @@ struct MixQuizView: View {
             Button { next() } label: {
                 HStack(spacing: 10) {
                     Text(T("下一题", "Next"))
-                    if MAC { KeyCap(text: "↩", on: Theme.onPrimary) }
+                    KeyCap(text: "↩", on: Theme.onPrimary)
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -159,7 +159,7 @@ struct MixQuizView: View {
             .opacity(pick != nil && pick != q.target ? 1 : 0)
             .disabled(pick == nil || pick == q.target)
             .padding(.top, 18)
-            .padding(.bottom, MAC ? 34 : 14)
+            .padding(.bottom, 34)
         }
     }
 
@@ -168,7 +168,7 @@ struct MixQuizView: View {
         let fill = done && good
         return Button { choose(k) } label: {
             HStack(spacing: 12) {
-                if MAC { KeyCap(text: "\(i + 1)", on: fill ? Theme.onPrimary : Theme.sub) }
+                KeyCap(text: "\(i + 1)", on: fill ? Theme.onPrimary : Theme.sub)
                 ZStack(alignment: .leading) {
                     // Room for the longest meaning from the start: the boxes are all the same height and stay that way once the meanings appear
                     ForEach(q.options, id: \.self) { o in face(q, o, open: true, word: Theme.ink, note: Theme.sub) }.hidden()
@@ -253,7 +253,7 @@ struct MixQuizView: View {
                 Button { close() } label: { Text(T("回辨析本", "Back")).frame(maxWidth: .infinity) }
                     .buttonStyle(QuietButton())
             }
-            .padding(.bottom, MAC ? 34 : 14)
+            .padding(.bottom, 34)
         }
     }
 

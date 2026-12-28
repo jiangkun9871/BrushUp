@@ -6,7 +6,6 @@ struct BrushUpApp: App {
     @StateObject private var session: SessionModel
     @StateObject private var nav: Nav
     @StateObject private var relay: Relay
-    @StateObject private var tabs: TabRelays
 
     init() {
         Theme.setupAppearance()
@@ -18,12 +17,11 @@ struct BrushUpApp: App {
         let n = Nav()
         _nav = StateObject(wrappedValue: n)
         _relay = StateObject(wrappedValue: Relay(store: s, session: ses))
-        _tabs = StateObject(wrappedValue: TabRelays(store: s, session: ses, nav: n))
     }
 
     var body: some Scene {
         WindowGroup {
-            ContentView(tabs: tabs)
+            ContentView()
                 .environmentObject(store)
                 .environmentObject(session)
                 .environmentObject(relay)
@@ -61,7 +59,6 @@ final class Nav: ObservableObject {
 }
 
 struct ContentView: View {
-    let tabs: TabRelays
     @EnvironmentObject var relay: Relay
     var store: Store { relay.store }
     var session: SessionModel { relay.session }
@@ -87,20 +84,10 @@ struct ContentView: View {
         }
     }
 
-    /// The opening screen holds still for half a second once the text is out; use that time to build Stats and Words and prepare the voice,
-    /// so the first tap on them doesn't have to wait. Hidden behind the opening screen
+    /// The opening screen holds still for half a second once the text is out; use that time to prepare the sounds and the voice
     private func warm() {
         Feedback.prepare()
         Speaker.shared.warm()
-        guard nav.tab == 0, !MAC else { return }
-        nav.tab = 1
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) {
-            nav.tab = 2
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) {
-                nav.tab = 0
-                _ = Similar.index(store)
-            }
-        }
     }
 
     /// Check with the other devices once and merge anything new. Not while a study page is open; wait until it closes
@@ -111,7 +98,6 @@ struct ContentView: View {
             if st.data.settings.revMax != cap { ses.dropReview() }
             if r.any {
                 st.checkIn()
-                Reminder.reschedule(st)
             }
         }
     }
@@ -119,17 +105,7 @@ struct ContentView: View {
     @State private var tick = Timer.publish(every: 20, on: .main, in: .common).autoconnect()
 
     @ViewBuilder private var shell: some View {
-        if MAC {
-            MacShell()
-        } else {
-            // Hide the system tab bar; each page brings its own BottomBar
-            TabView(selection: $nav.tab) {
-                HomeView().environmentObject(tabs.list[0]).toolbar(.hidden, for: .tabBar).tag(0)
-                StatsView().environmentObject(tabs.list[1]).toolbar(.hidden, for: .tabBar).tag(1)
-                WordsView().environmentObject(tabs.list[2]).toolbar(.hidden, for: .tabBar).tag(2)
-                SettingsView().environmentObject(tabs.list[3]).toolbar(.hidden, for: .tabBar).tag(3)
-            }
-        }
+        MacShell()
     }
 
     var pages: some View {
@@ -150,16 +126,10 @@ struct ContentView: View {
             store.rollDay()
             session.dropOld()
             store.checkIn()
-            Reminder.reschedule(store)
             // The icon picker is gone: anyone who had switched icons goes back to the default
-            if MAC {
-                MacWindow.setup()
-                // If the phone has already created the folder in iCloud Drive, use it directly without asking
-                BackupCenter.shared.findOnMac(store) { _ in sync() }
-            } else {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { sync() }
-            }
-            if !MAC, UIApplication.shared.alternateIconName != nil { UIApplication.shared.setAlternateIconName(nil) { _ in } }
+            MacWindow.setup()
+            // If the phone has already created the folder in iCloud Drive, use it directly without asking
+            BackupCenter.shared.findOnMac(store) { _ in sync() }
         }
         // Back on the home page after a session: back up once
         .onChange(of: session.presented) { _, on in
@@ -172,7 +142,7 @@ struct ContentView: View {
         .onReceive(tick) { _ in
             guard scenePhase == .active else { return }
             sync()
-            if MAC { BackupCenter.shared.run(store) }   // Windows stay open for long on the Mac, so write every so often instead of waiting for the app to quit
+            BackupCenter.shared.run(store)   // Windows stay open for long on the Mac, so write every so often instead of waiting for the app to quit
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -189,7 +159,6 @@ struct ContentView: View {
                 store.saveNow(wait: phase == .background)
                 if phase == .background {
                     leftAt = Date()
-                    Reminder.reschedule(store)
                     BackupCenter.shared.run(store)
                 }
             }
