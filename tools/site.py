@@ -16,6 +16,7 @@ zh=dict(lang='zh-Hans',r='',url=U,other='en/',otherlang='en',othername='English'
  phones=[('listening','听音卡片，单词被盖住','听音认词','先听出是哪个词，再听它在句子里怎么用。'),('compare','成组的形近词，不同的字母标红','辨析本','形近、音近、意近的词放在一起对照，还能做题。'),('stats','学习记录和复习预测','统计','看认识率，也看未来几天要复习多少。'),('check-in','打卡日历','打卡','当天的复习和新词都背完才算。漏了几天，积压的复习可以按每天上限分摊。')],
  dh='词书和进度都是你的',pair=[('用自己的词书','从 Excel、CSV 或 TXT 导入，应用会自动找出形近、音近和意近的词。也自带一本 60 个词的示例词书。'),('不用注册账号','没有账号，也没有服务器。进度通过你自己的 iCloud 云盘，在 iPhone 和 Mac 之间合并。')],
  ih='安装 Mac 版',ol=['双击打开下载的 DMG 文件','把“刷百遍”拖进“应用程序”','从“应用程序”里打开它。系统询问时，点“打开”'],i2='也可以用 Homebrew 安装',i2p='在终端里运行：',i2q='以后更新，运行：',
+ soon='iPhone 版', soon2='即将推出',
  iphone=f'iPhone 版目前没有上架 App Store，需要用 Xcode 自己安装，见<a href="{G}/tree/zh-Hans#zh-hans-build">安装说明</a>。',
  lic='© 2026 Kun Jiang，非商业用途可免费使用',fl=[('源代码',G+'/tree/zh-Hans'),('更新记录（英文）',G+'/blob/main/CHANGELOG.md'),('反馈问题',G+'/issues'),('许可（英文）',G+'/blob/main/LICENSE.md')])
 en=dict(lang='en',r='../',url=U+'en/',other='../',otherlang='zh-Hans',othername='中文',title='BrushUp: vocabulary for iPhone and Mac',
@@ -30,8 +31,14 @@ en=dict(lang='en',r='../',url=U+'en/',other='../',otherlang='zh-Hans',othername=
  phones=[('listening','A listening card with the word covered','Listening','Work out the word by ear, then hear it in a sentence.'),('compare','Look-alike words in a group, differing letters in red','Compare words','Words that look, sound or mean alike, side by side, with questions.'),('stats','Study history and review forecast','Stats','How many words you know, and how many reviews are coming.'),('check-in','Check-in calendar','Check-in',"A day counts when its reviews and new words are done. After missed days, a daily limit spreads out what piled up.")],
  dh='Your word books, your progress',pair=[('Bring your own books','Import from Excel, CSV or TXT, and the app finds words that look, sound or mean alike. A sample book of 60 words is included.'),('No account','There is no sign-up and no server. Progress moves between iPhone and Mac through your own iCloud Drive.')],
  ih='Install on a Mac',ol=['Double-click the DMG file to open it','Drag the app, 刷百遍, to Applications','Open it from Applications. If macOS asks, click Open'],i2='Or install with Homebrew',i2p='Run in Terminal:',i2q='To update later:',
+ soon='iPhone', soon2='Coming soon',
  iphone=f"The iPhone version isn't on the App Store yet. You can <a href=\"{G}#build-from-source\">build it with Xcode</a>.",
  lic='© 2026 Kun Jiang. Free for noncommercial use',fl=[('Source code',G),('Changelog',G+'/blob/main/CHANGELOG.md'),('Report a problem',G+'/issues'),('Licence',G+'/blob/main/LICENSE.md')])
+ICON = '<svg viewBox="0 0 28 24" width="28" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg>'
+MAC = ICON % '<rect x="5" y="4" width="18" height="12.5" rx="2"/><path d="M2 20h24"/>'
+PHONE = ICON.replace('0 0 28 24', '6 0 16 24').replace('width="28"', 'width="16"') % '<rect x="8" y="2" width="12" height="20" rx="3"/><path d="M12.5 5h3"/>'
+
+
 def page(t):
     r=t['r']; im=r+'images/'
     alt=[('zh-Hans',U),('en',U+'en/'),('x-default',U)]
@@ -64,7 +71,7 @@ def page(t):
 <div class="wrap hero">
 <h1>{t['h1']}</h1>
 <p class="lead">{t['lead']}</p>
-<div class="act"><a class="btn" href="{D}">{t['b1']}</a></div>
+<div class="act"><a class="btn" href="{D}">{MAC}{t['b1']}</a><span class="btn soon">{PHONE}<span>{t['soon']}</span> <small>{t['soon2']}</small></span></div>
 <p class="small">{t['req']}</p>
 <img class="shot" src="{im}mac.webp" width="1676" height="985" alt="{t['macalt']}">
 </div>
@@ -97,11 +104,12 @@ def page(t):
 {chr(10).join(f'<div><h3>{h}</h3><p>{p}</p></div>' for h,p in t['pair'])}
 </div>
 </section>
+</main>
+<div class="end">
 <section class="wrap" id="install">
-<div class="panel">
 <h2>{t['ih']}</h2>
 <ol class="how">{''.join(f'<li>{x}</li>' for x in t['ol'])}</ol>
-<a class="btn" href="{D}">{t['b1']}</a>
+<a class="btn" href="{D}">{MAC}{t['b1']}</a>
 <details><summary>{t['i2']}</summary>
 <p class="small">{t['i2p']}</p>
 <pre><code>brew tap jiangkun9871/brushup {G}
@@ -110,12 +118,11 @@ brew install --cask jiangkun9871/brushup/brushup</code></pre>
 <pre><code>brew upgrade --cask brushup</code></pre>
 </details>
 <p class="phone-note">{t['iphone']}</p>
-</div>
 </section>
-</main>
 <footer><div class="wrap"><span>{t['lic']}</span>
 {chr(10).join(f'<a href="{b}">{a}</a>' for a,b in t['fl'])}
 </div></footer>
+</div>
 </body>
 </html>
 '''
