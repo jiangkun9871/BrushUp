@@ -143,3 +143,15 @@ else:
         o = subset.Options(); o.flavor = 'woff2'; o.layout_features = ['kern', 'liga', 'lnum', 'locl']; o.name_IDs = ['*']
         s = subset.Subsetter(o); s.populate(unicodes=seen); s.subset(font)
         font.flavor = 'woff2'; font.save(f'fonts/zh-{weight.lower()}.woff2')
+
+# Browsers keep old copies for a while: a new address for each change keeps page, style and fonts in step
+import hashlib, re
+tag = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()[:8]
+css = open('site.css', encoding='utf-8').read()
+css = re.sub(r'(fonts/[\w-]+\.woff2)(\?\w+)?', lambda m: f'{m[1]}?{tag(m[1])}', css)
+open('site.css', 'w', encoding='utf-8').write(css)
+for p in ('index.html', 'en/index.html'):
+    html = open(p, encoding='utf-8').read()
+    html, n = re.subn(r'site\.css(\?\w+)?"', f'site.css?{tag("site.css")}"', html)
+    assert n == 1, p
+    open(p, 'w', encoding='utf-8').write(html)
