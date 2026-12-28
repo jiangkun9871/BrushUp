@@ -22,7 +22,7 @@
 
 ## News
 
-- **28 Dec 2026 · 1.6** The Mac app can be [downloaded](https://github.com/jiangkun9871/BrushUp/releases/latest), no Xcode needed.
+- **28 Dec 2026 · 1.6** The Mac app can be [downloaded](https://github.com/jiangkun9871/BrushUp/releases/latest), no Xcode needed, or installed with [Homebrew](#getting-started).
 - **28 Dec 2026 · 1.6** A calmer study page on iPhone: one ⋯ menu in the top row, and answers that open with just the meanings and the example. Hard words are amber instead of red, and Reduce Motion is respected.
 - **28 Dec 2026 · 1.6** Missed a few days? Set a daily limit and the reviews that piled up are spread over the next days, the most easily forgotten first.
 - **28 Dec 2026 · 1.6** Marked words are looked up inside the app, with your own key for DeepSeek or a similar service.
@@ -169,6 +169,12 @@ where $s$ is the number of slow answers (over five seconds by default). A word j
 ## Getting started
 
 **Just want the Mac app?** Download it from [Releases](https://github.com/jiangkun9871/BrushUp/releases/latest), unzip it and move it to Applications. It needs macOS 14 or later and runs on Apple silicon and Intel. The app isn't notarised by Apple, so macOS blocks it the first time: try to open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
+
+Or install it with Homebrew (the first-time step is the same):
+
+```bash
+brew install --cask jiangkun9871/tap/brushup
+```
 
 The iPhone version has to be built with Xcode, as below.
 
