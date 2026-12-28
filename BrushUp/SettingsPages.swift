@@ -420,6 +420,38 @@ struct HelpItem: View {
     }
 }
 
+/// The same points as docs/privacy.html and docs/en/privacy.html (made by tools/site.py): change them together
+struct PrivacyPage: View {
+    var body: some View {
+        SettingsPage(title: T("隐私政策", "Privacy policy")) {
+            Section {
+                HelpItem(T("我们不收集你的数据", "We collect no data"),
+                T("没有账号，没有广告，也没有统计。作者看不到你的词书和进度。", "There is no account, no advertising and no analytics. The author can't see your books or progress."))
+                HelpItem(T("存在哪里", "Where it is kept"),
+                T("词书和进度存在这台设备上。打开自动备份后，也会存进你选的文件夹，比如你自己的 iCloud 云盘。", "Your books and progress are on this device. With automatic backup on, they are also saved in the folder you choose, such as your own iCloud Drive."))
+            }
+            Section {
+                HelpItem(T("查例句和释义", "Examples and definitions"),
+                T("把单词发给维基词典（Wiktionary）。", "The word is sent to Wiktionary."))
+                HelpItem(T("下载词书", "Downloading word books"),
+                T("从放在 GitHub 上的官网下载，不发出你的内容。", "They come from our website on GitHub. Nothing of yours is sent."))
+                HelpItem(T("AI 查词", "AI look-up"),
+                T("默认关闭。填了自己的密钥并同意后，才会把单词、词书上的意思和密钥发给你选的服务。", "Off by default. Only after you enter your own key and agree are the word, its meaning in the book and the key sent to the service you chose."))
+            } header: {
+                Text(T("什么时候联网", "When the app goes online"))
+            } footer: {
+                Text(T("和访问任何网站一样，对方能看到你的 IP 地址，怎样处理以他们的隐私政策为准。", "As with any website, these services see your IP address and handle it under their own privacy policies.")).foregroundStyle(Theme.sub)
+            }
+            Section {
+                HelpItem(T("怎样删除", "How to delete it"),
+                T("删掉应用，这台设备上的词书和进度就没了；备份在你选的文件夹里，要自己删。AI 查词的密钥，在「设置 → 查词」里删。", "Deleting the app removes the books and progress on this device. Backups stay in the folder you chose until you delete them. Remove the AI key in Settings → Word look-up."))
+                Link(T("在网页上看全文", "Read it on the website"), destination: URL(string: "https://jiangkun9871.github.io/BrushUp/" + (Lang.en ? "en/" : "") + "privacy.html")!)
+                    .foregroundStyle(Theme.hl)
+            }
+        }
+    }
+}
+
 /// How it works: gestures, memory rules, format for imported books
 struct HelpPage: View {
     var body: some View {

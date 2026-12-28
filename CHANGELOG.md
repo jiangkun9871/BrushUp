@@ -2,6 +2,13 @@
 
 Newest first. The version is shown at the bottom of the Settings page.
 
+## 1.8.1 (2026-12-28)
+
+- A privacy policy, in Settings and on the website. The app collects no data.
+- Before the first word goes to an AI service, the app says what will be sent and where, and asks. Another service asks again; removing the key withdraws the agreement. Keys entered earlier are asked about once too.
+- Added a privacy manifest and the declaration that only standard encryption is used, as Apple requires for uploads.
+- Fixed: Remove the key only reacted to a tap on the words, not on the rest of the row.
+
 ## 1.8 (2026-12-28)
 
 - Word books to download in the app: Settings → Word books → Download word books. Eight lists with Chinese meanings, for Zhongkao, Gaokao, CET-4, CET-6, the postgraduate entrance exam, IELTS, TOEFL and GRE, sorted from common to rare. They are adapted from the open-source dictionary ECDICT (MIT License) and are not official exam lists.
