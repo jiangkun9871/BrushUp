@@ -560,7 +560,9 @@ enum BookImport {
             var w = cell(l.word)
             var m = fixPos(cell(l.mean))
             let p = cell(l.phon)
-            if !isEnglish(w) {
+            // "art", "ad" and "a" are words too when they stand in a column headed as words and have a meaning
+            let named = l.header >= 0 && !m.isEmpty && matches(posOnlyRe, w) && !w.hasSuffix(".")
+            if !isEnglish(w) && !named {
                 if let sp = splitCombined(w) {
                     w = sp.0
                     if m.isEmpty { m = fixPos(sp.1) }
