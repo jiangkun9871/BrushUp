@@ -173,7 +173,8 @@ where $s$ is the number of slow answers (over five seconds by default). A word j
 Or install it with Homebrew (the first-time step is the same):
 
 ```bash
-brew install --cask jiangkun9871/tap/brushup
+brew tap jiangkun9871/brushup https://github.com/jiangkun9871/BrushUp
+brew install --cask jiangkun9871/brushup/brushup
 ```
 
 The iPhone version has to be built with Xcode, as below.
