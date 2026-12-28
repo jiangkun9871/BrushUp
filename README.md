@@ -24,6 +24,7 @@
 
 ## 最新动态
 
+- **2026-12-28 · 1.7.1** Mac 版通过了苹果公证，第一次打开不用再去系统设置里放行；下载包改成 DMG。
 - **2026-12-28 · 1.7** 同步更快：每次只传学习进度，iCloud 卡住其中一个文件时，进度照样能到。难词改回红色。
 - **2026-12-28 · 1.6** Mac 版可以[直接下载](https://github.com/jiangkun9871/BrushUp/releases/latest)，也可以[用 Homebrew 安装](#zh-hans-start)，不用 Xcode。
 - **2026-12-28 · 1.6** iPhone 的背诵页更清爽：顶栏只留一个 ⋯ 菜单，答案先只显示释义和例句。系统打开“减弱动态效果”时，动画改为淡入淡出。
@@ -45,20 +46,20 @@
 
 Mac 版需要 macOS 14 或更高版本，Apple 芯片和 Intel 都能用。
 
-**用 Homebrew 安装**
+**直接下载**
+
+到 [Releases](https://github.com/jiangkun9871/BrushUp/releases/latest) 下载 `BrushUp-….dmg`，打开后把应用拖进“应用程序”。
+
+**第一次打开**
+
+应用已经过苹果签名和公证。系统可能会问是否打开从互联网下载的应用，点 **打开** 就行。
+
+**也可以用 Homebrew 安装**
 
 ```bash
 brew tap jiangkun9871/brushup https://github.com/jiangkun9871/BrushUp
 brew install --cask jiangkun9871/brushup/brushup
 ```
-
-**或者直接下载**
-
-到 [Releases](https://github.com/jiangkun9871/BrushUp/releases/latest) 下载 `BrushUp-…-mac.zip`，解压后把应用拖进“应用程序”。
-
-**第一次打开**
-
-应用没有经过苹果公证，不管用哪种方式安装，第一次都会被系统拦下：先试着打开一次，再到 **系统设置 → 隐私与安全性** 点 **仍要打开**。
 
 **更新和卸载（Homebrew）**
 

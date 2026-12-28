@@ -2,6 +2,11 @@
 
 Newest first. The version is shown at the bottom of the Settings page.
 
+## 1.7.1 (2026-12-28)
+
+- The Mac app is signed with a Developer ID and notarised by Apple, so macOS no longer blocks it the first time.
+- The download is a disk image (`.dmg`): open it and drag the app to Applications. The app itself has not changed.
+
 ## 1.7 (2026-12-28)
 
 - Syncing sends much less: examples, which are most of the data and rarely change, have a file of their own (`brushup-examples-…`), written only when it has changed and at most once an hour while studying. The sync file and the daily backup leave them out.
