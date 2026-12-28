@@ -24,6 +24,7 @@
 
 ## News
 
+- **28 Dec 2026 · 1.8** Word books to download inside the app: eight lists with Chinese meanings, from Zhongkao to IELTS, TOEFL and GRE.
 - **28 Dec 2026 · 1.7.1** The Mac app is now notarised by Apple: it opens without a trip to System Settings, and comes as a disk image.
 - **28 Dec 2026 · 1.7** Faster syncing: each session sends only your progress, and one file held up in iCloud no longer holds it up. Hard words are red again.
 - **28 Dec 2026 · 1.6** The Mac app can be [downloaded](https://github.com/jiangkun9871/BrushUp/releases/latest), no Xcode needed, or installed with [Homebrew](#quick-start).
@@ -38,7 +39,7 @@ Every version is in the [changelog](CHANGELOG.md).
 
 BrushUp (刷百遍) turns a word book into a daily plan. It decides which words to review, on which day and in which order, and tests each one by sight, by ear and by spelling. Progress moves between iPhone and Mac through a folder in iCloud Drive, so there is no account and no server.
 
-A sample book of 60 words is included, with meanings and examples written for this project. Import your own word books from Excel, CSV or TXT; the app then finds words in them that look alike, sound alike or have similar meanings by itself.
+A sample book of 60 words is included, with meanings and examples written for this project. Eight more, for exams from Zhongkao to IELTS, TOEFL and GRE, can be downloaded in the app, with Chinese meanings. Or import your own word books from Excel, CSV or TXT; the app then finds words in them that look alike, sound alike or have similar meanings by itself.
 
 ## Quick start
 
@@ -253,5 +254,6 @@ The code is **source-available**, under the [PolyForm Noncommercial License 1.0.
 Other parts have their own terms:
 
 - `words.json` and `examples.json` were written for this project and are covered by the same licence. Word books you import stay yours; please check that you may use them.
+- The word books to download (`docs/books`) are adapted from [ECDICT](https://github.com/skywind3000/ECDICT), under the [MIT License](licenses/ECDICT.txt). They are not official exam lists.
 - Examples and definitions looked up online come from [Wiktionary](https://en.wiktionary.org), under CC BY-SA 4.0.
 - The bundled Chinese typeface is a subset of Noto Serif SC, also used on the website, under the [SIL Open Font License 1.1](licenses/OFL-1.1.txt). The English wordmark is drawn from Nunito, under the same licence.
