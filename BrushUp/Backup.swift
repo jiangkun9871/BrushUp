@@ -1,7 +1,9 @@
 import SwiftUI
 import UIKit
+import CryptoKit
 
-/// A full backup: the shelf plus each book's word list, sifting, progress, hard words, study log and settings
+/// A backup: the shelf plus each book's word list, sifting, progress, hard words, study log and settings.
+/// From 1.7 on the examples are in a file of their own (see ExtrasFile) and are put back when restoring
 struct BackupFile: Codable, Identifiable {
     var app = "shuabaibian"
     var v = 1
@@ -12,6 +14,13 @@ struct BackupFile: Codable, Identifiable {
     var device: String? = nil           // iPhone / Mac, for display
 
     var id: Double { at }
+    /// Takes the examples out, leaving the part that changes with every session
+    mutating func takeExtras() -> [String: [String: [String]]] {
+        let x = books.mapValues { $0.extras }.filter { !$0.value.isEmpty }
+        for id in x.keys { books[id]?.extras = [:] }
+        return x
+    }
+
     /// How many words have a record (studied + crossed off)
     var studied: Int { books.values.reduce(0) { $0 + $1.prog.count } }
     var when: String {
@@ -44,7 +53,10 @@ final class BackupCenter: ObservableObject {
     private static let folderName = "BrushUp Backup"
     private static let prefix = "brushup-backup-"
     private static let syncPrefix = "brushup-sync-"
+    private static let extrasPrefix = "brushup-examples-"
     private static let keep = 10
+    /// Examples trickle in while studying new words, so their file is written at most this often
+    private static let extrasEvery: Double = 3600
 
     private let ud = UserDefaults.standard
     private let io = DispatchQueue(label: "brushup.backup", qos: .utility)
@@ -53,6 +65,9 @@ final class BackupCenter: ObservableObject {
     private let net = DispatchQueue(label: "brushup.sync", qos: .utility)
     private var pulling = false
     private var pulled: [String: Date] = [:]
+    private var mergedAt: [String: Double] = [:]
+    private let slow = DispatchQueue(label: "brushup.extras", qos: .utility)
+    private var pullingExtras = false
 
     private init() {
         place = ud.data(forKey: "backupFolder") == nil ? nil : (ud.string(forKey: "backupPlace") ?? "")
@@ -105,14 +120,17 @@ final class BackupCenter: ObservableObject {
                 var b = BackupCenter.make(shelf, data)
                 b.dev = tag
                 b.device = MAC ? "Mac" : "iPhone"
+                let extras = ExtrasFile(dev: tag, books: b.takeExtras())
                 let raw = try JSONEncoder().encode(b)
                 try BackupCenter.inFolder(bm) { dir in
                     // The copy other devices read, overwritten every time
                     try BackupCenter.write(raw, to: dir.appendingPathComponent(BackupCenter.syncPrefix + tag + ".json"))
                     // Only the phone writes the daily backups: the Mac has the same data, a second copy is useless and would confuse restoring
-                    guard !MAC else { return }
-                    try BackupCenter.write(raw, to: dir.appendingPathComponent(BackupCenter.fileName(tag)))
-                    BackupCenter.prune(dir, tag)
+                    if !MAC {
+                        try BackupCenter.write(raw, to: dir.appendingPathComponent(BackupCenter.fileName(tag)))
+                        BackupCenter.prune(dir, tag)
+                    }
+                    BackupCenter.writeExtras(extras, dir, force: force)
                 }
                 return b.at
             }
@@ -144,7 +162,14 @@ final class BackupCenter: ObservableObject {
         let tag = installTag, old = pulled
         net.async {
             let got = (try? BackupCenter.inFolder(bm) { dir -> [(String, Date, BackupFile)] in
-                BackupCenter.names(dir, BackupCenter.syncPrefix).filter { $0 != BackupCenter.syncPrefix + tag + ".json" }.compactMap { n in
+                // iCloud can hold back a file that is overwritten again and again while newer ones get through,
+                // so the other device's latest daily backup is looked at too: it has the same content
+                let dailies = BackupCenter.names(dir)
+                let files = BackupCenter.names(dir, BackupCenter.syncPrefix).filter { $0 != BackupCenter.syncPrefix + tag + ".json" }.flatMap { n -> [String] in
+                    let end = "-" + n.dropFirst(BackupCenter.syncPrefix.count)
+                    return [n] + dailies.filter { $0.hasSuffix(end) }.prefix(1)
+                }
+                return files.compactMap { n in
                     let url = dir.appendingPathComponent(n)
                     try? FileManager.default.startDownloadingUbiquitousItem(at: url)
                     let at = (try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date) ?? Date()
@@ -155,15 +180,52 @@ final class BackupCenter: ObservableObject {
             }) ?? []
             DispatchQueue.main.async {
                 self.pulling = false
-                guard !got.isEmpty, ready() else { return }
-                let r = store.mergeIn(got.map { $0.2 }.sorted { $0.at < $1.at })
-                for (n, at, f) in got {
-                    self.pulled[n] = at
+                guard ready() else { return }
+                defer { self.pullExtras(store, bm, ready: ready) }
+                guard !got.isEmpty else { return }
+                for (n, at, _) in got { self.pulled[n] = at }
+                // Only the newest from each device, and nothing older than what was merged before: study logs are taken over whole, so an old one would undo a newer one
+                var newest: [String: BackupFile] = [:]
+                for (_, _, f) in got {
+                    guard let d = f.dev, f.at > max(newest[d]?.at ?? 0, self.mergedAt[d] ?? 0) else { continue }
+                    newest[d] = f
+                }
+                guard !newest.isEmpty else { return }
+                let files = newest.values.sorted { $0.at < $1.at }
+                let r = store.mergeIn(files)
+                for f in files {
+                    self.mergedAt[f.dev ?? ""] = f.at
                     let name = f.device ?? "?"
                     self.peers.removeAll { $0.name == name }
                     self.peers.append(Peer(name: name, at: f.at))
                 }
                 merged(r)
+            }
+        }
+    }
+
+    /// Examples come after the progress and on a queue of their own, so a slow download never holds progress up.
+    /// Our own file is read too: after a reinstall that is where the examples are
+    private func pullExtras(_ store: Store, _ bm: Data, ready: @escaping () -> Bool) {
+        guard !pullingExtras else { return }
+        pullingExtras = true
+        let old = pulled
+        slow.async {
+            let got = (try? BackupCenter.inFolder(bm) { dir -> [(String, Date, ExtrasFile)] in
+                BackupCenter.names(dir, BackupCenter.extrasPrefix).compactMap { n in
+                    let url = dir.appendingPathComponent(n)
+                    try? FileManager.default.startDownloadingUbiquitousItem(at: url)
+                    let at = (try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date) ?? Date()
+                    if let o = old[n], o == at { return nil }
+                    guard let f = try? BackupCenter.loadExtras(url) else { return nil }
+                    return (n, at, f)
+                }
+            }) ?? []
+            DispatchQueue.main.async {
+                self.pullingExtras = false
+                guard !got.isEmpty, ready() else { return }
+                store.mergeExtras(got.map { $0.2 })
+                for (n, at, _) in got { self.pulled[n] = at }
             }
         }
     }
@@ -196,6 +258,7 @@ final class BackupCenter: ObservableObject {
         guard !MAC, let d = b.dev else { return }
         ud.set(d, forKey: "backupTag")
         pulled = [:]
+        mergedAt = [:]
     }
 
     /// Folder picked. If it holds a backup with more progress than we have (usually after reinstalling), hand it to found to ask about restoring; otherwise back up right away
@@ -208,7 +271,7 @@ final class BackupCenter: ObservableObject {
                 guard url.startAccessingSecurityScopedResource() || MAC else { throw Failure.noAccess }
                 defer { url.stopAccessingSecurityScopedResource() }
                 let bm = try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
-                let best = try BackupCenter.inFolder(bm) { BackupCenter.best($0) }
+                let best = try BackupCenter.inFolder(bm) { dir in BackupCenter.best(dir).map { BackupCenter.withExtras($0, dir) } }
                 guard !MAC, let b = best, b.studied > BackupCenter.make(shelf, data).studied else { return (bm, nil) }
                 return (bm, b)
             }
@@ -238,7 +301,12 @@ final class BackupCenter: ObservableObject {
     func read(_ url: URL, done: @escaping (Result<BackupFile, Error>) -> Void) {
         io.async {
             let ok = url.startAccessingSecurityScopedResource()
-            let r = Result { try BackupCenter.load(url) }
+            let r = Result { () -> BackupFile in
+                let b = try BackupCenter.load(url)
+                // Without access to the folder the examples are filled in later, once automatic backup is on
+                guard let bm = UserDefaults.standard.data(forKey: "backupFolder") else { return b }
+                return (try? BackupCenter.inFolder(bm) { BackupCenter.withExtras(b, $0) }) ?? b
+            }
             if ok { url.stopAccessingSecurityScopedResource() }
             DispatchQueue.main.async { done(r) }
         }
@@ -292,17 +360,63 @@ final class BackupCenter: ObservableObject {
         if let e = inner ?? outer { throw e }
     }
 
+    /// Writes the examples if they changed since the last time. A failure is no reason to report the backup as failed: progress is already written, and this is tried again next time
+    private static func writeExtras(_ x: ExtrasFile, _ dir: URL, force: Bool) {
+        let ud = UserDefaults.standard, name = extrasPrefix + x.dev + ".json"
+        let e = JSONEncoder()
+        e.outputFormatting = .sortedKeys
+        guard !x.books.isEmpty, let raw = try? e.encode(x) else { return }
+        let sum = SHA256.hash(data: raw).map { String(format: "%02x", $0) }.joined()
+        let url = dir.appendingPathComponent(name), exists = names(dir, extrasPrefix).contains(name)
+        if exists {
+            if ud.string(forKey: "extrasSum") == sum { return }
+            let since = Date().timeIntervalSince1970 - ud.double(forKey: "extrasAt")
+            if !force, since >= 0, since < extrasEvery { return }
+        }
+        var out = x
+        if exists {
+            // Right after a reinstall this device has few examples; keep the ones already in the file. If it can't be read now, leave it alone
+            guard let was = try? readFile(url) else { return }
+            if let f = try? JSONDecoder().decode(ExtrasFile.self, from: was) { out.fill(from: f) }
+        }
+        guard let merged = try? e.encode(out), (try? write(merged, to: url)) != nil else { return }
+        ud.set(sum, forKey: "extrasSum")
+        ud.set(Date().timeIntervalSince1970, forKey: "extrasAt")
+    }
+
+    /// The backup with the examples put back, its own device's first
+    private static func withExtras(_ b: BackupFile, _ dir: URL) -> BackupFile {
+        var b = b
+        let mine = extrasPrefix + (b.dev ?? "") + ".json"
+        let ns = names(dir, extrasPrefix)
+        for n in ns.filter({ $0 == mine }) + ns.filter({ $0 != mine }) {
+            guard let f = try? loadExtras(dir.appendingPathComponent(n)) else { continue }
+            for (id, m) in f.books { _ = b.books[id]?.mergeExtras(m) }
+        }
+        return b
+    }
+
+    private static func loadExtras(_ url: URL) throws -> ExtrasFile {
+        let f = try JSONDecoder().decode(ExtrasFile.self, from: readFile(url))
+        guard f.app == "shuabaibian" else { throw Failure.notOurs }
+        return f
+    }
+
     private static func load(_ url: URL) throws -> BackupFile {
+        let raw = try readFile(url)
+        guard let b = try? JSONDecoder().decode(BackupFile.self, from: raw),
+              b.app == "shuabaibian", !b.books.isEmpty else { throw Failure.notOurs }
+        return b
+    }
+
+    private static func readFile(_ url: URL) throws -> Data {
         var outer: NSError?
         var got: Result<Data, Error> = .failure(Failure.noAccess)
         NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &outer) { u in
             got = Result { try Data(contentsOf: u) }
         }
         if let e = outer { throw e }
-        let raw = try got.get()
-        guard let b = try? JSONDecoder().decode(BackupFile.self, from: raw),
-              b.app == "shuabaibian", !b.books.isEmpty else { throw Failure.notOurs }
-        return b
+        return try got.get()
     }
 
     /// Backup file names in the folder, newest first. Files not yet downloaded from iCloud are named ".original-name.icloud"

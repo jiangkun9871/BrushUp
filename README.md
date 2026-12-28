@@ -22,8 +22,9 @@
 
 ## News
 
+- **28 Dec 2026 · 1.7** Faster syncing: each session sends only your progress, and one file held up in iCloud no longer holds it up. Hard words are red again.
 - **28 Dec 2026 · 1.6** The Mac app can be [downloaded](https://github.com/jiangkun9871/BrushUp/releases/latest), no Xcode needed, or installed with [Homebrew](#quick-start).
-- **28 Dec 2026 · 1.6** A calmer study page on iPhone: one ⋯ menu in the top row, and answers that open with just the meanings and the example. Hard words are amber instead of red, and Reduce Motion is respected.
+- **28 Dec 2026 · 1.6** A calmer study page on iPhone: one ⋯ menu in the top row, and answers that open with just the meanings and the example. Reduce Motion is respected.
 - **28 Dec 2026 · 1.6** Missed a few days? Set a daily limit and the reviews that piled up are spread over the next days, the most easily forgotten first.
 - **28 Dec 2026 · 1.6** Marked words are looked up inside the app, with your own key for DeepSeek or a similar service.
 - **23 Dec 2026 · 1.4, 1.5** A notebook for words to read closely, and better groups of words that look or sound alike.
@@ -238,6 +239,7 @@ BrushUp/
 └── Theme.swift, Flat.swift    Colours, type and controls
 tools/
 ├── tests/                     Checks for the daily review limit
+├── sync-tests/                Checks for merging between devices
 └── load-simulation/           Simulation behind the load smoothing figures
 ```
 

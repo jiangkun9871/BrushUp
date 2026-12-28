@@ -138,7 +138,7 @@ struct WordsView: View {
                 if !known && store.isHard(it.k) {
                     Image(systemName: "flame.fill")
                         .font(.caption2)
-                        .foregroundStyle(Theme.hard)
+                        .foregroundStyle(Theme.red)
                         .accessibilityLabel(T("难词", "Hard word"))
                 }
                 Spacer()

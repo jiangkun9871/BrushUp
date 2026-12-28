@@ -2,6 +2,14 @@
 
 Newest first. The version is shown at the bottom of the Settings page.
 
+## 1.7 (2026-12-28)
+
+- Syncing sends much less: examples, which are most of the data and rarely change, have a file of their own (`brushup-examples-…`), written only when it has changed and at most once an hour while studying. The sync file and the daily backup leave them out.
+- Syncing no longer waits for one particular file. iCloud sometimes holds back the sync file, which is overwritten after every session, while the daily backup with the same content gets through. The app now reads whichever of the two is newer, and ignores an old one that arrives late.
+- Restoring a backup puts the examples back. Backups from earlier versions restore as before, and a device still on an earlier version keeps syncing.
+- Hard words, slow answers and words that come back are red again, as before 1.6.
+- Tests for merging between devices, in `tools/sync-tests`.
+
 ## 1.6 (2026-12-28)
 
 - A daily limit for reviews: Settings → Study → Most reviews per day. After missed days the words most easily forgotten come first and the rest move to the next days, instead of all landing on one. Finishing the day's share is enough to check in, and more can be reviewed after that. The forecast takes the limit into account. Without a limit nothing changes. The limit syncs between devices; both need this version. Tests for these rules are in `tools/tests`.

@@ -72,8 +72,6 @@ enum Theme {
     static let hl = Color.dyn(0x1E2D6B, 0xF0B93A)
     static let gold = Color.dyn(0xE3A21A, 0xF0B93A)
     static let red = Color.dyn(0xC23B30, 0xE0574B)
-    /// Hard words, slow answers and words that come back: they need attention but aren't mistakes. Red is for wrong answers
-    static let hard = Color.dyn(0xA85A0A, 0xEF9A4A)
     /// Brush stroke behind text; darker in dark mode so white text stays readable
     static let brush = Color.dyn(0xF0B93A, 0xB98A1F)
     /// Colour of the wordmark and the slogan
