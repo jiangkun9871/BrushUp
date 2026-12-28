@@ -24,6 +24,7 @@
 
 ## 最新動態
 
+- **2026-12-28 · 1.6** Mac 版可以[直接下載](https://github.com/jiangkun9871/BrushUp/releases/latest)，不用 Xcode。
 - **2026-12-28 · 1.6** iPhone 的背誦頁更清爽：頂列只留一個 ⋯ 選單，答案先只顯示釋義和例句。難詞從紅色改成琥珀色；系統打開「減少動態效果」時，動畫改為淡入淡出。
 - **2026-12-28 · 1.6** 漏背了幾天？設一個每天最多複習的數量，積壓的複習會分攤到後面幾天，最容易忘的先背。
 - **2026-12-28 · 1.6** 標記的詞直接在應用程式裡查，用自己的 DeepSeek 或同類服務的金鑰。
@@ -50,10 +51,10 @@ BrushUp（刷百遍）把一本單字書變成每天的計畫。它決定每天�
 
 <table>
   <tr>
-    <td width="25%"><img src="docs/images/study.webp" alt="背誦卡片，單字是 curious"></td>
-    <td width="25%"><img src="docs/images/answer.webp" alt="卡片背面，有釋義和例句"></td>
+    <td width="25%"><img src="docs/images/study.webp" alt="背誦卡片，單字是 quite"></td>
+    <td width="25%"><img src="docs/images/answer.webp" alt="卡片背面，有釋義和例句，形近詞收成一行"></td>
     <td width="25%"><img src="docs/images/listening.webp" alt="聽音卡片，單字被蓋住"></td>
-    <td width="25%"><img src="docs/images/spelling.webp" alt="拼寫頁，字母鍵盤"></td>
+    <td width="25%"><img src="docs/images/spelling.webp" alt="拼寫頁，luggage 打了一半"></td>
   </tr>
   <tr valign="top">
     <td><b>背誦</b><br>認識就向左滑，不認識就點一下卡片。</td>
@@ -176,6 +177,10 @@ D = \max(0, n - (\ell - 1)) + 2f + 2s
 <a name="zh-hant-start"></a>
 
 ## 開始使用
+
+**只想用 Mac 版？** 到 [Releases](https://github.com/jiangkun9871/BrushUp/releases/latest) 下載，解壓縮後拖進「應用程式」。需要 macOS 14 或更新版本，Apple 晶片和 Intel 都能用。應用程式沒有經過 Apple 公證，第一次打開會被系統擋下：先試著打開一次，再到 **系統設定 → 隱私權與安全性** 按 **強制打開**。
+
+iPhone 版要按下面的步驟用 Xcode 安裝。
 
 **需要：** 一台裝有 Xcode 的 Mac；iPhone 版需要 iOS 17 或更新版本。
 
