@@ -1,8 +1,10 @@
 <div align="center">
 
-<picture>
+<a href="https://jiangkun9871.github.io/BrushUp/">
   <img src="docs/images/banner.svg" alt="刷百遍（BrushUp）：iPhone 和 Mac 上的间隔重复背单词应用" width="100%">
-</picture>
+</a>
+
+<a href="https://jiangkun9871.github.io/BrushUp/"><img src="docs/images/site.zh-Hans.svg" alt="打开官方网站" height="84"></a>
 
 <a href="../../#readme"><img src="docs/images/lang-en.svg" alt="English" height="50"></a>
 &nbsp;
@@ -16,7 +18,7 @@
 ![No dependencies](https://img.shields.io/badge/dependencies-none-1E2D6B)
 [![Licence: PolyForm Noncommercial](https://img.shields.io/badge/licence-PolyForm%20NC-1E2D6B)](LICENSE.md)
 
-[**官方网站**](https://jiangkun9871.github.io/BrushUp/) &nbsp;|&nbsp; [最新动态](#zh-hans-news) &nbsp;|&nbsp; [快速开始](#zh-hans-start) &nbsp;|&nbsp; [功能](#zh-hans-features) &nbsp;|&nbsp; [方法](#zh-hans-method) &nbsp;|&nbsp; [架构](#zh-hans-architecture) &nbsp;|&nbsp; [从源码安装](#zh-hans-build) &nbsp;|&nbsp; [更新记录（英文）](CHANGELOG.md)
+[最新动态](#zh-hans-news) &nbsp;|&nbsp; [快速开始](#zh-hans-start) &nbsp;|&nbsp; [功能](#zh-hans-features) &nbsp;|&nbsp; [方法](#zh-hans-method) &nbsp;|&nbsp; [架构](#zh-hans-architecture) &nbsp;|&nbsp; [从源码安装](#zh-hans-build) &nbsp;|&nbsp; [更新记录（英文）](CHANGELOG.md)
 
 </div>
 
