@@ -22,6 +22,7 @@
 
 ## News
 
+- **28 Dec 2026 · 1.7.1** The Mac app is now notarised by Apple: it opens without a trip to System Settings, and comes as a disk image.
 - **28 Dec 2026 · 1.7** Faster syncing: each session sends only your progress, and one file held up in iCloud no longer holds it up. Hard words are red again.
 - **28 Dec 2026 · 1.6** The Mac app can be [downloaded](https://github.com/jiangkun9871/BrushUp/releases/latest), no Xcode needed, or installed with [Homebrew](#quick-start).
 - **28 Dec 2026 · 1.6** A calmer study page on iPhone: one ⋯ menu in the top row, and answers that open with just the meanings and the example. Reduce Motion is respected.
@@ -41,20 +42,20 @@ A sample book of 60 words is included, with meanings and examples written for th
 
 The Mac app needs macOS 14 or later and runs on Apple silicon and Intel.
 
-**Install with Homebrew**
+**Download it**
+
+Get `BrushUp-….dmg` from [Releases](https://github.com/jiangkun9871/BrushUp/releases/latest), open it and drag the app to Applications.
+
+**The first time you open it**
+
+The app is signed and notarised by Apple. macOS may ask whether to open an app downloaded from the Internet: click **Open**.
+
+**Or install with Homebrew**
 
 ```bash
 brew tap jiangkun9871/brushup https://github.com/jiangkun9871/BrushUp
 brew install --cask jiangkun9871/brushup/brushup
 ```
-
-**Or download it**
-
-Get `BrushUp-…-mac.zip` from [Releases](https://github.com/jiangkun9871/BrushUp/releases/latest), unzip it and move the app to Applications.
-
-**The first time you open it**
-
-The app isn't notarised by Apple, so macOS blocks it once, whichever way you installed it. Try to open it, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
 
 **Update or remove (Homebrew)**
 
