@@ -1,8 +1,10 @@
 <div align="center">
 
-<picture>
+<a href="https://jiangkun9871.github.io/BrushUp/">
   <img src="docs/images/banner.svg" alt="刷百遍（BrushUp）：iPhone 和 Mac 上的間隔重複背單字應用程式" width="100%">
-</picture>
+</a>
+
+<a href="https://jiangkun9871.github.io/BrushUp/"><img src="docs/images/site.zh-Hant.svg" alt="打開官方網站" height="84"></a>
 
 <a href="../../#readme"><img src="docs/images/lang-en.svg" alt="English" height="50"></a>
 &nbsp;
@@ -16,7 +18,7 @@
 ![No dependencies](https://img.shields.io/badge/dependencies-none-1E2D6B)
 [![Licence: PolyForm Noncommercial](https://img.shields.io/badge/licence-PolyForm%20NC-1E2D6B)](LICENSE.md)
 
-[**官方網站**](https://jiangkun9871.github.io/BrushUp/) &nbsp;|&nbsp; [最新動態](#zh-hant-news) &nbsp;|&nbsp; [快速開始](#zh-hant-start) &nbsp;|&nbsp; [功能](#zh-hant-features) &nbsp;|&nbsp; [方法](#zh-hant-method) &nbsp;|&nbsp; [架構](#zh-hant-architecture) &nbsp;|&nbsp; [從原始碼安裝](#zh-hant-build) &nbsp;|&nbsp; [更新紀錄（英文）](CHANGELOG.md)
+[最新動態](#zh-hant-news) &nbsp;|&nbsp; [快速開始](#zh-hant-start) &nbsp;|&nbsp; [功能](#zh-hant-features) &nbsp;|&nbsp; [方法](#zh-hant-method) &nbsp;|&nbsp; [架構](#zh-hant-architecture) &nbsp;|&nbsp; [從原始碼安裝](#zh-hant-build) &nbsp;|&nbsp; [更新紀錄（英文）](CHANGELOG.md)
 
 </div>
 
