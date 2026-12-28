@@ -20,19 +20,21 @@
 <link rel="stylesheet" href="../site.css">
 </head>
 <body>
+<div class="top">
 <header><div class="wrap">
 <a class="name" href="./"><img src="../images/icon.png" alt="" width="36" height="36">BrushUp</a>
 <a href="../" lang="zh-Hans" hreflang="zh-Hans">中文</a>
 <a href="https://github.com/jiangkun9871/BrushUp">GitHub</a>
 </div></header>
-<main>
 <div class="wrap hero">
-<h1>Turn a word book into a daily plan</h1>
+<h1>Turn a word book into a <em>daily plan</em></h1>
 <p class="lead">BrushUp works out which words are due today, then tests them by sight, by ear and by spelling.</p>
 <div class="act"><a class="btn" href="https://github.com/jiangkun9871/BrushUp/releases/download/1.7.1/BrushUp-1.7.1.dmg">Download for Mac</a></div>
 <p class="small">Version 1.7.1, for macOS 14 or later on Apple silicon and Intel</p>
 <img class="shot" src="../images/mac.webp" width="1676" height="985" alt="BrushUp on Mac and iPhone, showing the same reviews, new words and day streak">
 </div>
+</div>
+<main>
 <section class="wrap demo">
 <img src="../images/demo.svg" width="438" height="906" alt="Studying on the phone: tapping a word that is not known, swiping one that is, then spelling it">
 <div><h2>Three moves for every word</h2>
@@ -46,13 +48,13 @@
 <h2>The better you know it, the longer it waits</h2>
 <p class="lead">Each word is at one of seven levels, which decide how many days pass before its next review. Words learned on the same day are spread out, so they don't all come due together.</p>
 <ol class="levels">
-<li><span><b>1</b>day</span><i style="--d:1"></i></li>
-<li><span><b>2</b>days</span><i style="--d:2"></i></li>
-<li><span><b>4</b>days</span><i style="--d:4"></i></li>
-<li><span><b>7</b>days</span><i style="--d:7"></i></li>
-<li><span><b>15</b>days</span><i style="--d:15"></i></li>
-<li><span><b>30</b>days</span><i style="--d:30"></i></li>
-<li><span><b>60</b>days</span><i style="--d:60"></i></li>
+<li><span class="dots" aria-hidden="true"><u></u><s></s><s></s><s></s><s></s><s></s><s></s></span><span><b>1</b>day</span><i style="--d:1"></i></li>
+<li><span class="dots" aria-hidden="true"><u></u><u></u><s></s><s></s><s></s><s></s><s></s></span><span><b>2</b>days</span><i style="--d:2"></i></li>
+<li><span class="dots" aria-hidden="true"><u></u><u></u><u></u><s></s><s></s><s></s><s></s></span><span><b>4</b>days</span><i style="--d:4"></i></li>
+<li><span class="dots" aria-hidden="true"><u></u><u></u><u></u><u></u><s></s><s></s><s></s></span><span><b>7</b>days</span><i style="--d:7"></i></li>
+<li><span class="dots" aria-hidden="true"><u></u><u></u><u></u><u></u><u></u><s></s><s></s></span><span><b>15</b>days</span><i style="--d:15"></i></li>
+<li><span class="dots" aria-hidden="true"><u></u><u></u><u></u><u></u><u></u><u></u><s></s></span><span><b>30</b>days</span><i style="--d:30"></i></li>
+<li><span class="dots" aria-hidden="true"><u></u><u></u><u></u><u></u><u></u><u></u><u></u></span><span><b>60</b>days</span><i style="--d:60"></i></li>
 </ol>
 </section>
 <section class="wrap">
@@ -73,6 +75,7 @@
 </div>
 </section>
 <section class="wrap" id="install">
+<div class="panel">
 <h2>Install on a Mac</h2>
 <ol class="how"><li>Double-click the DMG file to open it</li><li>Drag the app, 刷百遍, to Applications</li><li>Open it from Applications. If macOS asks, click Open</li></ol>
 <a class="btn" href="https://github.com/jiangkun9871/BrushUp/releases/download/1.7.1/BrushUp-1.7.1.dmg">Download for Mac</a>
@@ -84,6 +87,7 @@ brew install --cask jiangkun9871/brushup/brushup</code></pre>
 <pre><code>brew upgrade --cask brushup</code></pre>
 </details>
 <p class="phone-note">The iPhone version isn't on the App Store yet. You can <a href="https://github.com/jiangkun9871/BrushUp#build-from-source">build it with Xcode</a>.</p>
+</div>
 </section>
 </main>
 <footer><div class="wrap"><span>© 2026 Kun Jiang. Free for noncommercial use</span>
