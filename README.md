@@ -22,6 +22,7 @@
 
 ## News
 
+- **28 Dec 2026 · 1.6** The Mac app can be [downloaded](https://github.com/jiangkun9871/BrushUp/releases/latest), no Xcode needed.
 - **28 Dec 2026 · 1.6** A calmer study page on iPhone: one ⋯ menu in the top row, and answers that open with just the meanings and the example. Hard words are amber instead of red, and Reduce Motion is respected.
 - **28 Dec 2026 · 1.6** Missed a few days? Set a daily limit and the reviews that piled up are spread over the next days, the most easily forgotten first.
 - **28 Dec 2026 · 1.6** Marked words are looked up inside the app, with your own key for DeepSeek or a similar service.
@@ -46,10 +47,10 @@ A sample book of 60 words is included, with meanings and examples written for th
 
 <table>
   <tr>
-    <td width="25%"><img src="docs/images/study.webp" alt="Study card showing the word curious"></td>
-    <td width="25%"><img src="docs/images/answer.webp" alt="Back of the card with meanings and an example"></td>
+    <td width="25%"><img src="docs/images/study.webp" alt="Study card showing the word quite"></td>
+    <td width="25%"><img src="docs/images/answer.webp" alt="Back of the card with the meaning and an example, look-alikes folded into one line"></td>
     <td width="25%"><img src="docs/images/listening.webp" alt="Listening card with the word hidden"></td>
-    <td width="25%"><img src="docs/images/spelling.webp" alt="Spelling page with an on-screen letter keypad"></td>
+    <td width="25%"><img src="docs/images/spelling.webp" alt="Spelling page with the word luggage half typed"></td>
   </tr>
   <tr valign="top">
     <td><b>Study</b><br>Swipe left if you know the word, or tap the card if you don't.</td>
@@ -166,6 +167,10 @@ where $s$ is the number of slow answers (over five seconds by default). A word j
 **Sync without conflicts.** Each device writes only its own file and reads the files of the others, so two devices never edit the same file. Progress is merged word by word, and the later change wins. Where no time is recorded, both devices apply the same fixed comparison and reach the same result. Study logs are kept per device and added up for display, so nothing is counted twice.
 
 ## Getting started
+
+**Just want the Mac app?** Download it from [Releases](https://github.com/jiangkun9871/BrushUp/releases/latest), unzip it and move it to Applications. It needs macOS 14 or later and runs on Apple silicon and Intel. The app isn't notarised by Apple, so macOS blocks it the first time: try to open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
+
+The iPhone version has to be built with Xcode, as below.
 
 **Requirements:** a Mac with Xcode, and iOS 17 or later for the iPhone version.
 
