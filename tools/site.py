@@ -1,0 +1,118 @@
+# Writes the website (docs/index.html and docs/en/index.html).
+# After a release: python3 tools/site.py 1.7.1
+import os, sys
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs'))
+V=sys.argv[1]; G='https://github.com/jiangkun9871/BrushUp'; U='https://jiangkun9871.github.io/BrushUp/'
+D=f'{G}/releases/download/{V}/BrushUp-{V}.dmg'
+zh=dict(lang='zh-Hans',r='',url=U,other='en/',otherlang='en',othername='English',title='刷百遍：iPhone 和 Mac 上的背单词应用',
+ desc='刷百遍把一本词书变成每天的计划，从认、听、拼三方面来考。Mac 版可以直接下载，不用注册账号。',name='刷百遍',get='下载',
+ h1='把一本词书，<wbr>变成每天的计划',lead='今天该复习哪些词，刷百遍替你排好，再从认、听、拼三方面来考。',
+ b1='下载 Mac 版',req=f'版本 {V}，需要 macOS 14 或更高版本，Apple 芯片和 Intel 都能用',
+ macalt='Mac 和 iPhone 上的刷百遍，两边显示同样的今日复习数、新词数和连续天数',
+ demoalt='在手机上背单词：点开一个不认识的词，左滑一个认识的词，再把它拼出来',demoh='每个词，三种动作',
+ steps=[('不认识，点一下','答案打开，有释义、例句和相关的词。过几张卡片，它还会再出现。'),('认识，往左滑','答案会打开让你核对。记错了，再点一下卡片。'),('过关了，拼一遍','看意思、听发音，把它拼出来。拼成意思一样的另一个词，不算错。')],
+ lh='记得越牢，隔得越久',ll='每个词有七个等级，等级决定隔几天再复习。同一天学的词会错开到期，不会都挤在一天。',unit='天',
+ ph='容易混的、听不出的，都有地方练',pl='界面有中文和英文两种，这里的截图是英文界面。',
+ phones=[('listening','听音卡片，单词被盖住','听音认词','先听出是哪个词，再听它在句子里怎么用。'),('compare','成组的形近词，不同的字母标红','辨析本','形近、音近、意近的词放在一起对照，还能做题。'),('stats','学习记录和复习预测','统计','看认识率，也看未来几天要复习多少。'),('check-in','打卡日历','打卡','当天的复习和新词都背完才算。漏了几天，积压的复习可以按每天上限分摊。')],
+ dh='词书和进度都是你的',pair=[('用自己的词书','从 Excel、CSV 或 TXT 导入，应用会自动找出形近、音近和意近的词。也自带一本 60 个词的示例词书。'),('不用注册账号','没有账号，也没有服务器。进度通过你自己的 iCloud 云盘，在 iPhone 和 Mac 之间合并。')],
+ ih='安装 Mac 版',ol=['双击打开下载的 DMG 文件','把“刷百遍”拖进“应用程序”','从“应用程序”里打开它。系统询问时，点“打开”'],i2='也可以用 Homebrew 安装',i2p='在终端里运行：',i2q='以后更新，运行：',
+ iphone=f'iPhone 版目前没有上架 App Store，需要用 Xcode 自己安装，见<a href="{G}/tree/zh-Hans#zh-hans-build">安装说明</a>。',
+ lic='© 2026 Kun Jiang，非商业用途可免费使用',fl=[('源代码',G+'/tree/zh-Hans'),('更新记录（英文）',G+'/blob/main/CHANGELOG.md'),('反馈问题',G+'/issues'),('许可（英文）',G+'/blob/main/LICENSE.md')])
+en=dict(lang='en',r='../',url=U+'en/',other='../',otherlang='zh-Hans',othername='中文',title='BrushUp: vocabulary for iPhone and Mac',
+ desc='BrushUp turns a word book into a daily plan and tests each word by sight, by ear and by spelling. Download it for Mac; no account needed.',name='BrushUp',get='Download',
+ h1='Turn a word book into a daily plan',lead='BrushUp works out which words are due today, then tests them by sight, by ear and by spelling.',
+ b1='Download for Mac',req=f'Version {V}, for macOS 14 or later on Apple silicon and Intel',
+ macalt='BrushUp on Mac and iPhone, showing the same reviews, new words and day streak',
+ demoalt='Studying on the phone: tapping a word that is not known, swiping one that is, then spelling it',demoh='Three moves for every word',
+ steps=[("Don't know it? Tap.",'The answer opens with the meanings, an example and related words. The word comes back a few cards later.'),('Know it? Swipe left.','The answer opens so you can check yourself. Tap the card if you were wrong.'),('Passed? Spell it.',"Type it from its meaning and sound. Another word with the same meaning isn't marked wrong.")],
+ lh='The better you know it, the longer it waits',ll="Each word is at one of seven levels, which decide how many days pass before its next review. Words learned on the same day are spread out, so they don't all come due together.",unit='days',
+ ph='Practice for the words you mix up or mishear',pl='The app is in English and Chinese.',
+ phones=[('listening','A listening card with the word covered','Listening','Work out the word by ear, then hear it in a sentence.'),('compare','Look-alike words in a group, differing letters in red','Compare words','Words that look, sound or mean alike, side by side, with questions.'),('stats','Study history and review forecast','Stats','How many words you know, and how many reviews are coming.'),('check-in','Check-in calendar','Check-in',"A day counts when its reviews and new words are done. After missed days, a daily limit spreads out what piled up.")],
+ dh='Your word books, your progress',pair=[('Bring your own books','Import from Excel, CSV or TXT, and the app finds words that look, sound or mean alike. A sample book of 60 words is included.'),('No account','There is no sign-up and no server. Progress moves between iPhone and Mac through your own iCloud Drive.')],
+ ih='Install on a Mac',ol=['Double-click the DMG file to open it','Drag the app, 刷百遍, to Applications','Open it from Applications. If macOS asks, click Open'],i2='Or install with Homebrew',i2p='Run in Terminal:',i2q='To update later:',
+ iphone=f"The iPhone version isn't on the App Store yet. You can <a href=\"{G}#build-from-source\">build it with Xcode</a>.",
+ lic='© 2026 Kun Jiang. Free for noncommercial use',fl=[('Source code',G),('Changelog',G+'/blob/main/CHANGELOG.md'),('Report a problem',G+'/issues'),('Licence',G+'/blob/main/LICENSE.md')])
+def page(t):
+    r=t['r']; im=r+'images/'
+    alt=[('zh-Hans',U),('en',U+'en/'),('x-default',U)]
+    return f'''<!DOCTYPE html>
+<html lang="{t['lang']}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{t['title']}</title>
+<meta name="description" content="{t['desc']}">
+<link rel="canonical" href="{t['url']}">
+{chr(10).join(f'<link rel="alternate" hreflang="{a}" href="{b}">' for a,b in alt)}
+<meta property="og:type" content="website">
+<meta property="og:title" content="{t['title']}">
+<meta property="og:description" content="{t['desc']}">
+<meta property="og:url" content="{t['url']}">
+<meta property="og:image" content="{U}images/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{im}icon.png">
+<link rel="apple-touch-icon" href="{im}icon.png">
+<link rel="stylesheet" href="{r}site.css">
+</head>
+<body>
+<header><div class="wrap">
+<a class="name" href="./"><img src="{im}icon.png" alt="" width="36" height="36">{t['name']}</a>
+<a href="{t['other']}" lang="{t['otherlang']}" hreflang="{t['otherlang']}">{t['othername']}</a>
+<a href="{G}">GitHub</a>
+</div></header>
+<main>
+<div class="wrap hero">
+<h1>{t['h1']}</h1>
+<p class="lead">{t['lead']}</p>
+<div class="act"><a class="btn" href="{D}">{t['b1']}</a></div>
+<p class="small">{t['req']}</p>
+<img class="shot" src="{im}mac.webp" width="1676" height="985" alt="{t['macalt']}">
+</div>
+<section class="wrap demo">
+<img src="{im}demo.svg" width="438" height="906" alt="{t['demoalt']}">
+<div><h2>{t['demoh']}</h2>
+<ul class="steps">
+{chr(10).join(f'<li><h3>{a}</h3><p>{b}</p></li>' for a,b in t['steps'])}
+</ul></div>
+</section>
+<section class="wrap">
+<h2>{t['lh']}</h2>
+<p class="lead">{t['ll']}</p>
+<ol class="levels">
+{chr(10).join(f'<li><span><b>{d}</b>{"day" if d==1 and t["lang"]=="en" else t["unit"]}</span><i style="--d:{d}"></i></li>' for d in (1,2,4,7,15,30,60))}
+</ol>
+</section>
+<section class="wrap">
+<h2>{t['ph']}</h2>
+<p class="lead">{t['pl']}</p>
+<div class="phones">
+{chr(10).join(f'<div><img src="{im}{i}.webp" width="546" height="1134" loading="lazy" alt="{a}"><h3>{h}</h3><p>{p}</p></div>' for i,a,h,p in t['phones'])}
+</div>
+</section>
+<section class="wrap">
+<h2>{t['dh']}</h2>
+<div class="pair">
+{chr(10).join(f'<div><h3>{h}</h3><p>{p}</p></div>' for h,p in t['pair'])}
+</div>
+</section>
+<section class="wrap" id="install">
+<h2>{t['ih']}</h2>
+<ol class="how">{''.join(f'<li>{x}</li>' for x in t['ol'])}</ol>
+<a class="btn" href="{D}">{t['b1']}</a>
+<details><summary>{t['i2']}</summary>
+<p class="small">{t['i2p']}</p>
+<pre><code>brew tap jiangkun9871/brushup {G}
+brew install --cask jiangkun9871/brushup/brushup</code></pre>
+<p class="small">{t['i2q']}</p>
+<pre><code>brew upgrade --cask brushup</code></pre>
+</details>
+<p class="phone-note">{t['iphone']}</p>
+</section>
+</main>
+<footer><div class="wrap"><span>{t['lic']}</span>
+{chr(10).join(f'<a href="{b}">{a}</a>' for a,b in t['fl'])}
+</div></footer>
+</body>
+</html>
+'''
+open('index.html','w').write(page(zh)); open('en/index.html','w').write(page(en))

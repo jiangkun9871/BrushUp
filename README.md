@@ -24,6 +24,7 @@
 
 ## 最新動態
 
+- **2026-12-28 · 1.7.1** Mac 版通過了 Apple 公證，第一次打開不用再去系統設定裡放行；下載檔改成 DMG。
 - **2026-12-28 · 1.7** 同步更快：每次只傳學習進度，iCloud 卡住其中一個檔案時，進度照樣能到。難詞改回紅色。
 - **2026-12-28 · 1.6** Mac 版可以[直接下載](https://github.com/jiangkun9871/BrushUp/releases/latest)，也可以[用 Homebrew 安裝](#zh-hant-start)，不用 Xcode。
 - **2026-12-28 · 1.6** iPhone 的背誦頁更清爽：頂列只留一個 ⋯ 選單，答案先只顯示釋義和例句。系統打開「減少動態效果」時，動畫改為淡入淡出。
@@ -45,20 +46,20 @@ BrushUp（刷百遍）把一本單字書變成每天的計畫。它決定每天�
 
 Mac 版需要 macOS 14 或更新版本，Apple 晶片和 Intel 都能用。
 
-**用 Homebrew 安裝**
+**直接下載**
+
+到 [Releases](https://github.com/jiangkun9871/BrushUp/releases/latest) 下載 `BrushUp-….dmg`，打開後把應用程式拖進「應用程式」檔案夾。
+
+**第一次打開**
+
+應用程式已經過 Apple 簽署和公證。系統可能會問是否打開從網路下載的應用程式，按 **打開** 就行。
+
+**也可以用 Homebrew 安裝**
 
 ```bash
 brew tap jiangkun9871/brushup https://github.com/jiangkun9871/BrushUp
 brew install --cask jiangkun9871/brushup/brushup
 ```
-
-**或者直接下載**
-
-到 [Releases](https://github.com/jiangkun9871/BrushUp/releases/latest) 下載 `BrushUp-…-mac.zip`，解壓縮後把應用程式拖進「應用程式」檔案夾。
-
-**第一次打開**
-
-應用程式沒有經過 Apple 公證，不管用哪種方式安裝，第一次都會被系統擋下：先試著打開一次，再到 **系統設定 → 隱私權與安全性** 按 **強制打開**。
 
 **更新和解除安裝（Homebrew）**
 
