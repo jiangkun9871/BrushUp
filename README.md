@@ -26,6 +26,7 @@
 
 ## 最新动态
 
+- **2026-12-28 · 1.8** 应用里可以直接下载词书：中考到雅思、托福、GRE 共八本，带中文释义。
 - **2026-12-28 · 1.7.1** Mac 版通过了苹果公证，第一次打开不用再去系统设置里放行；下载包改成 DMG。
 - **2026-12-28 · 1.7** 同步更快：每次只传学习进度，iCloud 卡住其中一个文件时，进度照样能到。难词改回红色。
 - **2026-12-28 · 1.6** Mac 版可以[直接下载](https://github.com/jiangkun9871/BrushUp/releases/latest)，也可以[用 Homebrew 安装](#zh-hans-start)，不用 Xcode。
@@ -40,7 +41,7 @@
 
 刷百遍（BrushUp）把一本词书变成每天的计划。它决定每天复习哪些词、按什么顺序复习，再从认、听、拼三方面来考。进度通过 iCloud 云盘里的一个文件夹在 iPhone 和 Mac 之间合并，不用注册账号，也没有服务器。
 
-自带一本 60 个词的示例词书，释义和例句都是为这个项目写的。你自己的词书可以从 Excel、CSV 或 TXT 导入，应用会自动从里面找出形近、音近和意近的词。
+自带一本 60 个词的示例词书，释义和例句都是为这个项目写的。应用里还能下载中考到雅思、托福、GRE 的八本词书，带中文释义。你自己的词书可以从 Excel、CSV 或 TXT 导入，应用会自动从里面找出形近、音近和意近的词。
 
 <a name="zh-hans-start"></a>
 
@@ -265,5 +266,6 @@ tools/
 其他部分各有授权：
 
 - `words.json` 和 `examples.json` 是为这个项目写的，授权与代码相同。你导入的词书仍然属于原来的权利人，请确认自己可以使用。
+- 可下载的词书（`docs/books`）整理自 [ECDICT](https://github.com/skywind3000/ECDICT)，采用 [MIT 许可](licenses/ECDICT.txt)，不是官方词表。
 - 联网查到的例句和释义来自[维基词典](https://en.wiktionary.org)，采用 CC BY-SA 4.0。
 - 自带的中文字体是思源宋体（Noto Serif SC）的子集，采用 [SIL Open Font License 1.1](licenses/OFL-1.1.txt)。英文字标由 Nunito 字体改成，授权相同。

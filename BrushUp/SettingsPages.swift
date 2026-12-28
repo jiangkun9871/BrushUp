@@ -494,6 +494,8 @@ struct HelpPage: View {
                     T("每连续打卡 7 天攒 1 张，最多存 \(CHECK_CARDS) 张。漏了一天会自动用掉一张，连续天数不断。", "Every 7 days in a row earns one, up to \(CHECK_CARDS). Miss a day and one is used automatically, so your streak holds."))
                 }
                 HelpTopic(T("导入词书", "Importing a word book")) {
+                    HelpItem(T("现成的词书", "Ready-made books"),
+                    T("「词书 → 下载词书」里有中考到 GRE 的词书，带中文释义，下载后就能背。", "Word books → Download word books has lists for exams from Zhongkao to GRE, with Chinese meanings."))
                     HelpItem(T("格式", "Formats"),
                     T("支持 Excel（.xlsx）、CSV 和 TXT。单词单独一列，最好第一行写「单词」「释义」「单元」这样的表头，没有也能认。", "Excel (.xlsx), CSV and TXT. Put the words in their own column, ideally under headers such as Word, Meaning and Unit; files without headers work too."))
                     HelpItem(T("没有释义的词", "Words without a meaning"),
@@ -504,6 +506,8 @@ struct HelpPage: View {
                 HelpTopic(T("来源", "Sources")) {
                     HelpItem(T("示例词书", "Sample book"),
                     T("释义和例句是为这个应用写的。", "Its meanings and examples were written for this app."))
+                    HelpItem(T("下载的词书", "Downloaded books"),
+                    T("整理自开源词库 ECDICT（MIT 许可），不是考试机构的官方词表。", "Adapted from the open-source ECDICT (MIT License). They are not official exam lists."))
                     HelpItem(T("联网查到的例句和释义", "Examples and definitions found online"),
                     T("来自维基词典（Wiktionary），按 CC BY-SA 4.0 使用。", "From Wiktionary, used under CC BY-SA 4.0."))
                 }
