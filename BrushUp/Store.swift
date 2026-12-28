@@ -295,6 +295,25 @@ final class Store: ObservableObject {
         return out
     }
 
+    /// Fills in examples from another device's file. Nothing else changes
+    func mergeExtras(_ files: [ExtrasFile]) {
+        for f in files {
+            for (id, m) in f.books {
+                if id == shelf.active {
+                    var mine = snapshot()
+                    guard mine.mergeExtras(m) else { continue }
+                    pendingExtras = [:]
+                    marks = Marks(mine)
+                    data = mine
+                    scheduleSave()
+                } else if shelf.books.contains(where: { $0.id == id }), var mine = Store.loadBook(id),
+                          mine.mergeExtras(m), let raw = try? JSONEncoder().encode(mine) {
+                    try? raw.write(to: Store.bookURL(id), options: .atomic)
+                }
+            }
+        }
+    }
+
     /// Replaces all books and progress with those in a backup
     func restore(_ b: BackupFile) {
         onBookSwitch?()

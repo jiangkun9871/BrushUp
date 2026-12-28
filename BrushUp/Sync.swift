@@ -186,15 +186,41 @@ extension AppData {
             }
         }
 
-        // Examples: fill in missing ones and leave existing ones alone (so familiar examples don't change)
-        for (k, v) in o.extras {
-            if let e = extras[k], !(e.count <= 6 && v.count > 6) { continue }
-            if extras[k] != v {
-                extras[k] = v
-                r.any = true
-            }
-        }
+        // Examples. Files from 1.7 on leave them out: they come in a file of their own (see ExtrasFile)
+        if mergeExtras(o.extras) { r.any = true }
         return r
+    }
+
+    /// Fills in missing examples and leaves existing ones alone (so familiar examples don't change). Returns whether anything was added
+    mutating func mergeExtras(_ o: [String: [String]]) -> Bool {
+        let news = ExtrasFile.news(o, for: extras)
+        guard !news.isEmpty else { return false }
+        extras.merge(news) { $1 }
+        return true
+    }
+}
+
+/// Examples and other looked-up data, by book. They are most of the data and rarely change, so they have a file of their own;
+/// the sync file and the daily backups, written after every session, then stay small and get through iCloud sooner
+struct ExtrasFile: Codable {
+    var app = "shuabaibian"
+    var v = 1
+    var dev: String
+    var books: [String: [String: [String]]]
+
+    /// What o has that mine lacks, or has only in the old short form
+    static func news(_ o: [String: [String]], for mine: [String: [String]]) -> [String: [String]] {
+        o.filter { k, v in
+            guard let e = mine[k] else { return true }
+            return e.count <= 6 && v.count > 6 && e != v
+        }
+    }
+
+    /// Adds what another file has and this one lacks
+    mutating func fill(from o: ExtrasFile) {
+        for (id, m) in o.books {
+            books[id, default: [:]].merge(ExtrasFile.news(m, for: books[id] ?? [:])) { $1 }
+        }
     }
 }
 

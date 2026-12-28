@@ -274,7 +274,7 @@ struct SimilarGroupRow: View {
                     .font(Theme.word(19))
                     .foregroundStyle(known ? Theme.sub : Theme.ink)
                 if laps > 0 && !known {
-                    Text(T("忘过 \(laps) 次", "Forgot \(laps)×")).font(.caption2).foregroundStyle(Theme.hard).monospacedDigit()
+                    Text(T("忘过 \(laps) 次", "Forgot \(laps)×")).font(.caption2).foregroundStyle(Theme.red).monospacedDigit()
                 }
             }
             .fixedSize()
