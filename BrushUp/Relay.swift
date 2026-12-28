@@ -54,11 +54,3 @@ final class Relay: ObservableObject {
         if shown && !session.presented { fire() } else { stale = true }
     }
 }
-
-/// One Relay for each of the four root pages
-final class TabRelays: ObservableObject {
-    let list: [Relay]
-    init(store: Store, session: SessionModel, nav: Nav) {
-        list = (0..<4).map { Relay(store: store, session: session, nav: nav, tab: $0) }
-    }
-}

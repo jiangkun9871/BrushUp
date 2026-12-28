@@ -8,13 +8,8 @@ struct StatsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     HistoryCard()
-                    if MAC {
-                        // The screen is wide, so the two blocks below sit side by side
-                        HStack(alignment: .top, spacing: 40) {
-                            ForecastCard()
-                            ProgressCard()
-                        }
-                    } else {
+                    // The screen is wide, so the two blocks below sit side by side
+                    HStack(alignment: .top, spacing: 40) {
                         ForecastCard()
                         ProgressCard()
                     }
@@ -23,7 +18,6 @@ struct StatsView: View {
                 .padding(.bottom, 24)
             }
             .background(Theme.paper)
-            .bottomBar()
             .rootBar(T("统计", "Stats"))
         }
     }
@@ -42,10 +36,10 @@ struct ProgressCard: View {
         let solid = c.lv[SOLID_LV...MAX_LV].reduce(0, +)
         VStack(alignment: .leading, spacing: 12) {
             Text(T("总进度 \(grouped(c.total)) 词", "Progress: \(grouped(c.total)) words")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
-                .frame(minHeight: MAC ? 36 : 0)      // on the Mac, level with the title of the block on the left
+                .frame(minHeight: 36)      // on the Mac, level with the title of the block on the left
             SegBar(parts: [(c.known, Theme.known), (c.master, Theme.primary), (solid, Theme.gold), (c.learn - solid, Theme.gold.opacity(0.4)), (c.neu, Theme.newC), (c.un, Theme.line)],
                    total: c.total)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: Lang.en ? 132 : (MAC ? 124 : 100)), alignment: .leading)], alignment: .leading, spacing: 6) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: Lang.en ? 132 : 124), alignment: .leading)], alignment: .leading, spacing: 6) {
                 legend(Theme.known, T("划掉", "Crossed off"), c.known)
                 if c.master > 0 { legend(Theme.primary, T("已掌握", "Mastered"), c.master) }
                 legend(Theme.gold, T("记牢", "Solid"), solid)

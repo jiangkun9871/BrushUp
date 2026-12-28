@@ -88,7 +88,7 @@ struct MenuRow<D: View>: View {
             .padding(.trailing, 16)
             .frame(minHeight: 56)
             .overlay(alignment: .bottom) {
-                if !last { Rectangle().fill(Theme.line).frame(height: MAC ? 1 : 0.5).padding(.leading, 58) }
+                if !last { Rectangle().fill(Theme.line).frame(height: 1).padding(.leading, 58) }
             }
             .contentShape(Rectangle())
         }
@@ -164,7 +164,6 @@ struct StudySettingsPage: View {
                 Toggle(T("出词时自动发音", "Auto-play pronunciation"), isOn: store.binding(\.settings.auto))
                 Toggle(T("正面显示英文例句", "Show example on card front"), isOn: store.binding(\.settings.frontEx))
                 Toggle(T("音效", "Sound effects"), isOn: store.binding(\.settings.sfx))
-                if !MAC { Toggle(T("震动", "Haptics"), isOn: store.binding(\.settings.haptic)) }
             }
             Section {
                 Toggle(T("学新词时拼写", "Spell new words"), isOn: store.binding(\.settings.spellNew))
@@ -177,8 +176,8 @@ struct StudySettingsPage: View {
                         .frame(width: 170)
                 }
             } footer: {
-                Text(T("过关的词攒够一组，再看着中文集中拼一遍。拼错不降等级，但这组最后和隔天都会再考；在两个不同的日子一次拼对，就不再考。背的时候\(MAC ? "点左上角的键盘按钮" : "点右上角的 ⋯")也能开关。",
-                       "Words you pass are collected and spelled together from their meanings. A slip doesn't lower the level, but the word comes back at the end of the group and again another day. Spell it right first time on two different days and it's done. \(MAC ? "The keyboard button at the top left" : "The ⋯ button at the top right") while studying also switches this."))
+                Text(T("过关的词攒够一组，再看着中文集中拼一遍。拼错不降等级，但这组最后和隔天都会再考；在两个不同的日子一次拼对，就不再考。背的时候点左上角的键盘按钮也能开关。",
+                       "Words you pass are collected and spelled together from their meanings. A slip doesn't lower the level, but the word comes back at the end of the group and again another day. Spell it right first time on two different days and it's done. The keyboard button at the top left while studying also switches this."))
                     .foregroundStyle(Theme.sub)
             }
             Section {
@@ -186,8 +185,8 @@ struct StudySettingsPage: View {
                 Toggle(T("重点背时听音认词", "Focus by ear"), isOn: store.binding(\.settings.earFocus))
                 Toggle(T("读完单词接着读例句", "Then read the example"), isOn: store.binding(\.settings.earSent))
             } footer: {
-                Text(T("正面只放发音，先听出是哪个词，再翻面核对。听不出来就点卡片看单词，等级不受影响，过几张再听一次。背的时候\(MAC ? "点左上角的耳朵按钮" : "点右上角的 ⋯")也能开关。",
-                       "The front only plays the word: work out which one it is, then check the back. If you can't, tap the card to see it. The level isn't affected and you hear it again soon. \(MAC ? "The ear button at the top left" : "The ⋯ button at the top right") while studying also switches this."))
+                Text(T("正面只放发音，先听出是哪个词，再翻面核对。听不出来就点卡片看单词，等级不受影响，过几张再听一次。背的时候点左上角的耳朵按钮也能开关。",
+                       "The front only plays the word: work out which one it is, then check the back. If you can't, tap the card to see it. The level isn't affected and you hear it again soon. The ear button at the top left while studying also switches this."))
                     .foregroundStyle(Theme.sub)
             }
         }
@@ -248,7 +247,6 @@ struct StudySettingsPage: View {
             store.mutate { $0.settings.revMax = m }
             relay.session.dropReview()
             store.checkIn()
-            Reminder.reschedule(store)
         }
         most = mostText
         guard !text.isEmpty else { return }
@@ -256,65 +254,8 @@ struct StudySettingsPage: View {
         let n = min(500, max(1, v))
         if n != store.data.settings.daily {
             store.mutate { $0.settings.daily = n }
-            Reminder.reschedule(store)
         }
         text = "\(n)"
-    }
-}
-
-/// Reminders
-struct RemindPage: View {
-    @EnvironmentObject var relay: Relay
-    var store: Store { relay.store }
-    @State private var denied = false
-
-    static func value(_ s: Settings) -> String {
-        s.remind ? T("每天 ", "Daily ") + String(format: "%02d:%02d", s.remindMin / 60, s.remindMin % 60) : T("关", "Off")
-    }
-
-    var body: some View {
-        SettingsPage(title: T("提醒", "Reminders")) {
-            Section {
-                Toggle(T("每天提醒复习", "Daily review reminder"), isOn: on)
-                if store.data.settings.remind {
-                    DatePicker(T("提醒时间", "Time"), selection: time, displayedComponents: .hourAndMinute)
-                }
-            } footer: {
-                Text(T("当天的任务背完了就不提醒。", "No reminder once you've finished the day.")).foregroundStyle(Theme.sub)
-            }
-        }
-        .alert(T("通知没打开", "Notifications are off"), isPresented: $denied) {
-            Button(T("好", "OK")) {}
-        } message: {
-            Text(MAC
-                 ? T("请到「系统设置 → 通知 → 刷百遍」里允许通知。", "Allow them in System Settings → Notifications → BrushUp.")
-                 : T("请到 iPhone 的「设置 → 通知 → 刷百遍」里允许通知。", "Allow them in iPhone Settings → Notifications → BrushUp (刷百遍)."))
-        }
-    }
-
-    private var on: Binding<Bool> {
-        Binding(get: { store.data.settings.remind }, set: { v in
-            if v {
-                Reminder.requestAuth { ok in
-                    store.mutate { $0.settings.remind = ok }
-                    if ok { Reminder.reschedule(store) } else { denied = true }
-                }
-            } else {
-                store.mutate { $0.settings.remind = false }
-                Reminder.reschedule(store)
-            }
-        })
-    }
-
-    private var time: Binding<Date> {
-        Binding(get: {
-            let m = store.data.settings.remindMin
-            return Calendar.current.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: Date()) ?? Date()
-        }, set: { d in
-            let c = Calendar.current.dateComponents([.hour, .minute], from: d)
-            store.mutate { $0.settings.remindMin = (c.hour ?? 20) * 60 + (c.minute ?? 0) }
-            Reminder.reschedule(store)
-        })
     }
 }
 
@@ -337,7 +278,6 @@ struct LanguagePage: View {
         return Button {
             guard !on else { return }
             store.mutate { $0.settings.lang = id }
-            Reminder.reschedule(store)
         } label: {
             HStack {
                 Text(name).foregroundStyle(Theme.ink)
@@ -393,8 +333,8 @@ struct HardRulePage: View {
             }
             Section {
                 HelpItem(T("怎么进来", "How words get in"),
-                         T("忘记一次、反应慢一次各算 2 分，比一路认识多复习一次算 1 分，满 \(line) 分就收进来。背的时候\(MAC ? "点火苗图标" : "点右上角的 ⋯")，也能手动加。",
-                           "Forgetting a word or answering slowly adds 2 points; each extra review adds 1. Words reaching \(line) points land here. You can also add one with \(MAC ? "the flame button" : "the ⋯ button") while studying."))
+                         T("忘记一次、反应慢一次各算 2 分，比一路认识多复习一次算 1 分，满 \(line) 分就收进来。背的时候点火苗图标，也能手动加。",
+                           "Forgetting a word or answering slowly adds 2 points; each extra review adds 1. Words reaching \(line) points land here. You can also add one with the flame button while studying."))
                 HelpItem(T("怎么出去", "How they leave"),
                          T("不同的 \(HARD_PASS) 天都第一眼就认出来（而且不慢），就移出难词本。同一天刷多少遍都只算一天；没认出来就重新数。以后再忘，还会回来。",
                            "Know a word at first sight, and not slowly, on \(HARD_PASS) different days and it leaves. Extra practice on the same day counts once; a miss starts the count over. Forget it again and it comes back."))
@@ -457,27 +397,16 @@ struct HelpPage: View {
     var body: some View {
         SettingsPage(title: T("使用说明", "How it works")) {
             Section {
-                if !MAC {
-                    HelpTopic(T("手势", "Gestures")) {
-                        HelpItem(T("正面", "Front of the card"),
-                        T("左滑是「认识」，点一下卡片是「不认识」。", "Swipe left for Know. Tap the card for Don't know."))
-                        HelpItem(T("背面", "Back of the card"),
-                        T("左滑到下一个词。其实没记对，就点一下卡片标成「记错了」，再点一下改回来。", "Swipe left for the next word. If you were wrong, tap the card to mark it Wrong; tap again to undo."))
-                        HelpItem(T("右滑退一步", "Swipe right to step back"),
-                        T("在背面会收起答案，回到正面重选；在正面会回到上一个词，上次的选择还在。", "On the back, it hides the answer so you can choose again. On the front, it returns to the previous word with your choice kept."))
-                    }
-                } else {
-                    HelpTopic(T("键盘", "Keyboard")) {
-                        HelpItem("→", T("正面是「认识」，背面是「下一个」。", "Know on the front, Next on the back."))
-                        HelpItem(T("空格", "Space"), T("正面是「不认识」，背面是「记错了」，再按一下改回来。", "Don't know on the front. On the back it marks the answer Wrong; press again to undo."))
-                        HelpItem("←", T("退一步。", "Step back."))
-                        HelpItem(T("拼写页", "Spelling page"), T("直接打字母，Tab 看答案，空格发音，→ 跳过。开着中文输入法也能打。", "Type the letters. Tab shows the answer, Space plays the word, → skips."))
-                        HelpItem("R / X / Esc", T("发音 / 划掉 / 先不背了。⌘1 到 ⌘7 切换左边的页面。", "Listen / cross off / close. ⌘1 to ⌘7 switch pages."))
-                    }
+                HelpTopic(T("键盘", "Keyboard")) {
+                    HelpItem("→", T("正面是「认识」，背面是「下一个」。", "Know on the front, Next on the back."))
+                    HelpItem(T("空格", "Space"), T("正面是「不认识」，背面是「记错了」，再按一下改回来。", "Don't know on the front. On the back it marks the answer Wrong; press again to undo."))
+                    HelpItem("←", T("退一步。", "Step back."))
+                    HelpItem(T("拼写页", "Spelling page"), T("直接打字母，Tab 看答案，空格发音，→ 跳过。开着中文输入法也能打。", "Type the letters. Tab shows the answer, Space plays the word, → skips."))
+                    HelpItem("R / X / Esc", T("发音 / 划掉 / 先不背了。⌘1 到 ⌘7 切换左边的页面。", "Listen / cross off / close. ⌘1 to ⌘7 switch pages."))
                 }
                 HelpTopic(T("听音认词", "By ear")) {
                     HelpItem(T("怎么打开", "Turning it on"),
-                    T("复习、重点背的时候\(MAC ? "点左上角的耳朵按钮" : "点右上角的 ⋯")，或者在「背诵」设置里打开。学新词时没有：没见过的词听不出来。", "Tap \(MAC ? "the ear button at the top left" : "⋯ at the top right") while reviewing or in focus practice, or use the Study settings. It isn't there for new words."))
+                    T("复习、重点背的时候点左上角的耳朵按钮，或者在「背诵」设置里打开。学新词时没有：没见过的词听不出来。", "Tap the ear button at the top left while reviewing or in focus practice, or use the Study settings. It isn't there for new words."))
                     HelpItem(T("怎么背", "How it works"),
                     T("正面先读单词，再读一遍例句，都不显示文字。听出来就按「认识」，翻面核对；听不出来就先看单词，再选认识不认识。", "The front plays the word, then an example sentence, with no text. If you got it, choose Know and check the back. If not, look at the word first, then choose."))
                     HelpItem(T("听不出来会怎样", "If you miss it"),
@@ -485,7 +414,7 @@ struct HelpPage: View {
                 }
                 HelpTopic(T("拼写", "Spelling")) {
                     HelpItem(T("怎么打开", "Turning it on"),
-                    T("背的时候\(MAC ? "点左上角的键盘按钮" : "点右上角的 ⋯")，或者在「背诵」设置里打开。学新词、复习、重点背分开记，手机和 Mac 也分开记。", "Tap \(MAC ? "the keyboard button at the top left" : "⋯ at the top right") while studying, or use the Study settings. New words, reviews and focus practice are separate, and so are your phone and Mac."))
+                    T("背的时候点左上角的键盘按钮，或者在「背诵」设置里打开。学新词、复习、重点背分开记，手机和 Mac 也分开记。", "Tap the keyboard button at the top left while studying, or use the Study settings. New words, reviews and focus practice are separate, and so are your phone and Mac."))
                     HelpItem(T("什么时候拼", "When it comes up"),
                     T("过关的词攒够一组（默认 10 个）再一起拼，不会刚看完答案就让你照抄。一轮背完时，剩下不够一组的也会拼。空格和连字符不用打。", "Words you pass are collected and spelled 10 at a time, so you aren't just copying what you saw. Any left over are spelled when the round ends. Spaces and hyphens are filled in for you."))
                     HelpItem(T("拼错了", "If you slip"),

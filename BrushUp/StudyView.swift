@@ -37,7 +37,7 @@ struct StudyView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: MAC ? 10 : 12) {
+            HStack(spacing: 10) {
                 Button { s.close() } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 15 * ZOOM, weight: .semibold))
@@ -46,7 +46,7 @@ struct StudyView: View {
                         .overlay(Circle().stroke(Theme.line, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
-                if MAC, !s.finished, s.cur != nil {
+                if !s.finished, s.cur != nil {
                     spellSwitch
                     if s.kind != .new, !s.spelling { earSwitch }
                 }
@@ -60,9 +60,7 @@ struct StudyView: View {
                     .foregroundStyle(Theme.sub)
                     .monospacedDigit()
                     .fixedSize()
-                if !MAC, !s.finished, let k = s.cur {
-                    moreMenu(k)
-                } else if !s.finished, !s.spelling, let k = s.cur {
+                if !s.finished, !s.spelling, let k = s.cur {
                     let hard = store.isHard(k)
                     Button { store.setHard(k, !hard) } label: {
                         Image(systemName: hard ? "flame.fill" : "flame")
@@ -87,13 +85,13 @@ struct StudyView: View {
                     .accessibilityHint(T("这个词太熟了，以后不背", "I know this word well; stop studying it"))
                 }
             }
-            .padding(.top, MAC ? 18 : 8)
-            .padding(.horizontal, MAC ? 20 : 0)
+            .padding(.top, 18)
+            .padding(.horizontal, 20)
 
             if s.finished {
                 Spacer(minLength: 12)
                 finishedView
-                    .frame(maxWidth: MAC ? 520 : .infinity)
+                    .frame(maxWidth: 520)
                     .frame(maxWidth: .infinity)
                 Spacer(minLength: 12)
             } else if let k = s.cur, store.byKey[k] != nil {
@@ -106,7 +104,7 @@ struct StudyView: View {
                 ZStack(alignment: .top) {
                     if let sr = s.spell, let sk = sr.cur {
                         SpellCard(sp: speller, k: sk, step: sr.step)
-                            .frame(maxWidth: MAC ? 760 : .infinity)
+                            .frame(maxWidth: 760)
                             .frame(maxWidth: .infinity)
                             .offset(x: dragX)
                             .opacity(1 - min(0.5, Double(abs(dragX)) / 400))
@@ -116,7 +114,7 @@ struct StudyView: View {
                     ScrollView {
                         CardFace(k: k, rp: rp, flashRed: flashRed, fromBelow: fromBelow, veil: s.veiled)
                             .equatable()
-                            .frame(maxWidth: MAC ? 760 : .infinity)
+                            .frame(maxWidth: 760)
                             .frame(maxWidth: .infinity)
                             .padding(.bottom, 16)
                     }
@@ -216,7 +214,7 @@ struct StudyView: View {
                     if dx < 0 { stepForward() } else { stepBack() }
                 }
         )
-        .background { if MAC { KeyCatcher(typing: s.spelling) { key($0) } } }
+        .background { KeyCatcher(typing: s.spelling) { key($0) } }
         .overlay {
             if let p = party { CelebrateView(party: p, settings: store.data.settings) { party = nil } }
         }
@@ -367,42 +365,6 @@ struct StudyView: View {
         return T("还剩 \(s.left)", "\(s.left) left")
     }
 
-    /// Phone: one button for everything that isn't needed on every card, so the progress bar has room. First what applies to this word, then to the whole session.
-    /// A dot on it means spelling or listening is on
-    private func moreMenu(_ k: String) -> some View {
-        let hard = store.isHard(k), on = s.spellOn || (s.kind != .new && s.earOn)
-        return Menu {
-            if !s.spelling {
-                Section(T("这个词", "This word")) {
-                    Button { store.setHard(k, !hard) } label: {
-                        Label(hard ? T("移出难词本", "Remove from hard words") : T("加入难词本", "Add to hard words"), systemImage: hard ? "flame.slash" : "flame")
-                    }
-                    Button { go(-1) { s.kill() } } label: {
-                        Label(T("划掉，以后不背", "Cross off for good"), systemImage: "strikethrough")
-                    }
-                }
-            }
-            Section(T("背诵方式", "How to study")) {
-                Toggle(isOn: Binding(get: { s.spellOn }, set: { _ in toggleSpell() })) { Label(T("拼写", "Spelling"), systemImage: "keyboard") }
-                if s.kind != .new, !s.spelling {
-                    Toggle(isOn: Binding(get: { s.earOn }, set: { _ in toggleEar() })) { Label(T("听音认词", "By ear"), systemImage: "ear") }
-                }
-            }
-        } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Theme.ink)
-                .frame(width: dot, height: dot)
-                .overlay(Circle().stroke(Theme.line, lineWidth: 1))
-                .overlay(alignment: .topTrailing) {
-                    if on { Circle().fill(Theme.hl).frame(width: 9, height: 9) }
-                }
-                .contentShape(Circle())
-        }
-        .menuOrder(.fixed)
-        .accessibilityLabel(T("更多", "More"))
-    }
-
     /// Top left: spelling on or off. It applies to the whole session, so it sits next to Close; the flame and cross-off on the right apply to this word only
     private var spellSwitch: some View {
         let on = s.spellOn
@@ -532,12 +494,12 @@ struct StudyView: View {
                 Text(T("回首页", "Back to Home")).frame(maxWidth: .infinity)
             }
             .buttonStyle(PrimaryButton())
-            .frame(maxWidth: MAC ? 420 : .infinity)
+            .frame(maxWidth: 420)
             .frame(maxWidth: .infinity)
             .padding(.bottom, 36)
         } else if s.cur != nil, s.spelling {
             spellActions
-        } else if s.cur != nil, MAC {
+        } else if s.cur != nil {
             macActions
         } else if s.cur != nil {
             if s.phase == .front {
@@ -574,49 +536,35 @@ struct StudyView: View {
 
     /// Bottom of the spelling page: Show answer and Skip, plus the letter keypad on the phone
     private var spellActions: some View {
-        VStack(spacing: MAC ? 16 : 14) {
-            HStack(spacing: MAC ? 14 : 10) {
+        VStack(spacing: 16) {
+            HStack(spacing: 14) {
                 Button { peek() } label: {
                     HStack(spacing: 10) {
                         Text(T("看答案", "Show answer"))
-                        if MAC { KeyCap(text: "Tab") }
+                        KeyCap(text: "Tab")
                     }
                     .frame(maxWidth: .infinity)
                 }
                 Button { stepForward() } label: {
                     HStack(spacing: 10) {
                         Text(T("跳过", "Skip"))
-                        if MAC { KeyCap(text: "→") }
+                        KeyCap(text: "→")
                     }
                     .frame(maxWidth: .infinity)
                 }
             }
             .buttonStyle(PadButton())
-            if MAC {
-                HStack(spacing: 22) {
-                    hint(T("字母", "A–Z"), T("直接打", "Type"))
-                    hint(T("空格", "Space"), T("发音", "Listen"))
-                    hint("←", T("退一步", "Back"))
-                    hint("Esc", T("先不背了", "Close"))
-                }
-            } else {
-                KeyPad(sp: speller) { k in
-                    switch k {
-                    case .char(let c): put(c)
-                    case .delete:
-                        speller.delete()
-                        Feedback.tap(store.data.settings)
-                    case .say: say()
-                    }
-                }
-                .frame(height: 194)
-                .padding(.horizontal, -12)      // the keypad is wider than the text, almost edge to edge, so the keys are big enough
+            HStack(spacing: 22) {
+                hint(T("字母", "A–Z"), T("直接打", "Type"))
+                hint(T("空格", "Space"), T("发音", "Listen"))
+                hint("←", T("退一步", "Back"))
+                hint("Esc", T("先不背了", "Close"))
             }
         }
         .frame(maxWidth: 620)
         .frame(maxWidth: .infinity)
         .padding(.top, 12)
-        .padding(.bottom, MAC ? 34 : 14)
+        .padding(.bottom, 34)
         .transition(.opacity)
     }
 
@@ -825,9 +773,6 @@ struct CardFace: View, Equatable {
                     Text(store.chapterName(it.c)).font(.caption).foregroundStyle(Theme.sub)
                 }
                 LevelDots(lv: lv)
-                if !MAC, !s.focus, store.isHard(k) {        // on the Mac the flame button in the top row shows it
-                    Image(systemName: "flame.fill").font(.caption).foregroundStyle(Theme.red).accessibilityLabel(T("难词", "Hard word"))
-                }
             }
             VStack(spacing: 16) {
             // The word is always there: it shrinks smoothly on opening (size 56 → 42) and the spare space above and below closes with it
@@ -915,7 +860,7 @@ struct CardFace: View, Equatable {
                         .font(.footnote)
                         .foregroundStyle(Theme.red)
                 }
-                RelatedWords(k: k, word: it.w, fold: !MAC)
+                RelatedWords(k: k, word: it.w)
                 }
                 .opacity(Double(rp))
                 // Know: slides in from the right; Don't know: rises from below
@@ -959,7 +904,7 @@ struct EarButton: View {
                     HStack(spacing: 8) {
                         Image(systemName: "text.quote").font(.system(size: 14 * ZOOM, weight: .semibold))
                         Text(T("听例句", "Hear it in a sentence"))
-                        if MAC { KeyCap(text: "Tab") }
+                        KeyCap(text: "Tab")
                     }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.ink)
@@ -1320,7 +1265,7 @@ struct PadButton: ButtonStyle {
         configuration.label
             .font(.system(size: 16 * ZOOM, weight: .semibold))
             .foregroundStyle(Theme.ink)
-            .frame(height: MAC ? 56 : 46)
+            .frame(height: 56)
             .background(configuration.isPressed ? Theme.ink.opacity(0.06) : Color.clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.line, lineWidth: 1.5))
             .contentShape(Rectangle())

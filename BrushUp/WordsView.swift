@@ -45,9 +45,7 @@ struct WordsView: View {
                         wordRow(it)
                             .listRowBackground(Theme.paper)
                     }
-                    Text(MAC
-                         ? T("\(grouped(rows.count)) 个词 · 点一下发音，右键有更多操作", "\(grouped(rows.count)) words · Click to hear it, right-click for more")
-                         : T("\(grouped(rows.count)) 个词 · 点一下发音，左滑划掉，长按有更多操作", "\(grouped(rows.count)) words · Tap to hear it, swipe left to cross off, long-press for more"))
+                    Text(T("\(grouped(rows.count)) 个词 · 点一下发音，右键有更多操作", "\(grouped(rows.count)) words · Click to hear it, right-click for more"))
                         .listNote()
                 } header: {
                     FlatSeg(pick: $filter, items: [(T("全部", "All"), "all"), (T("未学", "New"), "new"), (T("学习中", "Learning"), "learn"), (T("已掌握", "Mastered"), "master"), (T("划掉", "Crossed"), "known")])
@@ -60,7 +58,6 @@ struct WordsView: View {
             .listMargins()
             .scrollContentBackground(.hidden)
             .background(Theme.paper)
-            .bottomBar()
             .scrollDismissesKeyboard(.immediately)
             .rootBar(T("词库", "Words"))
             .navigationDestination(for: WordsRoute.self) { r in

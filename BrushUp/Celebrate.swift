@@ -188,7 +188,7 @@ struct CelebrateView: View {
         }
         .padding(.horizontal, 26)
         .padding(.bottom, 24)
-        .frame(width: MAC ? 380 : 324)
+        .frame(width: 380)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         .overlay(alignment: .top) { seal.offset(y: -46) }
     }

@@ -214,7 +214,7 @@ struct RootBar: ViewModifier {
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 24)
-                    .padding(.top, MAC ? 22 : 12)
+                    .padding(.top, 22)
                     .padding(.bottom, 12)
                     .background(Theme.paper, ignoresSafeAreaEdges: .top)
             }
@@ -231,8 +231,8 @@ extension View {
 
     /// Mac windows are wide and long lines are hard to read, so content stays in a middle column; no effect on the phone
     func pageWidth(_ w: CGFloat = 960) -> some View {
-        scrollIndicators(MAC ? .never : .automatic)     // on the Mac the scroll bar would land mid-page, so hide it
-            .frame(maxWidth: MAC ? w : .infinity)
+        scrollIndicators(.never)     // on the Mac the scroll bar would land mid-page, so hide it
+            .frame(maxWidth: w)
             .frame(maxWidth: .infinity)
             .background(Theme.paper.ignoresSafeArea())
     }

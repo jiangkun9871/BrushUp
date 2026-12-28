@@ -123,7 +123,7 @@ final class Store: ObservableObject {
     static var dir: URL {
         var d = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         // On the Mac this folder is shared by all apps, so use a subfolder of its own
-        if MAC { d.appendPathComponent(Bundle.main.bundleIdentifier ?? "BrushUp", isDirectory: true) }
+        d.appendPathComponent(Bundle.main.bundleIdentifier ?? "BrushUp", isDirectory: true)
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
         return d
     }

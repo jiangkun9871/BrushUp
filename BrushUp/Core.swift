@@ -1,10 +1,8 @@
 import Foundation
 
 /// Whether we are running on a Mac (same code base, laid out separately for the Mac)
-#if targetEnvironment(macCatalyst)
-let MAC = true
-#else
-let MAC = false
+#if os(iOS) && !targetEnvironment(macCatalyst)
+#error("This is the Mac version: choose My Mac (Mac Catalyst) as the destination")
 #endif
 
 // Word states: new / learning / mastered / crossed off
@@ -454,7 +452,7 @@ struct AppData: Codable {
     var hist: [[Int]] = []
     var seed = 0
     var pos: [String: Int] = [:]
-    /// Hard words: [days passed in a row in focus practice, last focus day, difficulty when removed (-1 = not removed), added by hand (1), times slow, last slow day]
+    /// Hard words: [days passed in a row in focus practice, last focus day, difficulty when removed (-1 = not removed), added by hand 1, times slow, last slow day]
     var hard: [String: [Int]] = [:]
     /// How spelling and comparing are going, kept apart from the memory level:
     /// [days spelled right first time, last spelling day, misspellings, days picked right in quizzes, last quiz day, wrong picks,
@@ -509,7 +507,6 @@ struct AppData: Codable {
         resetAt = (try? c.decode(Int.self, forKey: .resetAt)) ?? 0
     }
 }
-
 
 // MARK: - Finding the word in an example sentence
 
