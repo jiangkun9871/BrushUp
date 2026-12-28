@@ -16,7 +16,7 @@
 ![No dependencies](https://img.shields.io/badge/dependencies-none-1E2D6B)
 [![Licence: PolyForm Noncommercial](https://img.shields.io/badge/licence-PolyForm%20NC-1E2D6B)](LICENSE.md)
 
-[News](#news) &nbsp;|&nbsp; [Quick start](#quick-start) &nbsp;|&nbsp; [Features](#features) &nbsp;|&nbsp; [Method](#method) &nbsp;|&nbsp; [Architecture](#architecture) &nbsp;|&nbsp; [Build from source](#build-from-source) &nbsp;|&nbsp; [Changelog](CHANGELOG.md)
+[**Website**](https://jiangkun9871.github.io/BrushUp/en/) &nbsp;|&nbsp; [News](#news) &nbsp;|&nbsp; [Quick start](#quick-start) &nbsp;|&nbsp; [Features](#features) &nbsp;|&nbsp; [Method](#method) &nbsp;|&nbsp; [Architecture](#architecture) &nbsp;|&nbsp; [Build from source](#build-from-source) &nbsp;|&nbsp; [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -44,7 +44,7 @@ The Mac app needs macOS 14 or later and runs on Apple silicon and Intel.
 
 **Download it**
 
-Get `BrushUp-….dmg` from [Releases](https://github.com/jiangkun9871/BrushUp/releases/latest), open it and drag the app to Applications.
+Click **Download for Mac** on the [website](https://jiangkun9871.github.io/BrushUp/en/), or get `BrushUp-….dmg` from [Releases](https://github.com/jiangkun9871/BrushUp/releases/latest), open it and drag the app to Applications.
 
 **The first time you open it**
 
