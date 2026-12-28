@@ -389,9 +389,10 @@ final class Store: ObservableObject {
         saveNow()
     }
 
-    /// Puts an imported book on the shelf and switches to it
-    func addBook(name: String, chapters: [Chapter]) {
-        let id = String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(10)).lowercased()
+    /// Puts an imported book on the shelf and switches to it. A downloaded book brings its own id; if it is already there, its progress is kept
+    func addBook(name: String, chapters: [Chapter], id given: String? = nil) {
+        let id = given ?? String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(10)).lowercased()
+        if shelf.books.contains(where: { $0.id == id }) { return switchBook(id) }
         var d = AppData()
         d.chapters = chapters
         d.settings = data.settings
@@ -399,6 +400,10 @@ final class Store: ObservableObject {
         guard let raw = try? JSONEncoder().encode(d), (try? raw.write(to: Store.bookURL(id), options: .atomic)) != nil else { return }
         let n = Set(chapters.flatMap { $0.items.compactMap { $0.first.map(keyOf) } }).count
         shelf.books.append(BookMeta(id: id, name: name, count: n))
+        // Deleted before and downloaded again: let it sync once more
+        if let gone = UserDefaults.standard.stringArray(forKey: "goneBooks"), gone.contains(id) {
+            UserDefaults.standard.set(gone.filter { $0 != id }, forKey: "goneBooks")
+        }
         saveShelf()
         switchBook(id)
     }

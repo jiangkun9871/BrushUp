@@ -97,7 +97,7 @@ struct SettingsView: View {
             .sheet(item: $pending) { b in
                 ImportPreview(book: b) { name in
                     pending = nil
-                    store.addBook(name: name, chapters: b.chapters)
+                    store.addBook(name: name, chapters: b.chapters, id: b.shelfID)
                     Reminder.reschedule(store)
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                         msg = T("已经换成「\(name)」。先去「词库 → 筛词」把认识的词划掉，留下的再背。",
@@ -182,6 +182,9 @@ struct SettingsView: View {
                     }
                     .tint(Theme.sub)
                 }
+            }
+            NavigationLink { BookShopPage { pending = $0 } } label: {
+                Label(T("下载词书", "Download word books"), systemImage: "arrow.down.circle")
             }
             Button {
                 pick = .book

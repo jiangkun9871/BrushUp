@@ -7,6 +7,7 @@ struct ImportedBook: Identifiable {
     let id = UUID()
     let name: String
     let chapters: [Chapter]
+    var shelfID: String? = nil      // set for downloaded books (see BookShop)
     var wordCount: Int { chapters.reduce(0) { $0 + $1.items.count } }
     var meaningCount: Int { chapters.reduce(0) { $0 + $1.items.filter { $0.count > 1 && !$0[1].isEmpty }.count } }
 }
