@@ -101,7 +101,7 @@ struct HardWordsView: View {
                 Spacer(minLength: 8)
                 Text(stats(h))
                     .font(.caption)
-                    .foregroundStyle(h.lapses > 0 || h.slow > 0 ? Theme.hard : Theme.sub)
+                    .foregroundStyle(h.lapses > 0 || h.slow > 0 ? Theme.red : Theme.sub)
                     .monospacedDigit()
                 NoteButton(store: store, k: h.item.k, size: 30, ring: false)
             }

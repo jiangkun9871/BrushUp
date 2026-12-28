@@ -67,9 +67,9 @@ struct StudyView: View {
                     Button { store.setHard(k, !hard) } label: {
                         Image(systemName: hard ? "flame.fill" : "flame")
                             .font(.system(size: 15 * ZOOM, weight: .semibold))
-                            .foregroundStyle(hard ? Theme.hard : Theme.sub)
+                            .foregroundStyle(hard ? Theme.red : Theme.sub)
                             .frame(width: 36, height: 36)
-                            .overlay(Circle().stroke(hard ? Theme.hard.opacity(0.5) : Theme.line, lineWidth: 1))
+                            .overlay(Circle().stroke(hard ? Theme.red.opacity(0.5) : Theme.line, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(hard ? T("移出难词本", "Remove from hard words") : T("加入难词本", "Add to hard words"))
@@ -804,13 +804,13 @@ struct CardFace: View, Equatable {
         return VStack(spacing: 16) {
             HStack(spacing: 10) {
                 if s.relistening(k) {
-                    SealTag(text: T("再听一次", "Again"), color: Theme.hard)
+                    SealTag(text: T("再听一次", "Again"), color: Theme.red)
                 } else if again {
-                    SealTag(text: T("再认一次", "Again"), color: Theme.hard)
+                    SealTag(text: T("再认一次", "Again"), color: Theme.red)
                 } else if veil {
-                    SealTag(text: T("听音", "By ear"), color: s.focus ? Theme.hard : Theme.hl)
+                    SealTag(text: T("听音", "By ear"), color: s.focus ? Theme.red : Theme.hl)
                 } else if s.focus {
-                    SealTag(text: T("重点", "Focus"), color: Theme.hard)
+                    SealTag(text: T("重点", "Focus"), color: Theme.red)
                 } else if isNew {
                     SealTag(text: T("新词", "New"), color: Theme.hmm)
                 } else {
@@ -826,7 +826,7 @@ struct CardFace: View, Equatable {
                 }
                 LevelDots(lv: lv)
                 if !MAC, !s.focus, store.isHard(k) {        // on the Mac the flame button in the top row shows it
-                    Image(systemName: "flame.fill").font(.caption).foregroundStyle(Theme.hard).accessibilityLabel(T("难词", "Hard word"))
+                    Image(systemName: "flame.fill").font(.caption).foregroundStyle(Theme.red).accessibilityLabel(T("难词", "Hard word"))
                 }
             }
             VStack(spacing: 16) {
@@ -907,13 +907,13 @@ struct CardFace: View, Equatable {
                 if let sec = s.slowSecs, !s.wrong {
                     Label(T("想了 \(sec) 秒，记一次反应慢", "Took \(sec)s, counted as slow"), systemImage: "timer")
                         .font(.footnote)
-                        .foregroundStyle(Theme.hard)
+                        .foregroundStyle(Theme.red)
                 }
                 if s.byEar, s.pick == .yes, s.peeked || s.wrong, !s.relistening(k) {
                     Label(s.peeked ? T("没听出来，过几张再听一次", "Missed by ear. You'll hear it again soon")
                                    : T("听错了，过几张再听一次", "Misheard. You'll hear it again soon"), systemImage: "ear")
                         .font(.footnote)
-                        .foregroundStyle(s.wrong ? Theme.red : Theme.hard)
+                        .foregroundStyle(Theme.red)
                 }
                 RelatedWords(k: k, word: it.w, fold: !MAC)
                 }
