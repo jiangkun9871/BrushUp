@@ -16,7 +16,7 @@
 ![No dependencies](https://img.shields.io/badge/dependencies-none-1E2D6B)
 [![Licence: PolyForm Noncommercial](https://img.shields.io/badge/licence-PolyForm%20NC-1E2D6B)](LICENSE.md)
 
-[最新動態](#zh-hant-news) &nbsp;|&nbsp; [快速開始](#zh-hant-start) &nbsp;|&nbsp; [功能](#zh-hant-features) &nbsp;|&nbsp; [方法](#zh-hant-method) &nbsp;|&nbsp; [架構](#zh-hant-architecture) &nbsp;|&nbsp; [從原始碼安裝](#zh-hant-build) &nbsp;|&nbsp; [更新紀錄（英文）](CHANGELOG.md)
+[**官方網站**](https://jiangkun9871.github.io/BrushUp/) &nbsp;|&nbsp; [最新動態](#zh-hant-news) &nbsp;|&nbsp; [快速開始](#zh-hant-start) &nbsp;|&nbsp; [功能](#zh-hant-features) &nbsp;|&nbsp; [方法](#zh-hant-method) &nbsp;|&nbsp; [架構](#zh-hant-architecture) &nbsp;|&nbsp; [從原始碼安裝](#zh-hant-build) &nbsp;|&nbsp; [更新紀錄（英文）](CHANGELOG.md)
 
 </div>
 
@@ -48,7 +48,7 @@ Mac 版需要 macOS 14 或更新版本，Apple 晶片和 Intel 都能用。
 
 **直接下載**
 
-到 [Releases](https://github.com/jiangkun9871/BrushUp/releases/latest) 下載 `BrushUp-….dmg`，打開後把應用程式拖進「應用程式」檔案夾。
+在[官方網站（簡體中文）](https://jiangkun9871.github.io/BrushUp/)按 **下载 Mac 版**，或者到 [Releases](https://github.com/jiangkun9871/BrushUp/releases/latest) 下載 `BrushUp-….dmg`，打開後把應用程式拖進「應用程式」檔案夾。
 
 **第一次打開**
 
