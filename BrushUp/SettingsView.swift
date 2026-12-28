@@ -45,7 +45,8 @@ struct SettingsView: View {
                         MenuRow(icon: "arrow.counterclockwise", title: T("清空记录", "Reset"), last: true) { dataPage }
                     }
                     MenuCard {
-                        MenuRow(icon: "questionmark.circle", title: T("使用说明", "How it works"), last: true) { HelpPage() }
+                        MenuRow(icon: "questionmark.circle", title: T("使用说明", "How it works")) { HelpPage() }
+                        MenuRow(icon: "hand.raised", title: T("隐私政策", "Privacy policy"), last: true) { PrivacyPage() }
                     }
                     VStack(spacing: 5) {
                         VersionLine()

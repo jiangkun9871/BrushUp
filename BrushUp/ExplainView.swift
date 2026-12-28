@@ -80,6 +80,7 @@ enum KeyBox {
 
     func forget() {
         KeyBox.save("")
+        ud.removeObject(forKey: "lookupAllowed")
         key = ""
         ready = false
         queue = []
@@ -87,20 +88,59 @@ enum KeyBox {
         failed = [:]
     }
 
+    // Nothing is sent to a service before the reader has agreed to that service. Another address asks again
+
+    private var host: String { Explain.url(address)?.host?.lowercased() ?? "" }
+    var allowed: Bool { !host.isEmpty && ud.string(forKey: "lookupAllowed") == host }
+    private var waiting: [() -> Void] = []
+    private var refused = ""        // not asked again by itself until the app is opened anew
+
+    /// Runs `go` once the reader has agreed
+    func ask(_ go: @escaping () -> Void, no: @escaping () -> Void = {}) {
+        let h = host
+        if allowed || h.isEmpty { go(); return }        // without an address nothing is sent, only an error is shown
+        waiting.append(go)
+        guard waiting.count == 1 else { return }
+        // A menu that was just tapped has to close first
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            var top = (scenes.first { $0.activationState == .foregroundActive } ?? scenes.first)?.windows.first { $0.isKeyWindow }?.rootViewController
+            while let up = top?.presentedViewController, !up.isBeingDismissed { top = up }
+            guard let top = top else { self.waiting = []; no(); return }
+            let a = UIAlertController(title: T("把单词发给 \(h)？", "Send words to \(h)?"),
+                                      message: T("查词用的是你自己选的 AI 服务。每次只发出要查的单词和它在词书上的意思，还有你的密钥。学习进度不会发出。对方怎样处理，以它的隐私政策为准。",
+                                                 "Look-ups use an AI service of your choice. Each one sends only the word, its meaning in the book and your key, never your progress. How the service handles them is set out in its own privacy policy."),
+                                      preferredStyle: .alert)
+            a.addAction(UIAlertAction(title: T("不发", "Don't send"), style: .cancel) { _ in
+                self.refused = h
+                self.waiting = []
+                no()
+            })
+            a.addAction(UIAlertAction(title: T("同意", "Agree"), style: .default) { _ in
+                self.ud.set(h, forKey: "lookupAllowed")
+                let all = self.waiting
+                self.waiting = []
+                all.forEach { $0() }
+            })
+            top.present(a, animated: true)
+        }
+    }
+
     /// Just marked with the book
     func marked(_ k: String) {
-        guard let s = store, s.data.settings.explain, ready, s.explained(k) == nil else { return }
+        guard let s = store, s.data.settings.explain, ready, s.explained(k) == nil, allowed || refused != host else { return }
         look(k)
     }
 
     /// Whatever is still waiting: marked without a connection, or on the other device
     func catchUp() {
-        guard let s = store, s.data.settings.explain, ready else { return }
+        guard let s = store, s.data.settings.explain, ready, allowed else { return }
         s.unexplained().forEach(look)
     }
 
     func look(_ k: String) {
         guard ready, !busy.contains(k) else { return }
+        guard allowed || host.isEmpty else { ask { self.look(k) }; return }
         failed[k] = nil
         busy.insert(k)
         queue.append(k)
@@ -144,6 +184,7 @@ enum KeyBox {
 
     func send(_ word: String, _ meaning: String) async -> Result<String, Explain.Trouble> {
         guard let url = Explain.url(address) else { return .failure(.address) }
+        guard allowed else { return .failure(.other(T("还没有同意发送。", "Sending has not been allowed."))) }
         var q = URLRequest(url: url, timeoutInterval: 40)
         q.httpMethod = "POST"
         q.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -339,10 +380,12 @@ struct ExplainSettingsPage: View {
                     Text(r.text).font(.footnote).foregroundStyle(r.ok ? Theme.sub : Theme.red).fixedSize(horizontal: false, vertical: true)
                 }
                 if ex.ready {
-                    Button(T("删掉密钥", "Remove the key"), role: .destructive) {
+                    Button(role: .destructive) {
                         ex.forget()
                         key = ""
                         result = nil
+                    } label: {
+                        Text(T("删掉密钥", "Remove the key")).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(Theme.red)
@@ -395,6 +438,13 @@ struct ExplainSettingsPage: View {
         key = ""
         trying = true
         result = nil
+        ex.ask({ test() }, no: {
+            trying = false
+            result = (false, T("密钥存好了。你没有同意发送，所以没有试。", "The key is saved. It wasn't tried, because you didn't agree to send."))
+        })
+    }
+
+    private func test() {
         Task {
             let r = await ex.send("acute", T("adj. 急性的；敏锐的", "adj. severe; keen"))
             trying = false
