@@ -24,7 +24,7 @@
 
 ## 最新动态
 
-- **2026-12-28 · 1.6** Mac 版可以[直接下载](https://github.com/jiangkun9871/BrushUp/releases/latest)，不用 Xcode。
+- **2026-12-28 · 1.6** Mac 版可以[直接下载](https://github.com/jiangkun9871/BrushUp/releases/latest)，也可以[用 Homebrew 安装](#zh-hans-start)，不用 Xcode。
 - **2026-12-28 · 1.6** iPhone 的背诵页更清爽：顶栏只留一个 ⋯ 菜单，答案先只显示释义和例句。难词从红色改成琥珀色；系统打开“减弱动态效果”时，动画改为淡入淡出。
 - **2026-12-28 · 1.6** 漏背了几天？设一个每天最多复习的数量，积压的复习会分摊到后面几天，最容易忘的先背。
 - **2026-12-28 · 1.6** 标记的词直接在应用里查，用自己的 DeepSeek 或同类服务的密钥。
@@ -179,6 +179,12 @@ D = \max(0, n - (\ell - 1)) + 2f + 2s
 ## 开始使用
 
 **只想用 Mac 版？** 到 [Releases](https://github.com/jiangkun9871/BrushUp/releases/latest) 下载，解压后拖进“应用程序”。需要 macOS 14 或更高版本，Apple 芯片和 Intel 都能用。应用没有经过苹果公证，第一次打开会被系统拦下：先试着打开一次，再到 **系统设置 → 隐私与安全性** 点 **仍要打开**。
+
+也可以用 Homebrew 安装（第一次打开同样要放行）：
+
+```bash
+brew install --cask jiangkun9871/tap/brushup
+```
 
 iPhone 版要按下面的步骤用 Xcode 安装。
 
