@@ -2,6 +2,13 @@
 
 Newest first. The version is shown at the bottom of the Settings page.
 
+## 1.8 (2026-12-28)
+
+- Word books to download in the app: Settings → Word books → Download word books. Eight lists with Chinese meanings, for Zhongkao, Gaokao, CET-4, CET-6, the postgraduate entrance exam, IELTS, TOEFL and GRE, sorted from common to rare. They are adapted from the open-source dictionary ECDICT (MIT License) and are not official exam lists.
+- The list and the books are files on the website (`docs/books`, made by `tools/books/make.py`), so they can be added to or corrected without a new version. Each download is checked before it is used. The same book on iPhone and Mac counts as one book when syncing.
+- Fixed: words such as art and ad were skipped when importing a word book, because they look like parts of speech.
+- Tests for downloading, in `tools/shop-tests`.
+
 ## 1.7.1 (2026-12-28)
 
 - The Mac app is signed with a Developer ID and notarised by Apple, so macOS no longer blocks it the first time.

@@ -1,0 +1,87 @@
+{
+ "v": 1,
+ "source": "单词和释义整理自开源词库 ECDICT（MIT 许可），不是考试机构的官方词表。",
+ "sourceEn": "Words and Chinese meanings adapted from the open-source ECDICT (MIT License). Not official exam lists.",
+ "books": [
+  {
+   "id": "zhongkao",
+   "name": "中考词汇",
+   "en": "Zhongkao (junior high)",
+   "count": 1603,
+   "note": "从常用到少见",
+   "noteEn": "common to rare",
+   "file": "zhongkao.csv",
+   "sha256": "67adfcbc1e258a8e847ac3df3ca5e56a907ea2d2eaa8b2fea3b5e09f5c382cd6"
+  },
+  {
+   "id": "gaokao",
+   "name": "高考词汇",
+   "en": "Gaokao (senior high)",
+   "count": 3675,
+   "note": "从常用到少见",
+   "noteEn": "common to rare",
+   "file": "gaokao.csv",
+   "sha256": "42366894c37acc6f54c66afef8da282e909dd97ec0e5d88cadf4f6ba2abd479d"
+  },
+  {
+   "id": "cet4",
+   "name": "大学英语四级词汇",
+   "en": "CET-4",
+   "count": 3849,
+   "note": "从常用到少见",
+   "noteEn": "common to rare",
+   "file": "cet4.csv",
+   "sha256": "a5f8fcdc048be06195168596cf358d709c55ae110f57338197fa1326feba4248"
+  },
+  {
+   "id": "cet6",
+   "name": "大学英语六级词汇",
+   "en": "CET-6",
+   "count": 5406,
+   "note": "从常用到少见",
+   "noteEn": "common to rare",
+   "file": "cet6.csv",
+   "sha256": "1afc004da3082f455d5a8c25b38e102ecc226914b002d6fb8d37b0084cc797af"
+  },
+  {
+   "id": "kaoyan",
+   "name": "考研英语词汇",
+   "en": "Postgraduate entrance exam",
+   "count": 4801,
+   "note": "从常用到少见",
+   "noteEn": "common to rare",
+   "file": "kaoyan.csv",
+   "sha256": "95c6410b973d65ac07226543407c381d91aa499874c3e43a9bbca72ea5a5e546"
+  },
+  {
+   "id": "ielts",
+   "name": "雅思词汇",
+   "en": "IELTS",
+   "count": 4840,
+   "note": "从常用到少见",
+   "noteEn": "common to rare",
+   "file": "ielts.csv",
+   "sha256": "a631171c143af0396a77db39458334cc07bb83e21e71ef9966ce12bbad65b870"
+  },
+  {
+   "id": "toefl",
+   "name": "托福词汇",
+   "en": "TOEFL",
+   "count": 6969,
+   "note": "从常用到少见",
+   "noteEn": "common to rare",
+   "file": "toefl.csv",
+   "sha256": "95579dfdde87f2d39d8cafef3f6fe149be0dc117c254c2199282e9b9f3fef067"
+  },
+  {
+   "id": "gre",
+   "name": "GRE 词汇",
+   "en": "GRE",
+   "count": 7501,
+   "note": "从常用到少见",
+   "noteEn": "common to rare",
+   "file": "gre.csv",
+   "sha256": "cf6bf68453d2eadfc6a05016b3e4ca80b48ddc85398fa3208345c8e0f07b133f"
+  }
+ ]
+}
