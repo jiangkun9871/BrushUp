@@ -18,7 +18,10 @@ struct NoteButton: View {
     }
 
     var body: some View {
-        Button { store.setNotebook(k, !on) } label: {
+        Button {
+            store.setNotebook(k, !on)
+            if !on { Explainer.shared.marked(k) }
+        } label: {
             Image(systemName: on ? "text.book.closed.fill" : "text.book.closed")
                 .font(.system(size: (ring ? 16 : 15) * ZOOM))
                 .foregroundStyle(on ? Theme.hl : Theme.sub)
@@ -35,15 +38,16 @@ struct NoteButton: View {
 /// Open: how it is used, and everything there is to read about it, all meanings, the example, look-alikes and near-synonyms with their differences
 struct NotebookRow: View {
     @EnvironmentObject var store: Store         // the meanings may still be on their way
+    @ObservedObject private var ex = Explainer.shared
     let it: WordItem
     @State private var open = false
 
     var body: some View {
-        let ex = store.extra(it.k) ?? []
-        let us = store.data.settings.accent == "us" && ex.count > 4 && !ex[4].isEmpty
-        let sound = us ? ex[4] : (ex.first ?? "")
+        let xs = store.extra(it.k) ?? []
+        let us = store.data.settings.accent == "us" && xs.count > 4 && !xs[4].isEmpty
+        let sound = us ? xs[4] : (xs.first ?? "")
         let ipa = !it.p.isEmpty ? it.p : (sound.isEmpty ? "" : "/\(sound)/")
-        let meaning = !it.m.isEmpty ? it.m : (ex.count > 3 ? ex[3] : "")
+        let meaning = !it.m.isEmpty ? it.m : (xs.count > 3 ? xs[3] : "")
         let told = store.explained(it.k) != nil
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
@@ -78,8 +82,8 @@ struct NotebookRow: View {
                 NoteButton(store: store, k: it.k, size: 34, ring: false)
             }
             if !open { Text(meaning).font(Theme.zh(15)).foregroundStyle(Theme.sub).lineLimit(2) }
-            if told { ExplainText(k: it.k, size: 15, short: !open) }
-            if open { all(ex, meaning, told) }
+            if ExplainBlock.has(it.k, store) { ExplainBlock(k: it.k, size: 15, short: !open) }
+            if open { all(xs, meaning, told) }
         }
         .onAppear {
             Dict.ensure([it.k], store: store)
@@ -87,7 +91,7 @@ struct NotebookRow: View {
             DispatchQueue.main.async {
                 _ = Similar.lookAlike(it.k, store: store)
                 _ = Similar.nearMeaning(it.k, store: store)
-                _ = MeaningList.prepared(lines: ex.count > 5 ? ex[5] : "", key: meaning, fromBook: !it.m.isEmpty, builtin: store.isBuiltin)
+                _ = MeaningList.prepared(lines: xs.count > 5 ? xs[5] : "", key: meaning, fromBook: !it.m.isEmpty, builtin: store.isBuiltin)
             }
         }
     }
@@ -106,6 +110,6 @@ struct NotebookRow: View {
         RelatedWords(k: it.k, word: it.w, open: true, told: false)
             .environmentObject(store)
             .padding(.horizontal, -12)
-        ExplainButton(title: told ? T("重新查辨析", "Explain again") : T("现在查辨析", "Explain now"), icon: told ? "arrow.clockwise" : "text.magnifyingglass", k: it.k)
+        ExplainButton(title: told ? T("重新查", "Look up again") : T("现在查", "Look up now"), icon: told ? "arrow.clockwise" : "text.magnifyingglass", k: it.k)
     }
 }

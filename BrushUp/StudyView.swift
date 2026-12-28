@@ -24,14 +24,20 @@ struct StudyView: View {
     @State private var tip: String? = nil
     /// The word turns red briefly on Don't know
     @State private var flashRed = false
+    /// Reduce Motion is on: cards fade into each other instead of sliding, and nothing tilts or bounces
+    @Environment(\.accessibilityReduceMotion) private var calm
     /// Card change animation: old and new cards move together with no gap between them.
     /// It carries on from the finger's speed at release (it used to pause and then ease in, which felt like a hitch) and slows near the end; still 0.4 seconds in all
     private let push = Animation.timingCurve(0.25, 0.45, 0.3, 1, duration: 0.4)
     private let trigger: CGFloat = 60
+    private var turn: AnyTransition {
+        calm ? .opacity : .asymmetric(insertion: .move(edge: pushDir < 0 ? .trailing : .leading),
+                                      removal: .move(edge: pushDir < 0 ? .leading : .trailing))
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: MAC ? 10 : 6) {
+            HStack(spacing: MAC ? 10 : 12) {
                 Button { s.close() } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 15 * ZOOM, weight: .semibold))
@@ -40,7 +46,7 @@ struct StudyView: View {
                         .overlay(Circle().stroke(Theme.line, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
-                if !s.finished, s.cur != nil {
+                if MAC, !s.finished, s.cur != nil {
                     spellSwitch
                     if s.kind != .new, !s.spelling { earSwitch }
                 }
@@ -54,14 +60,16 @@ struct StudyView: View {
                     .foregroundStyle(Theme.sub)
                     .monospacedDigit()
                     .fixedSize()
-                if !s.finished, !s.spelling, let k = s.cur {
+                if !MAC, !s.finished, let k = s.cur {
+                    moreMenu(k)
+                } else if !s.finished, !s.spelling, let k = s.cur {
                     let hard = store.isHard(k)
                     Button { store.setHard(k, !hard) } label: {
                         Image(systemName: hard ? "flame.fill" : "flame")
                             .font(.system(size: 15 * ZOOM, weight: .semibold))
-                            .foregroundStyle(hard ? Theme.red : Theme.sub)
+                            .foregroundStyle(hard ? Theme.hard : Theme.sub)
                             .frame(width: 36, height: 36)
-                            .overlay(Circle().stroke(hard ? Theme.red.opacity(0.5) : Theme.line, lineWidth: 1))
+                            .overlay(Circle().stroke(hard ? Theme.hard.opacity(0.5) : Theme.line, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(hard ? T("移出难词本", "Remove from hard words") : T("加入难词本", "Add to hard words"))
@@ -103,8 +111,7 @@ struct StudyView: View {
                             .offset(x: dragX)
                             .opacity(1 - min(0.5, Double(abs(dragX)) / 400))
                             .id(SpellCard.id(sk, sr.step))
-                            .transition(.asymmetric(insertion: .move(edge: pushDir < 0 ? .trailing : .leading),
-                                                    removal: .move(edge: pushDir < 0 ? .leading : .trailing)))
+                            .transition(turn)
                     } else {
                     ScrollView {
                         CardFace(k: k, rp: rp, flashRed: flashRed, fromBelow: fromBelow, veil: s.veiled)
@@ -113,9 +120,10 @@ struct StudyView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.bottom, 16)
                     }
+                    .scrollIndicators(.hidden)      // or the bar slides along with the card
                     .scrollBounceBehavior(.basedOnSize)
                     .scrollDisabled(s.phase == .front)
-                    .rotationEffect(.degrees(Double(max(-3, min(3, dragX / 150)))), anchor: .bottom)
+                    .rotationEffect(.degrees(calm ? 0 : Double(max(-3, min(3, dragX / 150)))), anchor: .bottom)
                     .contentShape(Rectangle())
                     // Tapping the card (blank areas included): front = Don't know, flip to see the answer;
                     // back = "I was wrong" (only after Know on the front), tap again to undo. The speaker button still only plays the word
@@ -124,8 +132,7 @@ struct StudyView: View {
                     .opacity(1 - min(0.5, Double(abs(dragX)) / 400))
                     // Front and back of the same word are one card (it opens in place); only a new word changes the card, like turning a page: the old one moves out and the new one follows from the other side
                     .id(k)
-                    .transition(.asymmetric(insertion: .move(edge: pushDir < 0 ? .trailing : .leading),
-                                            removal: .move(edge: pushDir < 0 ? .leading : .trailing)))
+                    .transition(turn)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -160,7 +167,7 @@ struct StudyView: View {
                 .padding(.vertical, 12)
                 .background(Theme.ink, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .padding(.bottom, 10)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .transition(calm ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
             actions
         }
@@ -181,7 +188,7 @@ struct StudyView: View {
                             revealDelta = dx < 0 ? min(1, -dx / 220) : -min(1, dx / 220)
                             dragX = 0
                         } else {
-                            dragX = dx
+                            dragX = calm ? dx * 0.15 : dx
                             revealDelta = 0
                         }
                     }
@@ -360,27 +367,69 @@ struct StudyView: View {
         return T("还剩 \(s.left)", "\(s.left) left")
     }
 
+    /// Phone: one button for everything that isn't needed on every card, so the progress bar has room. First what applies to this word, then to the whole session.
+    /// A dot on it means spelling or listening is on
+    private func moreMenu(_ k: String) -> some View {
+        let hard = store.isHard(k), on = s.spellOn || (s.kind != .new && s.earOn)
+        return Menu {
+            if !s.spelling {
+                Section(T("这个词", "This word")) {
+                    Button { store.setHard(k, !hard) } label: {
+                        Label(hard ? T("移出难词本", "Remove from hard words") : T("加入难词本", "Add to hard words"), systemImage: hard ? "flame.slash" : "flame")
+                    }
+                    Button { go(-1) { s.kill() } } label: {
+                        Label(T("划掉，以后不背", "Cross off for good"), systemImage: "strikethrough")
+                    }
+                }
+            }
+            Section(T("背诵方式", "How to study")) {
+                Toggle(isOn: Binding(get: { s.spellOn }, set: { _ in toggleSpell() })) { Label(T("拼写", "Spelling"), systemImage: "keyboard") }
+                if s.kind != .new, !s.spelling {
+                    Toggle(isOn: Binding(get: { s.earOn }, set: { _ in toggleEar() })) { Label(T("听音认词", "By ear"), systemImage: "ear") }
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.ink)
+                .frame(width: dot, height: dot)
+                .overlay(Circle().stroke(Theme.line, lineWidth: 1))
+                .overlay(alignment: .topTrailing) {
+                    if on { Circle().fill(Theme.hl).frame(width: 9, height: 9) }
+                }
+                .contentShape(Circle())
+        }
+        .menuOrder(.fixed)
+        .accessibilityLabel(T("更多", "More"))
+    }
+
     /// Top left: spelling on or off. It applies to the whole session, so it sits next to Close; the flame and cross-off on the right apply to this word only
     private var spellSwitch: some View {
         let on = s.spellOn
-        return roundSwitch("keyboard", on, T("拼写", "Spelling")) {
-            if on, s.spelling { go(-1) { s.setSpell(false) } } else { s.setSpell(!on) }
-            show(on ? T("拼写关了", "Spelling is off")
-                   : T("拼写开了：过关的词每 \(store.data.settings.spellGroup) 个一组拼一遍", "Spelling is on: every \(store.data.settings.spellGroup) words you pass"))
-        }
+        return roundSwitch("keyboard", on, T("拼写", "Spelling")) { toggleSpell() }
+    }
+
+    private func toggleSpell() {
+        let on = s.spellOn
+        if on, s.spelling { go(-1) { s.setSpell(false) } } else { s.setSpell(!on) }
+        show(on ? T("拼写关了", "Spelling is off")
+               : T("拼写开了：过关的词每 \(store.data.settings.spellGroup) 个一组拼一遍", "Spelling is on: every \(store.data.settings.spellGroup) words you pass"))
     }
 
     /// Next to it: listening mode on or off (not for new words)
     private var earSwitch: some View {
         let on = s.earOn
-        return roundSwitch("ear", on, T("听音认词", "By ear")) {
-            withAnimation(.easeOut(duration: 0.25)) { s.setEar(!on) }
-            show(on ? T("听音认词关了", "Listening is off") : T("听音认词开了：先听，听不出再看单词", "Listening is on: hear it first, then look"))
-        }
+        return roundSwitch("ear", on, T("听音认词", "By ear")) { toggleEar() }
     }
 
-    /// Size of the round buttons in the top row: the phone has to fit five, so slightly smaller there
-    private let dot: CGFloat = MAC ? 40 : 36
+    private func toggleEar() {
+        let on = s.earOn
+        withAnimation(.easeOut(duration: 0.25)) { s.setEar(!on) }
+        show(on ? T("听音认词关了", "Listening is off") : T("听音认词开了：先听，听不出再看单词", "Listening is on: hear it first, then look"))
+    }
+
+    /// Size of the round buttons in the top row
+    private let dot: CGFloat = 40
 
     private func roundSwitch(_ icon: String, _ on: Bool, _ name: String, _ act: @escaping () -> Void) -> some View {
         Button(action: act) {
@@ -417,7 +466,7 @@ struct StudyView: View {
         // Set the direction first and let the card draw one frame with it, then change the content on the next frame, so the old card leaves the right way
         pushDir = dir
         DispatchQueue.main.async {
-            withAnimation(push) {
+            withAnimation(calm ? .easeOut(duration: 0.2) : push) {
                 act()
                 dragX = 0
                 revealDelta = 0
@@ -435,7 +484,7 @@ struct StudyView: View {
         // Decide which side the answer comes from, draw one frame, then open (it is still transparent, so the change of side isn't visible)
         fromBelow = below
         DispatchQueue.main.async {
-            withAnimation(.spring(response: below ? 0.45 : 0.3, dampingFraction: 0.9)) {
+            withAnimation(calm ? .easeOut(duration: 0.2) : .spring(response: below ? 0.45 : 0.3, dampingFraction: 0.9)) {
                 act()
                 revealDelta = 0
                 dragX = 0
@@ -471,7 +520,7 @@ struct StudyView: View {
     /// Can't move (before the first word or after the last): a small nudge and bounce back
     private func bounce() {
         Feedback.swipe(store.data.settings, ok: false)
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.55)) {
+        withAnimation(calm ? .easeOut(duration: 0.2) : .spring(response: 0.3, dampingFraction: 0.55)) {
             dragX = 0
             revealDelta = 0
         }
@@ -664,13 +713,17 @@ struct StudyView: View {
             if left > 0 {
                 Button(todo > 0 ? T("接着练今天剩下的 \(todo) 个", "Practise the \(todo) left today")
                                 : T("再来一轮（额外练习）", "Another round (extra practice)")) { _ = s.startFocus() }
+                    .buttonStyle(QuietButton(wide: true))
+                    .padding(.horizontal, 24)
             }
         }
     }
 
     var roundFinished: some View {
         let t = Day.today
-        let tomorrow = store.data.prog.values.filter { $0.count > 2 && $0[0] == St.learn && $0[2] == t + 1 }.count
+        let cap = store.data.settings.revMax
+        let due = store.data.prog.values.filter { $0.count > 2 && $0[0] == St.learn && $0[2] == t + 1 }.count
+        let tomorrow = cap > 0 ? min(cap, due + store.reviewHeld) : due
         let mins = max(1, Int(Date().timeIntervalSince(s.started) / 60))
         // After finishing one kind, offer the other straight away
         let other: SessionModel.Kind = s.kind == .new ? .review : .new
@@ -692,9 +745,13 @@ struct StudyView: View {
             }
             if s.focusLive {
                 Button(T("接着重点背 · 还剩 \(s.focusLeft) 个", "Back to focus · \(s.focusLeft) left")) { s.resume(.focus) }
+                    .buttonStyle(QuietButton(wide: true))
+                    .padding(.horizontal, 24)
             }
             if store.newLeft == 0 && store.counts().neu > 0 && !s.going(.new) {
                 Button(T("再学 10 个新词", "Learn 10 more new words")) { _ = s.start(.new, extra: 10) }
+                    .buttonStyle(QuietButton(wide: true))
+                    .padding(.horizontal, 24)
             }
         }
     }
@@ -718,6 +775,7 @@ struct CardFace: View, Equatable {
     let fromBelow: Bool
     /// Listening mode: the word is still hidden and the front has just one big speaker button
     var veil = false
+    @Environment(\.accessibilityReduceMotion) private var calm
 
     static func == (a: CardFace, b: CardFace) -> Bool {
         a.veil == b.veil && a.k == b.k && a.rp == b.rp && a.flashRed == b.flashRed && a.fromBelow == b.fromBelow
@@ -746,13 +804,13 @@ struct CardFace: View, Equatable {
         return VStack(spacing: 16) {
             HStack(spacing: 10) {
                 if s.relistening(k) {
-                    SealTag(text: T("再听一次", "Again"), color: Theme.red)
+                    SealTag(text: T("再听一次", "Again"), color: Theme.hard)
                 } else if again {
-                    SealTag(text: T("再认一次", "Again"), color: Theme.red)
+                    SealTag(text: T("再认一次", "Again"), color: Theme.hard)
                 } else if veil {
-                    SealTag(text: T("听音", "By ear"), color: s.focus ? Theme.red : Theme.hl)
+                    SealTag(text: T("听音", "By ear"), color: s.focus ? Theme.hard : Theme.hl)
                 } else if s.focus {
-                    SealTag(text: T("重点", "Focus"), color: Theme.red)
+                    SealTag(text: T("重点", "Focus"), color: Theme.hard)
                 } else if isNew {
                     SealTag(text: T("新词", "New"), color: Theme.hmm)
                 } else {
@@ -767,6 +825,9 @@ struct CardFace: View, Equatable {
                     Text(store.chapterName(it.c)).font(.caption).foregroundStyle(Theme.sub)
                 }
                 LevelDots(lv: lv)
+                if !MAC, !s.focus, store.isHard(k) {        // on the Mac the flame button in the top row shows it
+                    Image(systemName: "flame.fill").font(.caption).foregroundStyle(Theme.hard).accessibilityLabel(T("难词", "Hard word"))
+                }
             }
             VStack(spacing: 16) {
             // The word is always there: it shrinks smoothly on opening (size 56 → 42) and the spare space above and below closes with it
@@ -846,19 +907,19 @@ struct CardFace: View, Equatable {
                 if let sec = s.slowSecs, !s.wrong {
                     Label(T("想了 \(sec) 秒，记一次反应慢", "Took \(sec)s, counted as slow"), systemImage: "timer")
                         .font(.footnote)
-                        .foregroundStyle(Theme.red)
+                        .foregroundStyle(Theme.hard)
                 }
                 if s.byEar, s.pick == .yes, s.peeked || s.wrong, !s.relistening(k) {
                     Label(s.peeked ? T("没听出来，过几张再听一次", "Missed by ear. You'll hear it again soon")
                                    : T("听错了，过几张再听一次", "Misheard. You'll hear it again soon"), systemImage: "ear")
                         .font(.footnote)
-                        .foregroundStyle(Theme.red)
+                        .foregroundStyle(s.wrong ? Theme.red : Theme.hard)
                 }
-                RelatedWords(k: k, word: it.w)
+                RelatedWords(k: k, word: it.w, fold: !MAC)
                 }
                 .opacity(Double(rp))
                 // Know: slides in from the right; Don't know: rises from below
-                .offset(x: fromBelow ? 0 : (1 - rp) * 70, y: fromBelow ? (1 - rp) * 40 : 0)
+                .offset(x: fromBelow || calm ? 0 : (1 - rp) * 70, y: fromBelow && !calm ? (1 - rp) * 40 : 0)
                 .allowsHitTesting(back)
                 .accessibilityHidden(!back)
             }
@@ -918,28 +979,36 @@ struct EarButton: View {
 /// Bottom of the answer page: look-alikes and near-synonyms (all from this book). Tap a word to hear it; where there are usage notes, tap to see the difference
 struct RelatedWords: View {
     @EnvironmentObject var store: Store
+    @ObservedObject private var ex = Explainer.shared
     let k: String
     let word: String
     let tell: Bool          // with the explanation, if there is one
     @State private var open: Bool
+    /// Folded to one line that says what is there, until tapped. Each new card starts folded
+    @State private var folded: Bool
+    @Environment(\.accessibilityReduceMotion) private var calm
 
-    init(k: String, word: String, open: Bool = false, told: Bool = true) {
+    init(k: String, word: String, open: Bool = false, told: Bool = true, fold: Bool = false) {
         self.k = k
         self.word = word
         tell = told
         _open = State(initialValue: open)
+        _folded = State(initialValue: fold)
     }
 
     var body: some View {
         let look = Similar.lookAlike(k, store: store)
         let near = Similar.nearMeaning(k, store: store).filter { o in !look.contains { $0.k == o.k } }      // process / progress: once is enough
         let disc = Similar.discrimination(k, store: store)
-        let told = tell && store.explained(k) != nil
+        let told = tell && ExplainBlock.has(k, store)
         if told || !look.isEmpty || !near.isEmpty || !disc.isEmpty {
             VStack(alignment: .leading, spacing: 16) {
                 Rectangle().fill(Theme.line).frame(height: 1)
+                if folded {
+                    unfold(told, look.count, near.count, !disc.isEmpty)
+                } else {
                 if told {
-                    section(T("详解", "In detail")) { ExplainText(k: k) }
+                    section(T("详解", "In detail")) { ExplainBlock(k: k) }
                 }
                 if !look.isEmpty {
                     section(T("形近、音近", "Look or sound alike")) {
@@ -952,11 +1021,33 @@ struct RelatedWords: View {
                         if !disc.isEmpty { discView(disc) }
                     }
                 }
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12)
             .padding(.top, 4)
         }
+    }
+
+    private func unfold(_ told: Bool, _ look: Int, _ near: Int, _ disc: Bool) -> some View {
+        var parts: [String] = []
+        if told { parts.append(T("详解", "In detail")) }
+        if look > 0 { parts.append(T("形近、音近 \(look)", "Look-alikes \(look)")) }
+        if near > 0 { parts.append(T("意近词 \(near)", "Similar \(near)")) } else if disc { parts.append(T("辨析", "How they differ")) }
+        // A tap gesture, not a Button: the card moves with the finger, so a swipe that starts here would end on the button and press it
+        return HStack(spacing: 6) {
+                Text(parts.joined(separator: " · ")).monospacedDigit()
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.down")
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Theme.hl)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+            .onTapGesture { withAnimation(calm ? nil : .easeOut(duration: 0.25)) { folded = false } }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint(T("展开", "Shows them"))
     }
 
     private func section<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {

@@ -1,117 +1,161 @@
 import SwiftUI
-import AppIntents
+import Security
 
-// The two steps the shortcut uses. They work in the background, so it can run by itself when the app is closed
+/// The key stays on this device: in the keychain, never in the saved progress, the backups or the sync files
+enum KeyBox {
+    private static let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                              kSecAttrService as String: (Bundle.main.bundleIdentifier ?? "brushup") + ".lookup",
+                                              kSecAttrAccount as String: "key"]
+    /// A Mac build signed only to run locally has no keychain of its own; there it is a file that only this user can read
+    private static var file: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent((Bundle.main.bundleIdentifier ?? "brushup") + ".lookup")
+    }
 
-struct WordsToExplain: AppIntent {
-    static let title: LocalizedStringResource = "Get words to explain"
-    static let description = IntentDescription("The words marked with the book, each with its meaning. Nothing when there are none.")
-    static let openAppWhenRun = false
+    static func load() -> String {
+        var q = base
+        q[kSecReturnData as String] = true
+        var r: AnyObject?
+        if SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess, let d = r as? Data, let s = String(data: d, encoding: .utf8) { return s }
+        return MAC ? ((try? String(contentsOf: file, encoding: .utf8)) ?? "") : ""
+    }
 
-    @MainActor func perform() async throws -> some IntentResult & ReturnsValue<String?> {
-        .result(value: Explainer.shared.handOut())
+    @discardableResult static func save(_ key: String) -> Bool {
+        SecItemDelete(base as CFDictionary)
+        if MAC { try? FileManager.default.removeItem(at: file) }
+        guard !key.isEmpty else { return true }
+        var q = base
+        q[kSecValueData as String] = Data(key.utf8)
+        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        if SecItemAdd(q as CFDictionary, nil) == errSecSuccess { return true }
+        guard MAC else { return false }
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        return FileManager.default.createFile(atPath: file.path, contents: Data(key.utf8), attributes: [.posixPermissions: 0o600])
     }
 }
 
-struct KeepExplanations: AppIntent {
-    static let title: LocalizedStringResource = "Keep the explanations"
-    static let description = IntentDescription("Stores the text with the words. Each part starts with the word in 【】, just as the words were given.")
-    static let openAppWhenRun = false
-
-    @Parameter(title: "Text") var text: String
-    static var parameterSummary: some ParameterSummary { Summary("Keep the explanations in \(\.$text)") }
-
-    @MainActor func perform() async throws -> some IntentResult {
-        Explainer.shared.take(text)
-        return .result()
+/// Time to finish after the app has gone to the background
+@MainActor private final class Hold {
+    private var id = UIBackgroundTaskIdentifier.invalid
+    func start() { id = UIApplication.shared.beginBackgroundTask(withName: "lookup") { [weak self] in Task { @MainActor in self?.end() } } }
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
     }
 }
 
-/// Gives marked words to the shortcut and keeps what comes back
+/// Looks marked words up, a few at a time, while the app goes on as usual
 @MainActor final class Explainer: ObservableObject {
     static let shared = Explainer()
-    struct Page: Identifiable {
-        let k: String
-        var id: String { k }
-    }
-    /// The word whose explanation has just arrived, while the app is open
-    @Published var page: Page? = nil
-    @Published var trouble: String? = nil
+    @Published private(set) var busy: Set<String> = []          // waiting or on their way
+    @Published private(set) var failed: [String: String] = [:]
+    @Published private(set) var ready = false                   // a key has been entered
     private var store: Store? = nil
-    private var session: SessionModel? = nil
-
-    func attach(_ s: Store, _ ses: SessionModel) {
-        store = s
-        session = ses
-    }
-
-    /// Only the phone has words explained; the Mac gets the texts by sync
-    nonisolated static var here: Bool { !MAC }
-
+    private var key = ""
+    private var queue: [String] = []
+    private var running = 0
     private let ud = UserDefaults.standard
-    /// Words asked for by hand go first; both lists survive the app being closed in between
-    private var asked: [String] {
-        get { ud.stringArray(forKey: "explainAsked") ?? [] }
-        set { ud.set(newValue, forKey: "explainAsked") }
-    }
-    private var out: [String] {
-        get { ud.stringArray(forKey: "explainOut") ?? [] }
-        set { ud.set(newValue, forKey: "explainOut") }
+
+    var address: String { ud.string(forKey: "lookupAddress") ?? Explain.address }
+    var model: String { ud.string(forKey: "lookupModel") ?? Explain.model }
+
+    func attach(_ s: Store) {
+        store = s
+        key = KeyBox.load()
+        ready = !key.isEmpty
     }
 
-    /// The next few words as text, nil when there is nothing to do.
-    /// With a card open in front (the shortcut on the Action button, say) it is the word on that card
-    func handOut() -> String? {
-        guard let store = store else { return nil }
-        var ks = asked.filter { store.byKey[$0] != nil }
-        if ks.isEmpty, UIApplication.shared.applicationState != .background, let s = session, s.presented, !s.finished, !s.spelling, let k = s.cur { ks = [k] }
-        if ks.isEmpty && store.data.settings.explain { ks = store.unexplained() }
-        ks = Array(ks.prefix(Explain.size))
-        out = ks
-        guard !ks.isEmpty else { return nil }
-        return Explain.text(ks.compactMap { store.byKey[$0] }.map { (w: $0.w, m: store.shownMeaning($0)) })
-    }
-
-    func take(_ text: String) {
-        guard let store = store else { return }
-        let ks = out
-        var got: [String] = []
-        for p in Explain.split(text, ks.map { store.byKey[$0]?.w ?? $0 }) {
-            guard let k = ks.first(where: { (store.byKey[$0]?.w ?? $0) == p.word }) else { continue }
-            store.setExplained(k, p.text)
-            got.append(k)
+    /// An empty key keeps the one there is
+    func set(key new: String, address a: String, model m: String) -> Bool {
+        let k = new.trimmingCharacters(in: .whitespacesAndNewlines), a = a.trimmingCharacters(in: .whitespacesAndNewlines), m = m.trimmingCharacters(in: .whitespacesAndNewlines)
+        ud.set(a.isEmpty ? nil : a, forKey: "lookupAddress")
+        ud.set(m.isEmpty ? nil : m, forKey: "lookupModel")
+        if !k.isEmpty {
+            guard KeyBox.save(k) else { return false }
+            key = k
+            ready = true
         }
-        asked = asked.filter { !got.contains($0) }
-        store.saveNow(wait: true)
-        BackupCenter.shared.run(store)
-        if got.count == 1, UIApplication.shared.applicationState != .background { page = Page(k: got[0]) }
+        return true
     }
 
-    /// Start the shortcut now, for one word or for all that are waiting. This goes through the Shortcuts app and comes back
-    func start(_ k: String? = nil) {
-        guard let store = store, let url = Explain.link(k ?? "") else { return }
-        asked = k.map { [$0] } ?? []
-        store.saveNow(wait: true)
-        UIApplication.shared.open(url) { ok in
-            if !ok { self.trouble = T("打不开「快捷指令」。", "Shortcuts couldn't be opened.") }
-        }
+    func forget() {
+        KeyBox.save("")
+        key = ""
+        ready = false
+        queue = []
+        busy = []
+        failed = [:]
     }
 
-    /// Back from Shortcuts
-    func open(_ url: URL) {
-        let was = asked
-        guard let r = Explain.back(url) else { return }
-        asked = []
-        switch r {
-        case .done(let k):
-            guard !k.isEmpty else { break }
-            if was.contains(k) || store?.explained(k) == nil {
-                trouble = T("快捷指令跑完了，但没有存下这个词的说明。检查一下最后一步是不是「存下辨析」。", "The shortcut finished without keeping an explanation of this word. Its last step should be Keep the explanations.")
-            } else {
-                page = Page(k: k)
+    /// Just marked with the book
+    func marked(_ k: String) {
+        guard let s = store, s.data.settings.explain, ready, s.explained(k) == nil else { return }
+        look(k)
+    }
+
+    /// Whatever is still waiting: marked without a connection, or on the other device
+    func catchUp() {
+        guard let s = store, s.data.settings.explain, ready else { return }
+        s.unexplained().forEach(look)
+    }
+
+    func look(_ k: String) {
+        guard ready, !busy.contains(k) else { return }
+        failed[k] = nil
+        busy.insert(k)
+        queue.append(k)
+        next()
+    }
+
+    private func next() {
+        while running < 3, !queue.isEmpty {
+            let k = queue.removeFirst()
+            guard let s = store, let it = s.byKey[k] else { busy.remove(k); continue }
+            running += 1
+            let book = s.shelf.active
+            // Leaving the app right after marking a word should not lose it
+            let hold = Hold()
+            hold.start()
+            Task {
+                let r = await self.send(it.w, s.shownMeaning(it))
+                self.running -= 1
+                self.busy.remove(k)
+                switch r {
+                case .success(let t):
+                    // Another book may have been opened meanwhile; its words are not these
+                    if s.shelf.active == book {
+                        s.setExplained(k, t)
+                        if UIApplication.shared.applicationState == .background {
+                            s.saveNow(wait: true)
+                            BackupCenter.shared.run(s)
+                        }
+                    }
+                case .failure(let e):
+                    self.failed[k] = e.text
+                    // The rest would run into the same thing; they are tried again later
+                    self.queue.forEach { self.busy.remove($0) }
+                    self.queue = []
+                }
+                self.next()
+                hold.end()
             }
-        case .failed(let why): trouble = why.isEmpty ? T("快捷指令出错了。", "The shortcut ran into a problem.") : why
-        case .cancelled: break
+        }
+    }
+
+    func send(_ word: String, _ meaning: String) async -> Result<String, Explain.Trouble> {
+        guard let url = Explain.url(address) else { return .failure(.address) }
+        var q = URLRequest(url: url, timeoutInterval: 40)
+        q.httpMethod = "POST"
+        q.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        q.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
+        q.httpBody = Explain.body(word, meaning, model: model, address: address, english: Lang.en)
+        do {
+            let (d, r) = try await URLSession.shared.data(for: q)
+            return Explain.answer(d, status: (r as? HTTPURLResponse)?.statusCode ?? 0, word: word)
+        } catch let e as URLError {
+            return .failure(e.code == .timedOut ? .slow : [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed].contains(e.code) ? .offline : .other(e.localizedDescription))
+        } catch {
+            return .failure(.other(error.localizedDescription))
         }
     }
 
@@ -172,15 +216,50 @@ struct ExplainText: View {
     }
 }
 
-/// Have it explained now, or again. Phone only
+/// The explanation, or how far looking it up has got
+struct ExplainBlock: View {
+    @EnvironmentObject var store: Store
+    @ObservedObject private var ex = Explainer.shared
+    let k: String
+    var size: CGFloat = 16
+    var short = false
+
+    /// Whether there is anything to show
+    @MainActor static func has(_ k: String, _ store: Store) -> Bool {
+        store.explained(k) != nil || Explainer.shared.busy.contains(k) || Explainer.shared.failed[k] != nil
+    }
+
+    var body: some View {
+        if ex.busy.contains(k) {
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text(T("正在查…", "Looking it up…")).font(.system(size: 14 * ZOOM)).foregroundStyle(Theme.sub)
+            }
+        } else {
+            if let why = ex.failed[k] {
+                HStack(spacing: 12) {
+                    Text(why).font(.system(size: 14 * ZOOM)).foregroundStyle(Theme.sub).fixedSize(horizontal: false, vertical: true)
+                    ExplainButton(title: T("再试一次", "Try again"), icon: "arrow.clockwise", k: k)
+                }
+            }
+            ExplainText(k: k, size: size, short: short)
+        }
+    }
+}
+
+/// Look it up now, or again. Without k: all that are waiting
 struct ExplainButton: View {
+    @ObservedObject private var ex = Explainer.shared
+    @EnvironmentObject var store: Store
     let title: String
     let icon: String
     var k: String? = nil
 
     var body: some View {
-        if Explainer.here {
-            Button { Explainer.shared.start(k) } label: {
+        if ex.ready {
+            Button {
+                if let k = k { ex.look(k) } else { store.unexplained().forEach(ex.look) }
+            } label: {
                 HStack(spacing: 6) {
                     Image(systemName: icon)
                     Text(title)
@@ -198,59 +277,133 @@ struct ExplainButton: View {
     }
 }
 
-/// Shows an explanation as soon as it arrives, over whichever page is open
-struct ExplainArrives: ViewModifier {
+/// Above the notebook: how many words are still without an explanation
+struct ExplainWaiting: View {
+    @EnvironmentObject var store: Store
     @ObservedObject private var ex = Explainer.shared
-    let store: Store
-    let active: Bool        // the study page covers the others, so only the one in front shows it
 
-    func body(content: Content) -> some View {
-        content
-            .sheet(item: Binding(get: { active ? ex.page : nil }, set: { if active { ex.page = $0 } })) { p in
-                ExplainPage(k: p.k) { ex.page = nil }
-                    .environmentObject(store)
-                    .tint(Theme.accent)
-                    .foregroundStyle(Theme.ink)
-                    .macType()
+    var body: some View {
+        let n = store.unexplained().count
+        if n > 0 {
+            HStack {
+                Text(!ex.ready ? T("\(n) 个词还没有详解。在「设置 → 查词」填上密钥就能查。", "\(n) not explained yet. Add a key in Settings → Word look-up.")
+                     : ex.busy.isEmpty ? T("\(n) 个词还没有详解", "\(n) not explained yet") : T("正在查，还剩 \(ex.busy.count) 个", "Looking up, \(ex.busy.count) left"))
+                    .font(.footnote).foregroundStyle(Theme.sub).monospacedDigit()
+                Spacer(minLength: 12)
+                if ex.busy.isEmpty { ExplainButton(title: T("现在查", "Look up now"), icon: "text.magnifyingglass") }
             }
-            .alert(T("没查到", "Nothing came back"), isPresented: Binding(get: { active && ex.trouble != nil }, set: { if !$0 && active { ex.trouble = nil } })) {
-                Button(T("好", "OK")) {}
-            } message: {
-                Text(ex.trouble ?? "")
-            }
+            .listRowBackground(Theme.paper)
+            .listRowSeparator(.hidden)
+        }
     }
 }
 
-struct ExplainPage: View {
-    @EnvironmentObject var store: Store
-    let k: String
-    let close: () -> Void
+/// The row on the settings page
+struct ExplainMenu: View {
+    @ObservedObject private var ex = Explainer.shared
+    var body: some View {
+        MenuRow(icon: "text.magnifyingglass", title: T("查词", "Word look-up"), value: ex.ready ? T("已设好", "Ready") : T("没填密钥", "No key")) { ExplainSettingsPage() }
+    }
+}
+
+/// Settings: the service and its key
+struct ExplainSettingsPage: View {
+    @EnvironmentObject var relay: Relay
+    var store: Store { relay.store }
+    @ObservedObject private var ex = Explainer.shared
+    @State private var key = ""
+    @State private var address = ""
+    @State private var model = ""
+    @State private var trying = false
+    @State private var result: (ok: Bool, text: String)? = nil
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    if let it = store.byKey[k] {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(it.w).font(Theme.word(30))
-                            Text(store.shownMeaning(it)).font(Theme.zh(15)).foregroundStyle(Theme.sub)
-                        }
+        SettingsPage(title: T("查词", "Word look-up")) {
+            Section {
+                SecureField(ex.ready ? T("已经存好，要换就重新填", "Saved. Type to replace it") : T("粘贴密钥，sk- 开头", "Paste the key, sk-…"), text: $key)
+                    .textContentType(.password)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                Button { save() } label: {
+                    HStack {
+                        Text(trying ? T("正在试…", "Trying…") : T("保存并试一下", "Save and try")).fontWeight(.semibold)
+                        Spacer()
+                        if trying { ProgressView() }
                     }
-                    Rectangle().fill(Theme.line).frame(height: 1)
-                    ExplainText(k: k, size: 17)
+                    .contentShape(Rectangle())
                 }
-                .padding(.top, 28)
-                .padding(.bottom, 16)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .buttonStyle(.plain)
+                .foregroundStyle(canSave ? Theme.hl : Theme.sub)
+                .disabled(!canSave)
+                if let r = result {
+                    Text(r.text).font(.footnote).foregroundStyle(r.ok ? Theme.sub : Theme.red).fixedSize(horizontal: false, vertical: true)
+                }
+                if ex.ready {
+                    Button(T("删掉密钥", "Remove the key"), role: .destructive) {
+                        ex.forget()
+                        key = ""
+                        result = nil
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.red)
+                }
+            } header: {
+                Text(T("密钥", "Key"))
+            } footer: {
+                Text(T("在 platform.deepseek.com 的「API keys」里创建。密钥只存在这台设备上，不进备份，也不同步，手机和 Mac 要各填一次。查词时只发出单词和词书上的意思，费用算在你自己的账户里。",
+                       "Create one under API keys on platform.deepseek.com. It stays on this device: it isn't backed up or synced, so enter it on the phone and the Mac separately. Only the word and its meaning in the book are sent, and your own account is charged."))
+                    .foregroundStyle(Theme.sub)
             }
-            .scrollBounceBehavior(.basedOnSize)
-            Button(action: close) { Text(T("好了", "Done")).frame(maxWidth: .infinity) }
-                .buttonStyle(PrimaryButton())
-                .padding(.bottom, 12)
+            Section {
+                Toggle(T("点书本就自动查", "Look up words when marked"), isOn: store.binding(\.settings.explain))
+            } footer: {
+                Text(T("背的时候点单词旁边的书本，几秒后详解就出现在卡片背面和词义本里。没网时标记的，下次打开再补查。", "Tap the book next to a word while studying. A few seconds later the explanation is on the back of the card and in the notebook. Words marked offline are looked up next time."))
+                    .foregroundStyle(Theme.sub)
+            }
+            Section {
+                field(T("地址", "Address"), Explain.address, $address)
+                field(T("模型", "Model"), Explain.model, $model)
+            } header: {
+                Text(T("换别的服务", "Another service"))
+            } footer: {
+                Text(T("不用改。想换成格式相同的其他服务时再填，改完点「保存并试一下」。", "Leave these as they are, unless you use another service with the same format. Then press Save and try.")).foregroundStyle(Theme.sub)
+            }
         }
-        .padding(.horizontal, 22)
-        .background(Theme.paper.ignoresSafeArea())
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
+        .onAppear {
+            address = ex.address == Explain.address ? "" : ex.address
+            model = ex.model == Explain.model ? "" : ex.model
+        }
+    }
+
+    private var canSave: Bool { !trying && (ex.ready || !key.trimmingCharacters(in: .whitespaces).isEmpty) }
+
+    private func field(_ name: String, _ hint: String, _ text: Binding<String>) -> some View {
+        HStack {
+            Text(name)
+            TextField(hint, text: text)
+                .multilineTextAlignment(.trailing)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+        }
+    }
+
+    private func save() {
+        guard ex.set(key: key, address: address, model: model) else {
+            result = (false, T("密钥没存上，再试一次。", "The key couldn't be saved. Try again."))
+            return
+        }
+        key = ""
+        trying = true
+        result = nil
+        Task {
+            let r = await ex.send("acute", T("adj. 急性的；敏锐的", "adj. severe; keen"))
+            trying = false
+            switch r {
+            case .success(let t):
+                result = (true, T("可以用了。试查 acute：", "It works. For “acute”: ") + Explain.gist(t))
+                ex.catchUp()
+            case .failure(let e): result = (false, e.text)
+            }
+        }
     }
 }

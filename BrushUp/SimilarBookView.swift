@@ -45,18 +45,7 @@ struct SimilarBookView: View {
                         .listRowSeparator(.hidden)
                 }
                 Text(note(tab == .notes ? words.count : groups.count)).listNote()
-                if tab == .notes && query.isEmpty && Explainer.here {
-                    let n = store.unexplained().count
-                    if n > 0 {
-                        HStack {
-                            Text(T("\(n) 个词还没查辨析", "\(n) not explained yet")).font(.footnote).foregroundStyle(Theme.sub)
-                            Spacer(minLength: 12)
-                            ExplainButton(title: T("现在查", "Explain now"), icon: "text.magnifyingglass")
-                        }
-                        .listRowBackground(Theme.paper)
-                        .listRowSeparator(.hidden)
-                    }
-                }
+                if tab == .notes && query.isEmpty { ExplainWaiting() }
             }
             if tab == .notes {
                 Section {
@@ -285,7 +274,7 @@ struct SimilarGroupRow: View {
                     .font(Theme.word(19))
                     .foregroundStyle(known ? Theme.sub : Theme.ink)
                 if laps > 0 && !known {
-                    Text(T("忘过 \(laps) 次", "Forgot \(laps)×")).font(.caption2).foregroundStyle(Theme.red).monospacedDigit()
+                    Text(T("忘过 \(laps) 次", "Forgot \(laps)×")).font(.caption2).foregroundStyle(Theme.hard).monospacedDigit()
                 }
             }
             .fixedSize()

@@ -16,9 +16,20 @@
 ![No dependencies](https://img.shields.io/badge/dependencies-none-1E2D6B)
 [![Licence: PolyForm Noncommercial](https://img.shields.io/badge/licence-PolyForm%20NC-1E2D6B)](LICENSE.md)
 
-[功能](#zh-hans-features) &nbsp;|&nbsp; [方法](#zh-hans-method) &nbsp;|&nbsp; [架构](#zh-hans-architecture) &nbsp;|&nbsp; [开始使用](#zh-hans-start) &nbsp;|&nbsp; [更新记录（英文）](CHANGELOG.md)
+[最新动态](#zh-hans-news) &nbsp;|&nbsp; [功能](#zh-hans-features) &nbsp;|&nbsp; [方法](#zh-hans-method) &nbsp;|&nbsp; [架构](#zh-hans-architecture) &nbsp;|&nbsp; [开始使用](#zh-hans-start) &nbsp;|&nbsp; [更新记录（英文）](CHANGELOG.md)
 
 </div>
+
+<a name="zh-hans-news"></a>
+
+## 最新动态
+
+- **2026-12-28 · 1.6** iPhone 的背诵页更清爽：顶栏只留一个 ⋯ 菜单，答案先只显示释义和例句。难词从红色改成琥珀色；系统打开“减弱动态效果”时，动画改为淡入淡出。
+- **2026-12-28 · 1.6** 漏背了几天？设一个每天最多复习的数量，积压的复习会分摊到后面几天，最容易忘的先背。
+- **2026-12-28 · 1.6** 标记的词直接在应用里查，用自己的 DeepSeek 或同类服务的密钥。
+- **2026-12-23 · 1.4、1.5** 新增词义本，收想细看的词；形近、音近的词分组更准。
+
+全部版本见[更新记录（英文）](CHANGELOG.md)。
 
 ## 简介
 
@@ -59,7 +70,7 @@
   <tr valign="top">
     <td><b>辨析本</b><br>形近、音近、意近的词放在一起对照，还能做题；背熟的词会自己离开，想细看的词收进词义本。</td>
     <td><b>统计</b><br>学习记录、认识率和未来的复习量。</td>
-    <td><b>打卡</b><br>当天的复习和新词都背完才算。</td>
+    <td><b>打卡</b><br>当天的复习和新词都背完才算。漏背几天积压的复习，可以按每天上限分摊。</td>
     <td><b>深色模式</b><br>单独配色，不是简单反色。</td>
   </tr>
 </table>
@@ -198,8 +209,8 @@ BrushUp/
 ├── Similar.swift              形近词和意近词
 ├── Alike.swift                按读音和拼写比较两个词有多像
 ├── Notebook.swift             词义本
-├── Explain.swift              把单词交给快捷指令，收回它的说明
-├── ExplainView.swift          说明的页面
+├── Explain.swift              查词时发出去和收回来的内容
+├── ExplainView.swift          查词和它的设置
 ├── MixQuiz.swift              辨析练习
 ├── StatsView.swift            图表
 ├── Backup.swift, Sync.swift   iCloud 云盘备份与合并
@@ -207,6 +218,7 @@ BrushUp/
 ├── Mac.swift                  侧边栏、键盘和窗口
 └── Theme.swift, Flat.swift    颜色、字体和控件
 tools/
+├── tests/                     每日复习上限的测试
 └── load-simulation/           错开高峰的模拟程序
 ```
 

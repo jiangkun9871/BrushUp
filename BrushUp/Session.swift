@@ -399,7 +399,7 @@ final class SessionModel: ObservableObject {
             guard let p = store.data.prog[k], p.count >= 6 else { return false }
             return p[0] == St.learn && p[2] <= t
         }.count
-        return max(0, store.counts().due - mine)
+        return max(0, store.reviewLeft - mine)
     }
 
     /// Resume an unfinished session if there is one, otherwise start a new one
@@ -464,6 +464,16 @@ final class SessionModel: ObservableObject {
         }
     }
 
+    /// The daily limit has changed: drop an unfinished review session, so the next one has the right size (all grades are saved)
+    func dropReview() {
+        guard !presented else { return }
+        parked[.review] = nil
+        if kind == .review && live {
+            clearUndo()
+            clearRound()
+        }
+    }
+
     private func clearRound() {
         byEar = false
         peeked = false
@@ -491,7 +501,7 @@ final class SessionModel: ObservableObject {
     var live: Bool { total > 0 && !finished && cur != nil }
     var left: Int { max(0, total - doneCount) }
 
-    /// Start a new-word session or a review session. extra: learn a few more after finishing today's new words
+    /// Start a new-word session or a review session. extra: a few more after finishing today's new words, or today's share of the reviews
     @discardableResult
     func start(_ k: Kind, extra: Int = 0) -> Bool {
         store.rollDay()
@@ -506,6 +516,18 @@ final class SessionModel: ObservableObject {
             }
             // most easily forgotten first, so whatever is left over is the safest
             q = reviewOrder(ws, t)
+            let cap = store.data.settings.revMax
+            if cap > 0 {
+                // Over the daily limit: the first ones in this order today, the rest on the next days.
+                // Words already answered today were counted then and always stay in
+                let again = Set(ws.filter { $0.p[5] == t }.map(\.k))
+                var room = reviewShare(due: ws.count, again: again.count, done: store.today().rev, cap: cap) - again.count + extra
+                q = q.filter { k in
+                    if again.contains(k) { return true }
+                    room -= 1
+                    return room >= 0
+                }
+            }
         }
         guard !q.isEmpty else { return false }
         prepare(k)
@@ -1032,13 +1054,14 @@ enum Reminder {
         for i in 0..<7 {
             let day = t + i
             guard let fire = Day.localDate(day: day, minutes: mins), fire > now else { continue }
-            let dueN = dues.filter { $0 <= day }.count
+            let cap = store.data.settings.revMax, all = dues.filter { $0 <= day }.count
+            let dueN = i == 0 ? store.reviewLeft : (cap > 0 ? min(all, cap) : all)
             let newN = min(elig, max(0, daily - (i == 0 ? store.todayNew : 0)))
             let content = UNMutableNotificationContent()
             content.title = T("刷百遍", "BrushUp")
             if dueN > 0 {
-                content.body = T("今天有 \(dueN) 个词到期要复习" + (newN > 0 ? "，还有 \(newN) 个新词" : ""),
-                                 "\(dueN) words due for review today" + (newN > 0 ? ", plus \(newN) new words" : ""))
+                content.body = T("今天有 \(dueN) 个词要复习" + (newN > 0 ? "，还有 \(newN) 个新词" : ""),
+                                 "\(dueN) words to review today" + (newN > 0 ? ", plus \(newN) new words" : ""))
             } else if newN > 0 {
                 content.body = T("今天没有到期的词，可以学 \(newN) 个新词",
                                  "No reviews due today. \(newN) new words are ready to learn.")

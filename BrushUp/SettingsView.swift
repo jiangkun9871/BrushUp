@@ -28,6 +28,7 @@ struct SettingsView: View {
                     MenuCard {
                         MenuRow(icon: "rectangle.stack", title: T("背诵", "Study"),
                                 value: T("每天 \(set.daily) 个新词", "\(set.daily) new a day")) { StudySettingsPage() }
+                        ExplainMenu()
                         if !MAC {
                             MenuRow(icon: "bell", title: T("提醒", "Reminders"), value: RemindPage.value(set)) { RemindPage() }
                         }

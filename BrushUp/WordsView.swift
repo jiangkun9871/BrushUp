@@ -138,7 +138,7 @@ struct WordsView: View {
                 if !known && store.isHard(it.k) {
                     Image(systemName: "flame.fill")
                         .font(.caption2)
-                        .foregroundStyle(Theme.red)
+                        .foregroundStyle(Theme.hard)
                         .accessibilityLabel(T("难词", "Hard word"))
                 }
                 Spacer()
@@ -177,7 +177,11 @@ struct WordsView: View {
                     }
                 }
             }
-            Button { store.setNotebook(it.k, !store.inNotebook(it.k)) } label: {
+            Button {
+                let on = !store.inNotebook(it.k)
+                store.setNotebook(it.k, on)
+                if on { Explainer.shared.marked(it.k) }
+            } label: {
                 Label(store.inNotebook(it.k) ? T("移出词义本", "Remove from the notebook") : T("加入词义本", "Add to the notebook"), systemImage: "text.book.closed")
             }
             if studied && !known {

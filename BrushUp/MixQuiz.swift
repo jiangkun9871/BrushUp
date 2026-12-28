@@ -76,7 +76,8 @@ struct MixQuizView: View {
     }
 
     private var q: MixQuiz.Q? { at < quiz.qs.count ? quiz.qs[at] : nil }
-    private static let slide = Animation.timingCurve(0.25, 0.45, 0.3, 1, duration: 0.4)
+    @Environment(\.accessibilityReduceMotion) private var calm
+    private var slide: Animation { calm ? .easeOut(duration: 0.2) : .timingCurve(0.25, 0.45, 0.3, 1, duration: 0.4) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -116,7 +117,7 @@ struct MixQuizView: View {
         .onAppear { Feedback.prepare() }
     }
 
-    private var turn: AnyTransition { .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)) }
+    private var turn: AnyTransition { calm ? .opacity : .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)) }
 
     private func page<V: View>(_ v: V) -> some View {
         v.frame(maxWidth: MAC ? 620 : .infinity, maxHeight: .infinity)
@@ -279,7 +280,7 @@ struct MixQuizView: View {
 
     private func next() {
         guard pick != nil else { return }
-        withAnimation(MixQuizView.slide) {
+        withAnimation(slide) {
             at += 1
             pick = nil
         }
@@ -289,7 +290,7 @@ struct MixQuizView: View {
     /// Another round slides in like the next question; the page stays open
     private func again() {
         guard q == nil, let m = more() else { return close() }
-        withAnimation(MixQuizView.slide) {
+        withAnimation(slide) {
             quiz = m
             at = 0
             pick = nil
