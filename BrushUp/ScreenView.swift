@@ -58,7 +58,7 @@ struct ScreenView: View {
                     .foregroundStyle(Theme.sub)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, MAC ? 24 : 16)
+            .padding(.horizontal, 24)
             .padding(.vertical, 10)
 
             List {

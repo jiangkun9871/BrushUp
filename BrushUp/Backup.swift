@@ -119,17 +119,13 @@ final class BackupCenter: ObservableObject {
             let r = Result { () -> Double in
                 var b = BackupCenter.make(shelf, data)
                 b.dev = tag
-                b.device = MAC ? "Mac" : "iPhone"
+                b.device = "Mac"
                 let extras = ExtrasFile(dev: tag, books: b.takeExtras())
                 let raw = try JSONEncoder().encode(b)
                 try BackupCenter.inFolder(bm) { dir in
                     // The copy other devices read, overwritten every time
                     try BackupCenter.write(raw, to: dir.appendingPathComponent(BackupCenter.syncPrefix + tag + ".json"))
                     // Only the phone writes the daily backups: the Mac has the same data, a second copy is useless and would confuse restoring
-                    if !MAC {
-                        try BackupCenter.write(raw, to: dir.appendingPathComponent(BackupCenter.fileName(tag)))
-                        BackupCenter.prune(dir, tag)
-                    }
                     BackupCenter.writeExtras(extras, dir, force: force)
                 }
                 return b.at
@@ -232,7 +228,7 @@ final class BackupCenter: ObservableObject {
 
     /// On the Mac, look in iCloud Drive for the backup folder the phone created, so it needn't be picked by hand
     func findOnMac(_ store: Store, done: @escaping (Bool) -> Void) {
-        guard MAC, place == nil else { return done(place != nil) }
+        guard place == nil else { return done(place != nil) }
         net.async {
             let root = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs", isDirectory: true)
             var hit: URL? = nil
@@ -253,33 +249,22 @@ final class BackupCenter: ObservableObject {
         }
     }
 
-    /// After restoring, keep using the device id from that backup, so our own old sync file isn't taken for another device and counted twice
-    func adopt(_ b: BackupFile) {
-        guard !MAC, let d = b.dev else { return }
-        ud.set(d, forKey: "backupTag")
-        pulled = [:]
-        mergedAt = [:]
-    }
-
     /// Folder picked. If it holds a backup with more progress than we have (usually after reinstalling), hand it to found to ask about restoring; otherwise back up right away
     func choose(_ url: URL, store: Store, found: @escaping (BackupFile) -> Void, failed: @escaping (String) -> Void) {
         guard !busy else { return }
         busy = true
-        let shelf = store.shelf, data = store.snapshot()
         io.async {
             let r = Result { () -> (Data, BackupFile?) in
-                guard url.startAccessingSecurityScopedResource() || MAC else { throw Failure.noAccess }
+                _ = url.startAccessingSecurityScopedResource()
                 defer { url.stopAccessingSecurityScopedResource() }
                 let bm = try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
-                let best = try BackupCenter.inFolder(bm) { dir in BackupCenter.best(dir).map { BackupCenter.withExtras($0, dir) } }
-                guard !MAC, let b = best, b.studied > BackupCenter.make(shelf, data).studied else { return (bm, nil) }
-                return (bm, b)
+                return (bm, nil)
             }
             DispatchQueue.main.async {
                 self.busy = false
                 switch r {
                 case .success(let (bm, b)):
-                    let where_ = (url.path.contains("CloudDocs") ? T("iCloud 云盘", "iCloud Drive") : (MAC ? T("这台 Mac", "This Mac") : T("这台 iPhone", "This iPhone")))
+                    let where_ = (url.path.contains("CloudDocs") ? T("iCloud 云盘", "iCloud Drive") : (T("这台 Mac", "This Mac")))
                     self.ud.set(bm, forKey: "backupFolder")
                     self.ud.set(where_, forKey: "backupPlace")
                     self.place = where_
@@ -322,13 +307,6 @@ final class BackupCenter: ObservableObject {
         return t
     }
 
-    private static func fileName(_ tag: String) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyy-MM-dd"
-        return prefix + f.string(from: Date()) + "-" + tag + ".json"
-    }
-
     private static func make(_ shelf: Shelf, _ active: AppData) -> BackupFile {
         var books: [String: AppData] = [:]
         for b in shelf.books {
@@ -340,7 +318,7 @@ final class BackupCenter: ObservableObject {
     private static func inFolder<V>(_ bm: Data, _ body: (URL) throws -> V) throws -> V {
         var stale = false
         let root = try URL(resolvingBookmarkData: bm, options: [], relativeTo: nil, bookmarkDataIsStale: &stale)
-        guard root.startAccessingSecurityScopedResource() || MAC else { throw Failure.noAccess }
+        _ = root.startAccessingSecurityScopedResource()
         defer { root.stopAccessingSecurityScopedResource() }
         if stale, let fresh = try? root.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) {
             UserDefaults.standard.set(fresh, forKey: "backupFolder")
@@ -439,12 +417,6 @@ final class BackupCenter: ObservableObject {
             .max { $0.studied < $1.studied }
     }
 
-    /// Only cleans up old files written by this install; files from earlier installs are never touched
-    private static func prune(_ dir: URL, _ tag: String) {
-        for n in names(dir).filter({ $0.hasSuffix("-\(tag).json") }).dropFirst(keep) {
-            try? FileManager.default.removeItem(at: dir.appendingPathComponent(n))
-        }
-    }
 }
 
 /// The Backup section on the settings page
@@ -478,16 +450,9 @@ struct BackupSection: View {
                     .disabled(center.busy)
             }
             // No restoring on the Mac: it simply syncs with the phone
-            if !MAC { Button(T("从备份恢复", "Restore from a backup"), action: onFile).disabled(center.busy) }
         } footer: {
-            Text(MAC
-                 ? T("和手机用同一个「BrushUp Backup」文件夹：两边背的会自动合并，一般几秒到几分钟对上。Mac 和手机要登录同一个 Apple 账户，并且都开着 iCloud 云盘。",
-                     "Uses the same BrushUp Backup folder as your phone. What you study on each is merged automatically, usually within seconds to minutes. Both need the same Apple Account with iCloud Drive on.")
-                 : center.place == nil
-                 ? T("打开时选「iCloud 云盘」里的任意位置，会自动建一个「BrushUp Backup」文件夹。之后每次背完、离开 App 都会自动备份。不小心删了 App，重装后再选一次同一个位置，就能恢复。",
-                     "Choose anywhere in iCloud Drive; a BrushUp Backup folder is created there. After that the app backs up whenever you finish a round or leave it. If you delete the app by accident, reinstall it and choose the same place to restore.")
-                 : T("所有词书、进度、难词本、学习记录都在备份里，保留最近 10 天。不小心删了 App：重装后点「打开自动备份」，选回同一个位置，会问你要不要恢复。",
-                     "Backups hold every word book, your progress, hard words and study log, for the last 10 days of use. If you delete the app: reinstall it, turn on automatic backup, choose the same place, and you'll be asked whether to restore.")).foregroundStyle(Theme.sub)
+            Text(T("和手机用同一个「BrushUp Backup」文件夹：两边背的会自动合并，一般几秒到几分钟对上。Mac 和手机要登录同一个 Apple 账户，并且都开着 iCloud 云盘。",
+                     "Uses the same BrushUp Backup folder as your phone. What you study on each is merged automatically, usually within seconds to minutes. Both need the same Apple Account with iCloud Drive on.")).foregroundStyle(Theme.sub)
         }
     }
 

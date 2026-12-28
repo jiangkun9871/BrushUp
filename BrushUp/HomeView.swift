@@ -13,43 +13,29 @@ struct HomeView: View {
         let daily = store.data.settings.daily
         NavigationStack {
             ScrollView {
-                if MAC {
-                    // left: what to study today; right: the check-in calendar and things to browse
-                    HStack(alignment: .top, spacing: 48) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            macHeader
-                            BackupWarning()
-                            todayCard(c, daily: daily)
-                            hardCard()
-                        }
-                        .frame(maxWidth: .infinity)
-                        VStack(alignment: .leading, spacing: 0) {
-                            CheckPanel(full: false).padding(.bottom, 20)
-                            similarCard()
-                            weekCard()
-                        }
-                        .frame(width: 350)
-                    }
-                    .padding(.horizontal, 36)
-                    .padding(.top, 22)
-                    .padding(.bottom, 32)
-                    .frame(maxWidth: 1120)
-                    .frame(maxWidth: .infinity)
-                } else {
+                // left: what to study today; right: the check-in calendar and things to browse
+                HStack(alignment: .top, spacing: 48) {
                     VStack(alignment: .leading, spacing: 0) {
-                        header
+                        macHeader
                         BackupWarning()
                         todayCard(c, daily: daily)
                         hardCard()
+                    }
+                    .frame(maxWidth: .infinity)
+                    VStack(alignment: .leading, spacing: 0) {
+                        CheckPanel(full: false).padding(.bottom, 20)
                         similarCard()
                         weekCard()
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 24)
+                    .frame(width: 350)
                 }
+                .padding(.horizontal, 36)
+                .padding(.top, 22)
+                .padding(.bottom, 32)
+                .frame(maxWidth: 1120)
+                .frame(maxWidth: .infinity)
             }
             .background(Theme.paper)
-            .bottomBar()
             .toolbar(.hidden, for: .navigationBar)
         }
     }
@@ -117,7 +103,6 @@ struct HomeView: View {
                       picked: store.shelf.active,
                       more: (T("导入新词书", "Import a word book"), { nav.tab = 3 })) { id in
                 store.switchBook(id)
-                Reminder.reschedule(store)
             }
         }
         .accessibilityLabel(T("当前词书：\(store.bookName)，点按换书", "Current book: \(store.bookName). Tap to switch."))
@@ -210,7 +195,7 @@ struct HomeView: View {
     }
 
     private func buttonText(_ t: String) -> some View {
-        Text(t).monospacedDigit().lineLimit(1).minimumScaleFactor(MAC ? 1 : 0.7).frame(maxWidth: .infinity).transaction { $0.animation = nil }
+        Text(t).monospacedDigit().lineLimit(1).minimumScaleFactor(1).frame(maxWidth: .infinity).transaction { $0.animation = nil }
     }
 
     @ViewBuilder private func newButton(_ c: Counts, _ n: Int) -> some View {

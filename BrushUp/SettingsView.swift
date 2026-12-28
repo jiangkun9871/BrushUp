@@ -29,9 +29,6 @@ struct SettingsView: View {
                         MenuRow(icon: "rectangle.stack", title: T("背诵", "Study"),
                                 value: T("每天 \(set.daily) 个新词", "\(set.daily) new a day")) { StudySettingsPage() }
                         ExplainMenu()
-                        if !MAC {
-                            MenuRow(icon: "bell", title: T("提醒", "Reminders"), value: RemindPage.value(set)) { RemindPage() }
-                        }
                         MenuRow(icon: "globe", title: T("语言", "Language"), value: set.lang == "en" ? "English" : "中文", last: true) { LanguagePage() }
                     }
                     MenuCard {
@@ -50,7 +47,6 @@ struct SettingsView: View {
                     }
                     VStack(spacing: 5) {
                         VersionLine()
-                        SignatureLine()
                     }
                 }
                 .padding(.horizontal, 24)
@@ -58,14 +54,12 @@ struct SettingsView: View {
                 .padding(.bottom, 24)
             }
             .background(Theme.paper)
-            .bottomBar()
             .rootBar(T("设置", "Settings"), width: 760)
         }
         // These dialogs hang on the outermost level so inner pages can trigger them too
             .confirmationDialog(T("清空背诵记录？", "Reset study progress?"), isPresented: $confirmReset, titleVisibility: .visible) {
                 Button(T("清空", "Reset"), role: .destructive) {
                     store.resetProgress()
-                    Reminder.reschedule(store)
                 }
             } message: {
                 Text(T("所有词的复习等级和日程会清空，划掉的熟词和筛词结果保留。", "All review levels and schedules will be cleared. Crossed-off words and sifting results are kept."))
@@ -83,9 +77,7 @@ struct SettingsView: View {
                                 isPresented: Binding(get: { restoring != nil }, set: { if !$0 { restoring = nil } }),
                                 titleVisibility: .visible, presenting: restoring) { b in
                 Button(T("恢复", "Restore"), role: .destructive) {
-                    BackupCenter.shared.adopt(b)
                     store.restore(b)
-                    Reminder.reschedule(store)
                     BackupCenter.shared.run(store, force: true)
                     restoring = nil
                     msg = T("恢复好了，进度回到了 \(b.when) 的样子。", "Restored. Your progress is back to how it was on \(b.when).")
@@ -99,7 +91,6 @@ struct SettingsView: View {
                 ImportPreview(book: b) { name in
                     pending = nil
                     store.addBook(name: name, chapters: b.chapters, id: b.shelfID)
-                    Reminder.reschedule(store)
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                         msg = T("已经换成「\(name)」。先去「词库 → 筛词」把认识的词划掉，留下的再背。",
                                 "Switched to “\(name)”. Go to Words → Sift first to cross off the words you already know.")
@@ -111,7 +102,6 @@ struct SettingsView: View {
                                 titleVisibility: .visible, presenting: deleting) { b in
                 Button(T("删除「\(store.displayName(b))」", "Delete “\(store.displayName(b))”"), role: .destructive) {
                     store.deleteBook(b.id)
-                    Reminder.reschedule(store)
                     deleting = nil
                 }
             } message: { _ in
@@ -151,7 +141,6 @@ struct SettingsView: View {
                 Button {
                     guard b.id != store.shelf.active else { return }
                     store.switchBook(b.id)
-                    Reminder.reschedule(store)
                 } label: {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {

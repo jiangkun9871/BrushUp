@@ -22,11 +22,11 @@ zh=dict(lang='zh-Hans',r='',url=U,other='en/',otherlang='en',othername='English'
   ('换手机或者重装，进度会丢吗？','打开了自动备份就不会。词书、进度、难词和学习记录都存在你的 iCloud 云盘里，保留最近 10 天。在新手机上装好以后，选回同一个位置就能恢复。'),
   ('不联网能用吗？','能。背诵、发音和示例词书都不用联网。导入的词书会去维基词典查例句，查到后存在设备上；没有网时，还没查过的词就没有例句。'),
   ('要花钱吗？','Mac 版用于个人学习和其他非商业用途是免费的，没有广告，也没有内购。需要商用，请先联系作者取得授权。'),
-  ('iPhone 版什么时候有？',f'正在准备，时间还没定。会用 Xcode 的话，现在就可以<a href="{G}/tree/zh-Hans#zh-hans-build">自己安装</a>。')],
+  ('iPhone 版什么时候有？',f'正在准备，时间还没定。')],
  dh='词书和进度都是你的',pair=[('用自己的词书','从 Excel、CSV 或 TXT 导入，应用会自动找出形近、音近和意近的词。也可以在应用里下载中考到 GRE 的词书。'),('不用注册账号','没有账号，也没有服务器。进度通过你自己的 iCloud 云盘，在 iPhone 和 Mac 之间合并。')],
  ih='安装 Mac 版',ol=['双击打开下载的 DMG 文件','把“刷百遍”拖进“应用程序”','从“应用程序”里打开它。系统询问时，点“打开”'],i2='也可以用 Homebrew 安装',i2p='在终端里运行：',i2q='以后更新，运行：',
  soon='iPhone 版', soon2='即将推出',
- iphone=f'iPhone 版目前没有上架 App Store，需要用 Xcode 自己安装，见<a href="{G}/tree/zh-Hans#zh-hans-build">安装说明</a>。',
+ iphone='iPhone 版正在准备，还没有上架 App Store。',
  lic='© 2026 Kun Jiang，非商业用途可免费使用',fl=[('源代码',G+'/tree/zh-Hans'),('更新记录（英文）',G+'/blob/main/CHANGELOG.md'),('反馈问题',G+'/issues'),('许可（英文）',G+'/blob/main/LICENSE.md'),('隐私政策','privacy.html')])
 en=dict(lang='en',r='../',url=U+'en/',other='../',otherlang='zh-Hans',othername='中文',title='BrushUp: vocabulary for iPhone and Mac',
  desc='BrushUp turns a word book into a daily plan and tests each word by sight, by ear and by spelling. Download it for Mac; no account needed.',name='BrushUp',get='Download',
@@ -46,11 +46,11 @@ en=dict(lang='en',r='../',url=U+'en/',other='../',otherlang='zh-Hans',othername=
   ('Will I lose my progress on a new phone?','Not if automatic backup is on. Your word books, progress, hard words and study log are kept in your iCloud Drive for the last 10 days of use. Install the app on the new phone and choose the same place to restore.'),
   ('Does it work offline?','Yes. Studying, speech and the sample book need no connection. For books you import, example sentences come from Wiktionary and are then kept on the device; a word not looked up yet has no example until you are online.'),
   ('Does it cost anything?','The Mac app is free for personal use, study and other noncommercial purposes, with no ads and no in-app purchases. For commercial use, please ask for a licence first.'),
-  ('When is the iPhone version coming?',f'It is being prepared, and there is no date yet. If you use Xcode, you can <a href="{G}#build-from-source">build it yourself</a> today.')],
+  ('When is the iPhone version coming?',f'It is being prepared, and there is no date yet.')],
  dh='Your word books, your progress',pair=[('Bring your own books','Import from Excel, CSV or TXT, and the app finds words that look, sound or mean alike. Lists for exams up to GRE can be downloaded in the app.'),('No account','There is no sign-up and no server. Progress moves between iPhone and Mac through your own iCloud Drive.')],
  ih='Install on a Mac',ol=['Double-click the DMG file to open it','Drag the app, 刷百遍, to Applications','Open it from Applications. If macOS asks, click Open'],i2='Or install with Homebrew',i2p='Run in Terminal:',i2q='To update later:',
  soon='iPhone', soon2='Coming soon',
- iphone=f"The iPhone version isn't on the App Store yet. You can <a href=\"{G}#build-from-source\">build it with Xcode</a>.",
+ iphone="The iPhone version is being prepared and isn't on the App Store yet.",
  lic='© 2026 Kun Jiang. Free for noncommercial use',fl=[('Source code',G),('Changelog',G+'/blob/main/CHANGELOG.md'),('Report a problem',G+'/issues'),('Licence',G+'/blob/main/LICENSE.md'),('Privacy','privacy.html')])
 ICON = '<svg viewBox="0 0 28 24" width="28" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg>'
 MAC = ICON % '<rect x="5" y="4" width="18" height="12.5" rx="2"/><path d="M2 20h24"/>'

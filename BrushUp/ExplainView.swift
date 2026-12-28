@@ -16,18 +16,17 @@ enum KeyBox {
         q[kSecReturnData as String] = true
         var r: AnyObject?
         if SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess, let d = r as? Data, let s = String(data: d, encoding: .utf8) { return s }
-        return MAC ? ((try? String(contentsOf: file, encoding: .utf8)) ?? "") : ""
+        return ((try? String(contentsOf: file, encoding: .utf8)) ?? "")
     }
 
     @discardableResult static func save(_ key: String) -> Bool {
         SecItemDelete(base as CFDictionary)
-        if MAC { try? FileManager.default.removeItem(at: file) }
+        try? FileManager.default.removeItem(at: file)
         guard !key.isEmpty else { return true }
         var q = base
         q[kSecValueData as String] = Data(key.utf8)
         q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         if SecItemAdd(q as CFDictionary, nil) == errSecSuccess { return true }
-        guard MAC else { return false }
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         return FileManager.default.createFile(atPath: file.path, contents: Data(key.utf8), attributes: [.posixPermissions: 0o600])
     }

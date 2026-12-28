@@ -52,7 +52,7 @@ struct SimilarBookView: View {
                     ForEach(words) { it in
                         NotebookRow(it: it)
                             .environmentObject(store)
-                            .padding(.vertical, MAC ? 14 : 10)
+                            .padding(.vertical, 14)
                             .listRowBackground(Theme.paper)
                     }
                 }
@@ -69,7 +69,7 @@ struct SimilarBookView: View {
                 Section {
                     ForEach(groups) { g in
                         SimilarGroupRow(group: g)
-                            .padding(.vertical, MAC ? 12 : 6)
+                            .padding(.vertical, 12)
                             .listRowBackground(Theme.paper)
                     }
                 }
@@ -84,9 +84,9 @@ struct SimilarBookView: View {
                     Label(T("练一练", "Practise"), systemImage: "checklist").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(PrimaryButton())
-                .padding(.horizontal, MAC ? 24 : 16)
+                .padding(.horizontal, 24)
                 .padding(.top, 8)
-                .padding(.bottom, MAC ? 24 : 8)
+                .padding(.bottom, 24)
                 .background(Theme.paper)
             }
         }

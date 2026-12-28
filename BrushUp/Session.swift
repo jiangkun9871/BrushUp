@@ -588,7 +588,6 @@ final class SessionModel: ObservableObject {
             finished = true
             if wasLive && !checked { Feedback.done(store.data.settings) }      // the celebration card plays the sound when the check-in is earned
             store.saveNow()
-            Reminder.reschedule(store)
             return
         }
         cur = queue.removeFirst()
@@ -1024,54 +1023,5 @@ final class Speaker: NSObject {
         let v = all.max(by: { rank($0) < rank($1) }) ?? AVSpeechSynthesisVoice(language: lang)
         voiceCache[lang] = v
         return v
-    }
-}
-
-/// Daily reminder: works out from the forgetting curve how many words to review on each of the next 7 days
-enum Reminder {
-    static let prefix = "brushup-remind-"
-
-    static func requestAuth(_ done: @escaping (Bool) -> Void) {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in
-            DispatchQueue.main.async { done(ok) }
-        }
-    }
-
-    static func reschedule(_ store: Store) {
-        guard !MAC else { return }      // Only the phone reminds, otherwise both devices ring at once
-        Signature.remind()
-        let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: (0..<14).map { prefix + "\($0)" })
-        guard store.data.settings.remind else { return }
-        let t = Day.today
-        let mins = store.data.settings.remindMin
-        let dues: [Int] = store.data.prog.values.compactMap { p in
-            (p.count >= 6 && p[0] == St.learn) ? p[2] : nil
-        }
-        let elig = store.eligibleNew().count
-        let daily = store.data.settings.daily
-        let now = Date()
-        for i in 0..<7 {
-            let day = t + i
-            guard let fire = Day.localDate(day: day, minutes: mins), fire > now else { continue }
-            let cap = store.data.settings.revMax, all = dues.filter { $0 <= day }.count
-            let dueN = i == 0 ? store.reviewLeft : (cap > 0 ? min(all, cap) : all)
-            let newN = min(elig, max(0, daily - (i == 0 ? store.todayNew : 0)))
-            let content = UNMutableNotificationContent()
-            content.title = T("刷百遍", "BrushUp")
-            if dueN > 0 {
-                content.body = T("今天有 \(dueN) 个词要复习" + (newN > 0 ? "，还有 \(newN) 个新词" : ""),
-                                 "\(dueN) words to review today" + (newN > 0 ? ", plus \(newN) new words" : ""))
-            } else if newN > 0 {
-                content.body = T("今天没有到期的词，可以学 \(newN) 个新词",
-                                 "No reviews due today. \(newN) new words are ready to learn.")
-            } else {
-                continue
-            }
-            content.sound = .default
-            let comps = Day.local.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
-            let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
-            center.add(UNNotificationRequest(identifier: prefix + "\(i)", content: content, trigger: trigger))
-        }
     }
 }
