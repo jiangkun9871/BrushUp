@@ -27,5 +27,5 @@ codesign --sign "$cert" --timestamp "$dmg"
 notarise "$dmg"; xcrun stapler staple -q "$dmg"
 sha=$(shasum -a 256 "$dmg" | cut -d' ' -f1)
 sed -i '' "s/^  version \".*\"/  version \"$v\"/; s/^  sha256 \".*\"/  sha256 \"$sha\"/" Casks/brushup.rb
-python3 tools/site.py "$v"
+"${PYTHON:-python3}" tools/site.py "$v"
 tools/check-release.sh "$dmg"

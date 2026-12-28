@@ -254,4 +254,4 @@ Other parts have their own terms:
 
 - `words.json` and `examples.json` were written for this project and are covered by the same licence. Word books you import stay yours; please check that you may use them.
 - Examples and definitions looked up online come from [Wiktionary](https://en.wiktionary.org), under CC BY-SA 4.0.
-- The bundled Chinese typeface is a subset of Noto Serif SC, under the [SIL Open Font License 1.1](licenses/OFL-1.1.txt). The English wordmark is drawn from Nunito, under the same licence.
+- The bundled Chinese typeface is a subset of Noto Serif SC, also used on the website, under the [SIL Open Font License 1.1](licenses/OFL-1.1.txt). The English wordmark is drawn from Nunito, under the same licence.
