@@ -201,6 +201,7 @@ extension AppData {
 extension Settings {
     mutating func takeShared(_ o: Settings) {
         daily = o.daily
+        revMax = o.revMax
         accent = o.accent
         order = o.order
         lang = o.lang
@@ -210,7 +211,7 @@ extension Settings {
 
     /// Whether the synced settings are the same
     func sameShared(_ o: Settings) -> Bool {
-        daily == o.daily && accent == o.accent && order == o.order && lang == o.lang && hardMin == o.hardMin && slowSec == o.slowSec
+        daily == o.daily && revMax == o.revMax && accent == o.accent && order == o.order && lang == o.lang && hardMin == o.hardMin && slowSec == o.slowSec
     }
 }
 

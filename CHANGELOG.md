@@ -2,6 +2,18 @@
 
 Newest first. The version is shown at the bottom of the Settings page.
 
+## 1.6 (2026-12-28)
+
+- A daily limit for reviews: Settings → Study → Most reviews per day. After missed days the words most easily forgotten come first and the rest move to the next days, instead of all landing on one. Finishing the day's share is enough to check in, and more can be reviewed after that. The forecast takes the limit into account. Without a limit nothing changes. The limit syncs between devices; both need this version. Tests for these rules are in `tools/tests`.
+- iPhone: the top row of the study page has just Close, the progress and one ⋯ button. Hard word, cross off, spelling and listening are in its menu. A dot on it means spelling or listening is on, and a small flame on the card marks a hard word. The Mac has room and keeps its buttons.
+- iPhone: the answer shows the meanings and the example. The explanation, look-alikes and similar words are folded into one line that says what is there; a tap opens them.
+- Hard words, slow answers and words that come back are amber instead of red.
+- Home: buttons that did nothing (“None left”, “All done”) are gone and the other one takes the whole row. “50 more”, “Learn 10 more new words” and the like now look like buttons.
+- With Reduce Motion on, cards on the study page and questions on the practice page fade instead of sliding.
+- Marked words are looked up inside the app, without a shortcut. Enter a key for DeepSeek, or another service with the same format, in Settings → Word look-up. Then a tap on the book brings the explanation to the back of the card and the notebook within seconds. The key stays on the device and is never backed up or synced. The two steps for the Shortcuts app are gone.
+- While a card slides, the scroll bar no longer travels with it. It is hidden on the study page.
+- Fixed: with a thousand or more reviews due, the numbers on the home page pushed it wider than the window. They now shrink to fit.
+
 ## 1.5 (2026-12-23)
 
 - Words can be explained by a shortcut. While studying, the book next to a word just marks it. When the app is closed, a shortcut named “Word notes” (辨析 in Chinese) can take the marked words in the background and hand back a text for each, about that word alone: what it means at heart, how it is used, common phrases, an example, what to watch out for. The texts appear in the notebook, on the back of the card, and on the Mac. The app adds the two steps this needs to Shortcuts: Get words to explain, and Keep the explanations.

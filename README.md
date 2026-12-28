@@ -16,9 +16,18 @@
 ![No dependencies](https://img.shields.io/badge/dependencies-none-1E2D6B)
 [![Licence: PolyForm Noncommercial](https://img.shields.io/badge/licence-PolyForm%20NC-1E2D6B)](LICENSE.md)
 
-[Features](#features) &nbsp;|&nbsp; [Method](#method) &nbsp;|&nbsp; [Architecture](#architecture) &nbsp;|&nbsp; [Getting started](#getting-started) &nbsp;|&nbsp; [Changelog](CHANGELOG.md)
+[News](#news) &nbsp;|&nbsp; [Features](#features) &nbsp;|&nbsp; [Method](#method) &nbsp;|&nbsp; [Architecture](#architecture) &nbsp;|&nbsp; [Getting started](#getting-started) &nbsp;|&nbsp; [Changelog](CHANGELOG.md)
 
 </div>
+
+## News
+
+- **28 Dec 2026 · 1.6** A calmer study page on iPhone: one ⋯ menu in the top row, and answers that open with just the meanings and the example. Hard words are amber instead of red, and Reduce Motion is respected.
+- **28 Dec 2026 · 1.6** Missed a few days? Set a daily limit and the reviews that piled up are spread over the next days, the most easily forgotten first.
+- **28 Dec 2026 · 1.6** Marked words are looked up inside the app, with your own key for DeepSeek or a similar service.
+- **23 Dec 2026 · 1.4, 1.5** A notebook for words to read closely, and better groups of words that look or sound alike.
+
+Every version is in the [changelog](CHANGELOG.md).
 
 ## Overview
 
@@ -57,7 +66,7 @@ A sample book of 60 words is included, with meanings and examples written for th
   <tr valign="top">
     <td><b>Compare</b><br>Words that look, sound or mean much the same, side by side, with quizzes. Words you know well leave by themselves. A notebook keeps the ones to read closely.</td>
     <td><b>Stats</b><br>Study history, recognition rate and a review forecast.</td>
-    <td><b>Check-in</b><br>A day counts once its reviews and new words are done.</td>
+    <td><b>Check-in</b><br>A day counts once its reviews and new words are done. A daily limit spreads the reviews left from missed days.</td>
     <td><b>Dark mode</b><br>Its own set of colours, not an inverted copy.</td>
   </tr>
 </table>
@@ -190,8 +199,8 @@ BrushUp/
 ├── Similar.swift              Words that look alike and similar meanings
 ├── Alike.swift                How alike two words are in sound and spelling
 ├── Notebook.swift             The meaning notebook
-├── Explain.swift              Words out to a shortcut and its answer back
-├── ExplainView.swift          Pages for the answer
+├── Explain.swift              What a word look-up sends and gets back
+├── ExplainView.swift          Looking words up, and its settings
 ├── MixQuiz.swift              Comparison quizzes
 ├── StatsView.swift            Charts
 ├── Backup.swift, Sync.swift   iCloud Drive backup and merging
@@ -199,6 +208,7 @@ BrushUp/
 ├── Mac.swift                  Sidebar, keyboard and window
 └── Theme.swift, Flat.swift    Colours, type and controls
 tools/
+├── tests/                     Checks for the daily review limit
 └── load-simulation/           Simulation behind the load smoothing figures
 ```
 

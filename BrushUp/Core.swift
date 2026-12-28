@@ -51,6 +51,59 @@ func reviewOrder(_ ws: [(k: String, p: [Int])], _ t: Int) -> [String] {
 }
 let LIST_N = 150
 
+/// How many reviews are left today under a daily limit; the rest wait for the next days. cap 0 = no limit.
+/// again: words already answered today that haven't passed yet. They were counted when first answered, so they always have to be finished.
+/// done: words reviewed so far today
+func reviewShare(due: Int, again: Int, done: Int, cap: Int) -> Int {
+    guard cap > 0 else { return due }
+    return again + min(max(0, due - again), max(0, cap - done))
+}
+
+/// Estimates the reviews of the next n days from the words being learned and the new words planned for each day.
+/// keep: share of reviews recognised; words missed return the next day. cap: daily limit, 0 = none; what is over it moves to the next day.
+/// done and again as in reviewShare. rev = reviews done each day, held = words still waiting when the day ends
+func planReviews(_ words: [[Int]], new nw: [Int], today t: Int, keep: Double, cap: Int = 0, done: Int = 0, again: Int = 0) -> (rev: [Int], held: [Int]) {
+    let n = nw.count, size = n + INTERVALS[MAX_LV] + SPREAD[MAX_LV] + 2
+    var cnt = [[Double]](repeating: [Double](repeating: 0, count: MAX_LV + 1), count: size)
+    var load = [Double](repeating: 0, count: size)
+    func put(_ d: Int, _ lv: Int, _ c: Double) {
+        guard d < size else { return }
+        cnt[d][lv] += c
+        load[d] += c
+    }
+    for p in words where p.count >= 6 && p[0] == St.learn {
+        put(max(p[2] - t, 0), min(max(1, p[1]), MAX_LV), 1)
+    }
+    for (i, q) in nw.enumerated() where q > 0 {
+        // About half of new words are known at first sight: those start at level 2 and return in two days; the other half return the next day
+        put(i + 1, 1, Double(q) / 2)
+        put(i + 2, 2, Double(q) / 2)
+    }
+    var rev = [Int](repeating: 0, count: n), held = rev
+    for d in 0..<n {
+        var room = Double.infinity
+        if cap > 0 { room = d == 0 ? Double(max(0, cap - done) + again) : Double(cap) }
+        var sum = 0.0, over = 0.0
+        for lv in 1...MAX_LV where cnt[d][lv] > 0 {     // low levels first: they are the most easily forgotten
+            let c = min(cnt[d][lv], room), rest = cnt[d][lv] - c
+            room -= c
+            sum += c
+            over += rest
+            if rest > 0 { put(d + 1, lv, rest) }
+            guard c > 0 else { continue }
+            put(d + 1, 1, c * (1 - keep))
+            guard lv < MAX_LV else { continue }
+            for _ in 0..<8 {        // Split into portions, each going to the emptiest of the allowed days
+                let x = spreadDay(d + INTERVALS[lv + 1], lv + 1) { $0 > d && $0 < size ? load[$0] : .infinity }
+                put(x, lv + 1, c * keep / 8)
+            }
+        }
+        rev[d] = Int(sum.rounded())
+        held[d] = Int(over.rounded())
+    }
+    return (rev, held)
+}
+
 // Hard words: collected automatically once the difficulty score reaches the threshold (HARD_MIN by default, adjustable);
 // recognised at first sight on HARD_PASS days of focus practice, they leave the list
 let HARD_MIN = 6
@@ -249,6 +302,7 @@ struct Chapter: Codable, Equatable {
 
 struct Settings: Codable, Equatable {
     var daily = 40
+    var revMax = 0           // most reviews a day, 0 = no limit; the rest move to the next days
     var accent = "uk"
     var auto = true
     var frontEx = true
@@ -271,17 +325,18 @@ struct Settings: Codable, Equatable {
     var earRev = false
     var earFocus = false
     var earSent = true          // after the word, read the example sentence too
-    /// Give words in the notebook to the shortcut when it asks for them (see Explain). Phone only
+    /// Look words in the notebook up as they are marked (see Explain)
     var explain = true
 
     enum CodingKeys: String, CodingKey {
-        case daily, accent, auto, frontEx, order, blur, remind, remindMin, sfx, haptic, lang, hardMin, slowSec, spellNew, spellRev, spellFocus, spellGroup, earRev, earFocus, earSent, explain
+        case daily, revMax, accent, auto, frontEx, order, blur, remind, remindMin, sfx, haptic, lang, hardMin, slowSec, spellNew, spellRev, spellFocus, spellGroup, earRev, earFocus, earSent, explain
     }
     init() {}
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         let def = Settings()
         daily = (try? c.decode(Int.self, forKey: .daily)) ?? def.daily
+        revMax = max(0, (try? c.decode(Int.self, forKey: .revMax)) ?? def.revMax)
         accent = (try? c.decode(String.self, forKey: .accent)) ?? def.accent
         auto = (try? c.decode(Bool.self, forKey: .auto)) ?? def.auto
         frontEx = (try? c.decode(Bool.self, forKey: .frontEx)) ?? def.frontEx
@@ -409,7 +464,7 @@ struct AppData: Codable {
     var revs: [String: [Int]] = [:]
     /// The meaning notebook, words added by hand to read closely: when each was added (seconds since 1970), or, negative, when it was taken out
     var notebook: [String: Int] = [:]
-    /// Explanations that came back from the shortcut (see Explain): word → [text, when (seconds since 1970)]
+    /// Explanations of the marked words (see Explain): word → [text, when (seconds since 1970)]
     var notes: [String: [String]] = [:]
     /// Checked-in days (that day's reviews and new words were all finished)
     var checks: [Int] = []

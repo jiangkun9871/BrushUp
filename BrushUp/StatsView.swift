@@ -555,8 +555,8 @@ struct ForecastCard: View {
             .sensoryFeedback(.selection, trigger: sel) { _, new in new != nil }
             .frame(height: 200)
             .onChange(of: days) { _, _ in sel = nil }
-            Text(T("按你的认识率 \(Int((store.recall * 100).rounded()))% 估算，已经算上错开高峰。点图上某一天看数字，横着滑可以逐天看。",
-                   "Based on your recall rate of \(Int((store.recall * 100).rounded()))%, with busy days spread out. Tap a day to see its numbers, or slide across to go day by day."))
+            Text(T("按你的认识率 \(Int((store.recall * 100).rounded()))% 估算，已经算上错开高峰\(store.data.settings.revMax > 0 ? "和每天 \(store.data.settings.revMax) 个的复习上限" : "")。点图上某一天看数字，横着滑可以逐天看。",
+                   "Based on your recall rate of \(Int((store.recall * 100).rounded()))%, with busy days spread out\(store.data.settings.revMax > 0 ? " and at most \(store.data.settings.revMax) reviews a day" : ""). Tap a day to see its numbers, or slide across to go day by day."))
                 .font(.caption)
                 .foregroundStyle(Theme.sub)
         }

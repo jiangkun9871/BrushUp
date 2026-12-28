@@ -26,8 +26,8 @@ struct HardWordsView: View {
             if list.isEmpty {
                 Section {
                     ContentUnavailableView(T("还没有难词", "No hard words yet"), systemImage: "flame",
-                                           description: Text(T("背的时候反复忘、反复只对一半的词，会自动收到这里。也可以在背诵页点火苗图标手动加。",
-                                                               "Words you keep forgetting or feel unsure about will collect here. You can also add one with the flame button while studying.")))
+                                           description: Text(T("背的时候反复忘、反复只对一半的词，会自动收到这里。也可以在背诵页\(MAC ? "点火苗图标" : "点右上角的 ⋯")手动加。",
+                                                               "Words you keep forgetting or feel unsure about will collect here. You can also add one with \(MAC ? "the flame button" : "the ⋯ button") while studying.")))
                         .listRowBackground(Theme.paper)
                         .listRowSeparator(.hidden)
                 }
@@ -101,7 +101,7 @@ struct HardWordsView: View {
                 Spacer(minLength: 8)
                 Text(stats(h))
                     .font(.caption)
-                    .foregroundStyle(h.lapses > 0 || h.slow > 0 ? Theme.red : Theme.sub)
+                    .foregroundStyle(h.lapses > 0 || h.slow > 0 ? Theme.hard : Theme.sub)
                     .monospacedDigit()
                 NoteButton(store: store, k: h.item.k, size: 30, ring: false)
             }
