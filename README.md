@@ -16,13 +16,13 @@
 ![No dependencies](https://img.shields.io/badge/dependencies-none-1E2D6B)
 [![Licence: PolyForm Noncommercial](https://img.shields.io/badge/licence-PolyForm%20NC-1E2D6B)](LICENSE.md)
 
-[News](#news) &nbsp;|&nbsp; [Features](#features) &nbsp;|&nbsp; [Method](#method) &nbsp;|&nbsp; [Architecture](#architecture) &nbsp;|&nbsp; [Getting started](#getting-started) &nbsp;|&nbsp; [Changelog](CHANGELOG.md)
+[News](#news) &nbsp;|&nbsp; [Quick start](#quick-start) &nbsp;|&nbsp; [Features](#features) &nbsp;|&nbsp; [Method](#method) &nbsp;|&nbsp; [Architecture](#architecture) &nbsp;|&nbsp; [Build from source](#build-from-source) &nbsp;|&nbsp; [Changelog](CHANGELOG.md)
 
 </div>
 
 ## News
 
-- **28 Dec 2026 · 1.6** The Mac app can be [downloaded](https://github.com/jiangkun9871/BrushUp/releases/latest), no Xcode needed, or installed with [Homebrew](#getting-started).
+- **28 Dec 2026 · 1.6** The Mac app can be [downloaded](https://github.com/jiangkun9871/BrushUp/releases/latest), no Xcode needed, or installed with [Homebrew](#quick-start).
 - **28 Dec 2026 · 1.6** A calmer study page on iPhone: one ⋯ menu in the top row, and answers that open with just the meanings and the example. Hard words are amber instead of red, and Reduce Motion is respected.
 - **28 Dec 2026 · 1.6** Missed a few days? Set a daily limit and the reviews that piled up are spread over the next days, the most easily forgotten first.
 - **28 Dec 2026 · 1.6** Marked words are looked up inside the app, with your own key for DeepSeek or a similar service.
@@ -35,6 +35,34 @@ Every version is in the [changelog](CHANGELOG.md).
 BrushUp (刷百遍) turns a word book into a daily plan. It decides which words to review, on which day and in which order, and tests each one by sight, by ear and by spelling. Progress moves between iPhone and Mac through a folder in iCloud Drive, so there is no account and no server.
 
 A sample book of 60 words is included, with meanings and examples written for this project. Import your own word books from Excel, CSV or TXT; the app then finds words in them that look alike, sound alike or have similar meanings by itself.
+
+## Quick start
+
+The Mac app needs macOS 14 or later and runs on Apple silicon and Intel.
+
+**Install with Homebrew**
+
+```bash
+brew tap jiangkun9871/brushup https://github.com/jiangkun9871/BrushUp
+brew install --cask jiangkun9871/brushup/brushup
+```
+
+**Or download it**
+
+Get `BrushUp-…-mac.zip` from [Releases](https://github.com/jiangkun9871/BrushUp/releases/latest), unzip it and move the app to Applications.
+
+**The first time you open it**
+
+The app isn't notarised by Apple, so macOS blocks it once, whichever way you installed it. Try to open it, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
+
+**Update or remove (Homebrew)**
+
+```bash
+brew upgrade --cask brushup      # Update to the newest version
+brew uninstall --cask brushup    # Remove the app; your progress stays
+```
+
+**On an iPhone**, the app has to be built with Xcode: see [Build from source](#build-from-source).
 
 ## Features
 
@@ -166,18 +194,7 @@ where $s$ is the number of slow answers (over five seconds by default). A word j
 
 **Sync without conflicts.** Each device writes only its own file and reads the files of the others, so two devices never edit the same file. Progress is merged word by word, and the later change wins. Where no time is recorded, both devices apply the same fixed comparison and reach the same result. Study logs are kept per device and added up for display, so nothing is counted twice.
 
-## Getting started
-
-**Just want the Mac app?** Download it from [Releases](https://github.com/jiangkun9871/BrushUp/releases/latest), unzip it and move it to Applications. It needs macOS 14 or later and runs on Apple silicon and Intel. The app isn't notarised by Apple, so macOS blocks it the first time: try to open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
-
-Or install it with Homebrew (the first-time step is the same):
-
-```bash
-brew tap jiangkun9871/brushup https://github.com/jiangkun9871/BrushUp
-brew install --cask jiangkun9871/brushup/brushup
-```
-
-The iPhone version has to be built with Xcode, as below.
+## Build from source
 
 **Requirements:** a Mac with Xcode, and iOS 17 or later for the iPhone version.
 
