@@ -20,19 +20,21 @@
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
+<div class="top">
 <header><div class="wrap">
 <a class="name" href="./"><img src="images/icon.png" alt="" width="36" height="36">刷百遍</a>
 <a href="en/" lang="en" hreflang="en">English</a>
 <a href="https://github.com/jiangkun9871/BrushUp">GitHub</a>
 </div></header>
-<main>
 <div class="wrap hero">
-<h1>把一本词书，<wbr>变成每天的计划</h1>
+<h1>把一本词书，<wbr>变成<em>每天的计划</em></h1>
 <p class="lead">今天该复习哪些词，刷百遍替你排好，再从认、听、拼三方面来考。</p>
 <div class="act"><a class="btn" href="https://github.com/jiangkun9871/BrushUp/releases/download/1.7.1/BrushUp-1.7.1.dmg">下载 Mac 版</a></div>
 <p class="small">版本 1.7.1，需要 macOS 14 或更高版本，Apple 芯片和 Intel 都能用</p>
 <img class="shot" src="images/mac.webp" width="1676" height="985" alt="Mac 和 iPhone 上的刷百遍，两边显示同样的今日复习数、新词数和连续天数">
 </div>
+</div>
+<main>
 <section class="wrap demo">
 <img src="images/demo.svg" width="438" height="906" alt="在手机上背单词：点开一个不认识的词，左滑一个认识的词，再把它拼出来">
 <div><h2>每个词，三种动作</h2>
@@ -46,13 +48,13 @@
 <h2>记得越牢，隔得越久</h2>
 <p class="lead">每个词有七个等级，等级决定隔几天再复习。同一天学的词会错开到期，不会都挤在一天。</p>
 <ol class="levels">
-<li><span><b>1</b>天</span><i style="--d:1"></i></li>
-<li><span><b>2</b>天</span><i style="--d:2"></i></li>
-<li><span><b>4</b>天</span><i style="--d:4"></i></li>
-<li><span><b>7</b>天</span><i style="--d:7"></i></li>
-<li><span><b>15</b>天</span><i style="--d:15"></i></li>
-<li><span><b>30</b>天</span><i style="--d:30"></i></li>
-<li><span><b>60</b>天</span><i style="--d:60"></i></li>
+<li><span class="dots" aria-hidden="true"><u></u><s></s><s></s><s></s><s></s><s></s><s></s></span><span><b>1</b>天</span><i style="--d:1"></i></li>
+<li><span class="dots" aria-hidden="true"><u></u><u></u><s></s><s></s><s></s><s></s><s></s></span><span><b>2</b>天</span><i style="--d:2"></i></li>
+<li><span class="dots" aria-hidden="true"><u></u><u></u><u></u><s></s><s></s><s></s><s></s></span><span><b>4</b>天</span><i style="--d:4"></i></li>
+<li><span class="dots" aria-hidden="true"><u></u><u></u><u></u><u></u><s></s><s></s><s></s></span><span><b>7</b>天</span><i style="--d:7"></i></li>
+<li><span class="dots" aria-hidden="true"><u></u><u></u><u></u><u></u><u></u><s></s><s></s></span><span><b>15</b>天</span><i style="--d:15"></i></li>
+<li><span class="dots" aria-hidden="true"><u></u><u></u><u></u><u></u><u></u><u></u><s></s></span><span><b>30</b>天</span><i style="--d:30"></i></li>
+<li><span class="dots" aria-hidden="true"><u></u><u></u><u></u><u></u><u></u><u></u><u></u></span><span><b>60</b>天</span><i style="--d:60"></i></li>
 </ol>
 </section>
 <section class="wrap">
@@ -73,6 +75,7 @@
 </div>
 </section>
 <section class="wrap" id="install">
+<div class="panel">
 <h2>安装 Mac 版</h2>
 <ol class="how"><li>双击打开下载的 DMG 文件</li><li>把“刷百遍”拖进“应用程序”</li><li>从“应用程序”里打开它。系统询问时，点“打开”</li></ol>
 <a class="btn" href="https://github.com/jiangkun9871/BrushUp/releases/download/1.7.1/BrushUp-1.7.1.dmg">下载 Mac 版</a>
@@ -84,6 +87,7 @@ brew install --cask jiangkun9871/brushup/brushup</code></pre>
 <pre><code>brew upgrade --cask brushup</code></pre>
 </details>
 <p class="phone-note">iPhone 版目前没有上架 App Store，需要用 Xcode 自己安装，见<a href="https://github.com/jiangkun9871/BrushUp/tree/zh-Hans#zh-hans-build">安装说明</a>。</p>
+</div>
 </section>
 </main>
 <footer><div class="wrap"><span>© 2026 Kun Jiang，非商业用途可免费使用</span>

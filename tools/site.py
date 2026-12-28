@@ -6,7 +6,7 @@ V=sys.argv[1]; G='https://github.com/jiangkun9871/BrushUp'; U='https://jiangkun9
 D=f'{G}/releases/download/{V}/BrushUp-{V}.dmg'
 zh=dict(lang='zh-Hans',r='',url=U,other='en/',otherlang='en',othername='English',title='刷百遍：iPhone 和 Mac 上的背单词应用',
  desc='刷百遍把一本词书变成每天的计划，从认、听、拼三方面来考。Mac 版可以直接下载，不用注册账号。',name='刷百遍',get='下载',
- h1='把一本词书，<wbr>变成每天的计划',lead='今天该复习哪些词，刷百遍替你排好，再从认、听、拼三方面来考。',
+ h1='把一本词书，<wbr>变成<em>每天的计划</em>',lead='今天该复习哪些词，刷百遍替你排好，再从认、听、拼三方面来考。',
  b1='下载 Mac 版',req=f'版本 {V}，需要 macOS 14 或更高版本，Apple 芯片和 Intel 都能用',
  macalt='Mac 和 iPhone 上的刷百遍，两边显示同样的今日复习数、新词数和连续天数',
  demoalt='在手机上背单词：点开一个不认识的词，左滑一个认识的词，再把它拼出来',demoh='每个词，三种动作',
@@ -20,7 +20,7 @@ zh=dict(lang='zh-Hans',r='',url=U,other='en/',otherlang='en',othername='English'
  lic='© 2026 Kun Jiang，非商业用途可免费使用',fl=[('源代码',G+'/tree/zh-Hans'),('更新记录（英文）',G+'/blob/main/CHANGELOG.md'),('反馈问题',G+'/issues'),('许可（英文）',G+'/blob/main/LICENSE.md')])
 en=dict(lang='en',r='../',url=U+'en/',other='../',otherlang='zh-Hans',othername='中文',title='BrushUp: vocabulary for iPhone and Mac',
  desc='BrushUp turns a word book into a daily plan and tests each word by sight, by ear and by spelling. Download it for Mac; no account needed.',name='BrushUp',get='Download',
- h1='Turn a word book into a daily plan',lead='BrushUp works out which words are due today, then tests them by sight, by ear and by spelling.',
+ h1='Turn a word book into a <em>daily plan</em>',lead='BrushUp works out which words are due today, then tests them by sight, by ear and by spelling.',
  b1='Download for Mac',req=f'Version {V}, for macOS 14 or later on Apple silicon and Intel',
  macalt='BrushUp on Mac and iPhone, showing the same reviews, new words and day streak',
  demoalt='Studying on the phone: tapping a word that is not known, swiping one that is, then spelling it',demoh='Three moves for every word',
@@ -55,12 +55,12 @@ def page(t):
 <link rel="stylesheet" href="{r}site.css">
 </head>
 <body>
+<div class="top">
 <header><div class="wrap">
 <a class="name" href="./"><img src="{im}icon.png" alt="" width="36" height="36">{t['name']}</a>
 <a href="{t['other']}" lang="{t['otherlang']}" hreflang="{t['otherlang']}">{t['othername']}</a>
 <a href="{G}">GitHub</a>
 </div></header>
-<main>
 <div class="wrap hero">
 <h1>{t['h1']}</h1>
 <p class="lead">{t['lead']}</p>
@@ -68,6 +68,8 @@ def page(t):
 <p class="small">{t['req']}</p>
 <img class="shot" src="{im}mac.webp" width="1676" height="985" alt="{t['macalt']}">
 </div>
+</div>
+<main>
 <section class="wrap demo">
 <img src="{im}demo.svg" width="438" height="906" alt="{t['demoalt']}">
 <div><h2>{t['demoh']}</h2>
@@ -79,7 +81,7 @@ def page(t):
 <h2>{t['lh']}</h2>
 <p class="lead">{t['ll']}</p>
 <ol class="levels">
-{chr(10).join(f'<li><span><b>{d}</b>{"day" if d==1 and t["lang"]=="en" else t["unit"]}</span><i style="--d:{d}"></i></li>' for d in (1,2,4,7,15,30,60))}
+{chr(10).join(f'<li><span class="dots" aria-hidden="true">{"<u></u>"*n}{"<s></s>"*(7-n)}</span><span><b>{d}</b>{"day" if d==1 and t["lang"]=="en" else t["unit"]}</span><i style="--d:{d}"></i></li>' for n,d in enumerate((1,2,4,7,15,30,60),1))}
 </ol>
 </section>
 <section class="wrap">
@@ -96,6 +98,7 @@ def page(t):
 </div>
 </section>
 <section class="wrap" id="install">
+<div class="panel">
 <h2>{t['ih']}</h2>
 <ol class="how">{''.join(f'<li>{x}</li>' for x in t['ol'])}</ol>
 <a class="btn" href="{D}">{t['b1']}</a>
@@ -107,6 +110,7 @@ brew install --cask jiangkun9871/brushup/brushup</code></pre>
 <pre><code>brew upgrade --cask brushup</code></pre>
 </details>
 <p class="phone-note">{t['iphone']}</p>
+</div>
 </section>
 </main>
 <footer><div class="wrap"><span>{t['lic']}</span>
@@ -116,3 +120,19 @@ brew install --cask jiangkun9871/brushup/brushup</code></pre>
 </html>
 '''
 open('index.html','w').write(page(zh)); open('en/index.html','w').write(page(en))
+
+# The app's own Chinese typeface (Noto Serif SC, licenses/OFL-1.1.txt), cut down to the characters
+# on the pages. Needed only when the text has new characters: pip install fonttools brotli
+try:
+    from fontTools import subset
+    from fontTools.ttLib import TTFont
+except ImportError:
+    print('fonttools is missing: docs/fonts left as they were')
+else:
+    os.makedirs('fonts', exist_ok=True)
+    seen = {ord(c) for p in ('index.html', 'en/index.html') for c in open(p, encoding='utf-8').read() if ord(c) > 0x2000}
+    for weight in ('Medium', 'Bold'):
+        font = TTFont(f'../BrushUp/BrushUpSong-{weight}.ttf')
+        o = subset.Options(); o.flavor = 'woff2'; o.layout_features = ['kern', 'liga', 'lnum', 'locl']; o.name_IDs = ['*']
+        s = subset.Subsetter(o); s.populate(unicodes=seen); s.subset(font)
+        font.flavor = 'woff2'; font.save(f'fonts/zh-{weight.lower()}.woff2')
