@@ -24,6 +24,7 @@
 
 ## News
 
+- **31 Dec 2026 · 1.11** A new home page that fills the window: today's words, hard words and the last 14 days on the left, the check-in calendar and your progress through the book on the right.
 - **31 Dec 2026 · 1.10** Examples with Chinese translations and recordings of words, from Youdao Dictionary, in every book. Examples saved before are replaced as their words come up.
 - **31 Dec 2026 · 1.9** The key for word look-ups can sync between iPhone and Mac through iCloud Keychain: enter it once, end-to-end encrypted.
 - **28 Dec 2026 · 1.8.1** A [privacy policy](https://jiangkun9871.github.io/BrushUp/en/privacy.html), and the app asks before it sends a word to an AI service.

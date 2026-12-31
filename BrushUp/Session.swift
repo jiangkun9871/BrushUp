@@ -842,6 +842,13 @@ enum Feedback {
     static func tap(_ s: Settings) {
         if s.haptic { light.impactOccurred(intensity: 0.45) }
     }
+    /// The bar at the bottom, shared by all pages, so it doesn't know the settings
+    static var haptic = true
+    static func dock() {
+        guard haptic else { return }
+        light.impactOccurred(intensity: 0.7)
+        light.prepare()
+    }
     static func prepare() {
         light.prepare()
         notif.prepare()

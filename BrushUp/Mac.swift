@@ -40,7 +40,7 @@ struct Door<D: View, L: View>: View {
     @EnvironmentObject private var nav: Nav
 
     var body: some View {
-        Button { nav.tab = tab } label: { label() }.buttonStyle(.plain)
+        Button { nav.tab = tab } label: { label() }
     }
 }
 
