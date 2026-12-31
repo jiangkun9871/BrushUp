@@ -37,13 +37,13 @@ struct WordsView: View {
                             }
                             .padding(.vertical, 6)
                         }
-                        .listRowBackground(Theme.paper)
+                        .cardRow()
                     }
                 }
                 Section {
                     ForEach(rows) { it in
                         wordRow(it)
-                            .listRowBackground(Theme.paper)
+                            .cardRow(first: it.k == rows.first?.k, last: it.k == rows.last?.k)
                     }
                     Text(T("\(grouped(rows.count)) 个词 · 点一下发音，右键有更多操作", "\(grouped(rows.count)) words · Click to hear it, right-click for more"))
                         .listNote()

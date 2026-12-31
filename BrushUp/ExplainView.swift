@@ -99,6 +99,9 @@ enum KeyBox {
     var address: String { ud.string(forKey: "lookupAddress") ?? Explain.address }
     var model: String { ud.string(forKey: "lookupModel") ?? Explain.model }
 
+    /// Shown in settings: DeepSeek, or the address of another service
+    var serviceName: String { host == "api.deepseek.com" ? "DeepSeek" : host.isEmpty ? T("服务", "Service") : host }
+
     func attach(_ s: Store) {
         store = s
         refresh()
@@ -135,6 +138,7 @@ enum KeyBox {
         let k = new.trimmingCharacters(in: .whitespacesAndNewlines), a = a.trimmingCharacters(in: .whitespacesAndNewlines), m = m.trimmingCharacters(in: .whitespacesAndNewlines)
         use(address: a, model: m)
         // A first key is synced where the keychain allows it
+        if !k.isEmpty { keepCredit(nil); noCredit = nil }        // it may be another account
         if !ready, !k.isEmpty { return keep(k, synced: true) || keep(k, synced: false) }
         return k.isEmpty && !synced || keep(k.isEmpty ? key : k, synced: synced)
     }
@@ -146,6 +150,8 @@ enum KeyBox {
 
     private func clear() {
         ud.removeObject(forKey: "lookupAllowed")
+        keepCredit(nil)
+        noCredit = nil
         key = ""
         ready = false
         synced = false
@@ -258,11 +264,54 @@ enum KeyBox {
         q.httpBody = Explain.body(word, meaning, model: model, address: address, english: Lang.en)
         do {
             let (d, r) = try await URLSession.shared.data(for: q)
+            note(Explain.cost(d))
             return Explain.answer(d, status: (r as? HTTPURLResponse)?.statusCode ?? 0, word: word)
         } catch let e as URLError {
             return .failure(e.code == .timedOut ? .slow : [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed].contains(e.code) ? .offline : .other(e.localizedDescription))
         } catch {
             return .failure(.other(error.localizedDescription))
+        }
+    }
+
+    // MARK: Credit
+
+    /// What the account still holds, as last asked for
+    @Published private(set) var credit: Explain.Credit? = UserDefaults.standard.data(forKey: "lookupCredit").flatMap { try? JSONDecoder().decode(Explain.Credit.self, from: $0) }
+    @Published private(set) var asking = false
+    @Published private(set) var noCredit: String? = nil
+    var hasCredit: Bool { ready && Explain.creditURL(address) != nil }
+    var looksLeft: Int? { credit.flatMap { Explain.looksLeft($0, spent: spent) } }
+    /// Answers so far on this device and what they cost
+    private var spent: [Int] { ud.array(forKey: "lookupSpent") as? [Int] ?? [0, 0, 0] }
+
+    private func note(_ c: [Int]) {
+        guard c[0] > 0 else { return }
+        let s = spent
+        ud.set([s[0] + 1, s[1] + c[0], s[2] + c[1]], forKey: "lookupSpent")
+    }
+
+    private func keepCredit(_ c: Explain.Credit?) {
+        credit = c
+        ud.set(c.flatMap { try? JSONEncoder().encode($0) }, forKey: "lookupCredit")
+    }
+
+    /// Asked only when the reader taps for it
+    func askCredit() {
+        guard !asking, ready, let url = Explain.creditURL(address) else { return }
+        ask { [self] in
+            asking = true
+            noCredit = nil
+            let mine = key
+            var q = URLRequest(url: url, timeoutInterval: 20)
+            q.setValue("Bearer " + mine, forHTTPHeaderField: "Authorization")
+            Task {
+                let r = try? await URLSession.shared.data(for: q)
+                asking = false
+                guard mine == key else { return }       // another key has been entered meanwhile
+                let status = (r?.1 as? HTTPURLResponse)?.statusCode ?? 0
+                if status == 200, let c = r.flatMap({ Explain.credit($0.0) }) { keepCredit(c) }
+                else { noCredit = r == nil ? Explain.Trouble.offline.text : status == 401 ? T("API key 不对，请更换。", "The key was refused. Replace it.") : T("没查到余额，过一会儿再试。", "The balance couldn't be read. Try again later.") }
+            }
         }
     }
 
@@ -413,55 +462,117 @@ struct ExplainMenu: View {
     }
 }
 
-/// Settings: the service and its key
+/// Settings → Word look-up: the service, what is left on the account, and when to look up. The key itself is one level down
 struct ExplainSettingsPage: View {
     @EnvironmentObject var relay: Relay
     var store: Store { relay.store }
     @ObservedObject private var ex = Explainer.shared
-    @State private var key = ""
-    @State private var address = ""
-    @State private var model = ""
-    @State private var trying = false
-    @State private var noSync = false
-    @State private var result: (ok: Bool, text: String)? = nil
 
     var body: some View {
         SettingsPage(title: T("查词", "Word look-up")) {
             Section {
-                SecureField(ex.ready ? T("已经存好，要换就重新填", "Saved. Type to replace it") : T("粘贴密钥，sk- 开头", "Paste the key, sk-…"), text: $key)
-                    .textContentType(.password)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                Button { save() } label: {
-                    HStack {
-                        Text(trying ? T("正在试…", "Trying…") : T("保存并试一下", "Save and try")).fontWeight(.semibold)
-                        Spacer()
-                        if trying { ProgressView() }
-                    }
-                    .contentShape(Rectangle())
+                NavigationLink { ExplainKeyPage() } label: {
+                    row("API key", ex.ready ? T("已设置", "Set") : T("未设置", "Not set"))
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(canSave ? Theme.hl : Theme.sub)
-                .disabled(!canSave)
-                if let r = result {
-                    Text(r.text).font(.footnote).foregroundStyle(r.ok ? Theme.sub : Theme.red).fixedSize(horizontal: false, vertical: true)
-                }
-                if ex.ready {
-                    Button(role: .destructive) {
-                        ex.forget()
-                        key = ""
-                        result = nil
-                    } label: {
-                        Text(ex.synced ? T("从所有设备上删掉密钥", "Remove the key from all devices") : T("删掉密钥", "Remove the key")).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Theme.red)
+                NavigationLink { ExplainServicePage() } label: {
+                    row(T("服务和模型", "Service and model"), ex.address == Explain.address && ex.model == Explain.model ? T("默认", "Default") : ex.model)
                 }
             } header: {
-                Text(T("密钥", "Key"))
+                Text(ex.serviceName)
             } footer: {
-                Text(T("在 platform.deepseek.com 的「API keys」里创建。密钥存在钥匙串里，不进备份和同步文件。查词时只发出单词和词书上的意思，费用算在你自己的账户里。",
-                       "Create one under API keys on platform.deepseek.com. It is kept in the keychain, not in backups or sync files. Only the word and its meaning in the book are sent, and your own account is charged."))
+                Text(T("用你自己的 API key 查单词详解，费用由服务商按用量收取。", "Explanations are looked up with your own API key. The service charges your account by use.")).foregroundStyle(Theme.sub)
+            }
+            if ex.hasCredit {
+                Section {
+                    Button { ex.askCredit() } label: {
+                        HStack(spacing: 10) {
+                            row(T("余额", "Balance"), ex.asking ? T("正在查询…", "Checking…") : ex.credit?.text ?? T("点一下查询", "Tap to check"))
+                            Image(systemName: "arrow.clockwise").font(.footnote.weight(.semibold)).foregroundStyle(Theme.hl).opacity(ex.asking ? 0.35 : 1).accessibilityHidden(true)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(ex.asking)
+                    row(T("大约还能查", "Look-ups left"), left)
+                } header: {
+                    Text(T("用量", "Usage"))
+                } footer: {
+                    Text(ex.noCredit ?? T("按这台设备上查词的平均花费和余额估算，只是个大概。", "A rough estimate from the balance and what look-ups on this device have cost on average."))
+                        .foregroundStyle(ex.noCredit == nil ? Theme.sub : Theme.red)
+                }
+            }
+            Section {
+                Toggle(T("点书本就自动查", "Look up words when marked"), isOn: store.binding(\.settings.explain))
+            } header: {
+                Text(T("什么时候查", "When to look up"))
+            } footer: {
+                Text(T("背的时候点单词旁边的书本，几秒后详解就出现在卡片背面和词义本里。没网时标记的，下次打开再补查。", "Tap the book next to a word while studying. A few seconds later the explanation is on the back of the card and in the notebook. Words marked offline are looked up next time."))
+                    .foregroundStyle(Theme.sub)
+            }
+        }
+    }
+
+    private var left: String {
+        guard let c = ex.credit else { return "—" }
+        if c.total <= 0 { return T("余额不足", "No credit") }
+        guard let n = ex.looksLeft else { return T("查过词后开始估算", "After the first look-up") }
+        return n > 99_999 ? T("10 万个以上", "Over 100,000") : T("约 \(grouped(n)) 个词", "About \(grouped(n)) words")
+    }
+
+    private func row(_ name: String, _ value: String) -> some View {
+        HStack {
+            Text(name).foregroundStyle(Theme.ink)
+            Spacer(minLength: 16)
+            Text(value).foregroundStyle(Theme.sub).lineLimit(1).monospacedDigit()
+        }
+    }
+}
+
+/// Entering, checking and removing the key
+struct ExplainKeyPage: View {
+    @ObservedObject private var ex = Explainer.shared
+    @State private var key = ""
+    @State private var trying = false
+    @State private var noSync = false
+    @State private var removing = false
+    @State private var result: (ok: Bool, text: String)? = nil
+
+    var body: some View {
+        SettingsPage(title: "API key") {
+            Section {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(spacing: 12) {
+                        Image(systemName: ex.ready ? "checkmark.circle" : "key").font(.title3).foregroundStyle(ex.ready ? Theme.hl : Theme.sub).frame(width: 28)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(ex.serviceName).fontWeight(.semibold).foregroundStyle(Theme.ink)
+                            Text(ex.ready ? T("API key 已存在钥匙串里", "The key is in the keychain") : T("还没有设置 API key", "No key yet")).font(.footnote).foregroundStyle(Theme.sub)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    SecureField(ex.ready ? T("输入新的 API key 来替换", "Enter a new key to replace it") : T("粘贴 API key，sk- 开头", "Paste the key, sk-…"), text: $key)
+                        .textContentType(.password)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 48)
+                        .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    if let r = result {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Image(systemName: r.ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill").foregroundStyle(r.ok ? Theme.hl : Theme.red).accessibilityHidden(true)
+                            Text(r.text).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+                        }
+                        .font(.footnote)
+                    }
+                    Button { save() } label: {
+                        Text(trying ? T("正在验证…", "Checking…") : typed ? T("保存并验证", "Save and check") : T("验证连接", "Check the connection")).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(PrimaryButton())
+                    .opacity(can ? 1 : 0.45)
+                    .disabled(!can)
+                }
+                .padding(.vertical, 8)
+            } footer: {
+                Text(T("密钥存在钥匙串里，不进备份和同步文件。验证时会试查一个单词，费用很少。", "The key is kept in the keychain, not in backups or sync files. Checking looks up one word, which costs very little."))
                     .foregroundStyle(Theme.sub)
             }
             if ex.ready {
@@ -479,40 +590,44 @@ struct ExplainSettingsPage: View {
                 }
             }
             Section {
-                Toggle(T("点书本就自动查", "Look up words when marked"), isOn: store.binding(\.settings.explain))
-            } footer: {
-                Text(T("背的时候点单词旁边的书本，几秒后详解就出现在卡片背面和词义本里。没网时标记的，下次打开再补查。", "Tap the book next to a word while studying. A few seconds later the explanation is on the back of the card and in the notebook. Words marked offline are looked up next time."))
-                    .foregroundStyle(Theme.sub)
-            }
-            Section {
-                field(T("地址", "Address"), Explain.address, $address)
-                field(T("模型", "Model"), Explain.model, $model)
-            } header: {
-                Text(T("换别的服务", "Another service"))
-            } footer: {
-                Text(T("不用改。想换成格式相同的其他服务时再填，改完点「保存并试一下」。", "Leave these as they are, unless you use another service with the same format. Then press Save and try.")).foregroundStyle(Theme.sub)
+                if ex.address == Explain.address {
+                    Link(destination: URL(string: "https://platform.deepseek.com/api_keys")!) {
+                        HStack {
+                            Text(T("去 DeepSeek 平台创建", "Create one at DeepSeek"))
+                            Spacer()
+                            Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.sub)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .foregroundStyle(Theme.hl)
+                }
+                if ex.ready {
+                    Button(role: .destructive) { removing = true } label: {
+                        Text(T("删除 API key", "Remove the key")).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.red)
+                    .disabled(trying)
+                }
             }
         }
-        .onAppear {
-            address = ex.address == Explain.address ? "" : ex.address
-            model = ex.model == Explain.model ? "" : ex.model
+        .confirmationDialog(T("删除 API key？", "Remove the key?"), isPresented: $removing, titleVisibility: .visible) {
+            Button(T("删除", "Remove"), role: .destructive) {
+                ex.forget()
+                key = ""
+                result = nil
+            }
+        } message: {
+            Text(ex.synced ? T("会从你所有设备上删掉。已经查好的详解还在。", "It goes from all your devices. Explanations you already have stay.") : T("已经查好的详解还在。", "Explanations you already have stay."))
         }
     }
 
-    private var canSave: Bool { !trying && (ex.ready || !key.trimmingCharacters(in: .whitespaces).isEmpty) }
-
-    private func field(_ name: String, _ hint: String, _ text: Binding<String>) -> some View {
-        HStack {
-            Text(name)
-            TextField(hint, text: text)
-                .multilineTextAlignment(.trailing)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-        }
-    }
+    private var typed: Bool { !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var can: Bool { !trying && (ex.ready || typed) }
 
     private func save() {
-        guard ex.set(key: key, address: address, model: model) else {
+        let own = ex.address == Explain.address ? "" : ex.address, model = ex.model == Explain.model ? "" : ex.model
+        guard ex.set(key: key, address: own, model: model) else {
             result = (false, T("密钥没存上，再试一次。", "The key couldn't be saved. Try again."))
             return
         }
@@ -531,10 +646,47 @@ struct ExplainSettingsPage: View {
             trying = false
             switch r {
             case .success(let t):
-                result = (true, T("可以用了。试查 acute：", "It works. For “acute”: ") + Explain.gist(t))
+                result = (true, T("连接正常。试查 acute：", "It works. For “acute”: ") + Explain.gist(t))
                 ex.catchUp()
             case .failure(let e): result = (false, e.text)
             }
+        }
+    }
+}
+
+/// Another service that speaks the same format
+struct ExplainServicePage: View {
+    @ObservedObject private var ex = Explainer.shared
+    @State private var address = ""
+    @State private var model = ""
+
+    var body: some View {
+        SettingsPage(title: T("服务和模型", "Service and model")) {
+            Section {
+                field(T("地址", "Address"), Explain.address, $address)
+                field(T("模型", "Model"), Explain.model, $model)
+            } footer: {
+                Text(T("不用改，空着就是 DeepSeek。想换成格式相同的其他服务时再填，返回后在「API key」里换上那家的密钥并验证。",
+                       "Leave these empty to use DeepSeek. For another service with the same format, fill them in, then go back and enter its key under API key.")).foregroundStyle(Theme.sub)
+            }
+        }
+        .onAppear {
+            address = ex.address == Explain.address ? "" : ex.address
+            model = ex.model == Explain.model ? "" : ex.model
+        }
+        .onDisappear {
+            let was = (ex.address == Explain.address ? "" : ex.address, ex.model == Explain.model ? "" : ex.model)
+            if was != (address, model) { _ = ex.set(key: "", address: address, model: model) }
+        }
+    }
+
+    private func field(_ name: String, _ hint: String, _ text: Binding<String>) -> some View {
+        HStack {
+            Text(name)
+            TextField(hint, text: text)
+                .multilineTextAlignment(.trailing)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
         }
     }
 }

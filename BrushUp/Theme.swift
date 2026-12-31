@@ -30,6 +30,14 @@ extension View {
         environment(\.defaultMinListRowHeight, h)
     }
 
+    /// List rows drawn as one rounded card on the page: the first row has the top corners, the last one the bottom corners.
+    /// No `if` around the row here: a list that can't tell each entry is a single row builds all of them at once, thousands with a big book
+    func cardRow(first: Bool = true, last: Bool = true) -> some View {
+        listRowInsets(nil)
+            .listRowSeparator(.automatic)
+            .listRowBackground(RowBack(first: first, last: last))
+    }
+
     /// Notes inside a list: placed as a normal row rather than a system footer (which gets a white background on the Mac)
     func listNote() -> some View {
         font(.footnote)
@@ -70,6 +78,8 @@ enum Theme {
     static let onPrimary = Color.dyn(0xFFFFFF, 0xFFFFFF)
     // highlight: today's number, progress, the word in examples, level dots (gold in dark mode)
     static let hl = Color.dyn(0x1E2D6B, 0xF0B93A)
+    /// The number of reviews: the blue of the Review button, light enough to read in dark mode
+    static let reviewInk = Color.dyn(0x1E2D6B, 0x7F96F2)
     static let gold = Color.dyn(0xE3A21A, 0xF0B93A)
     static let red = Color.dyn(0xC23B30, 0xE0574B)
     /// Brush stroke behind text; darker in dark mode so white text stays readable
@@ -82,8 +92,7 @@ enum Theme {
     static let chart1 = Color.dyn(0x1E2D6B, 0x7F96F2)
     static let chart2 = Color.dyn(0xE3A21A, 0xF0B93A)
 
-    // The big card for today: deep navy in both modes, with gold on it
-    static let night = LinearGradient(colors: [Color.dyn(0x31458F, 0x2B3C86), Color.dyn(0x18235A, 0x161F4C)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    // Praise while studying: bright gold, the same in both modes
     static let shine = Color(UIColor(hex: 0xF6C453))
     static let onShine = Color(UIColor(hex: 0x18235A))
 
@@ -207,6 +216,27 @@ struct SealTag: View {
     }
 }
 
+private struct RowBack: View {
+    let first: Bool, last: Bool
+    var body: some View {
+        Theme.paper
+    }
+}
+
+/// One row's part of a card that runs over many list rows
+struct CardSlice: View {
+    let first: Bool
+    let last: Bool
+    var body: some View {
+        let a: CGFloat = first ? 22 : 0, b: CGFloat = last ? 22 : 0
+        UnevenRoundedRectangle(topLeadingRadius: a, bottomLeadingRadius: b, bottomTrailingRadius: b, topTrailingRadius: a, style: .continuous)
+            .fill(Theme.card)
+            .overlay(alignment: .bottom) {
+                if !last { Rectangle().fill(Theme.line).frame(height: 0.5).padding(.horizontal, 18) }
+            }
+    }
+}
+
 /// A section on a page: a rounded card. `tall` takes all the height it is offered
 struct CardBox: ViewModifier {
     var tall = false
@@ -219,41 +249,8 @@ struct CardBox: ViewModifier {
     }
 }
 
-/// The home page comes up piece by piece from behind the opening screen. The pieces only move: nothing here can leave one hidden
-private struct Rise: ViewModifier {
-    let step: Int
-    /// Handed down by the page. Watching for it here, a piece now and then missed the news
-    let up: Bool
-
-    func body(content: Content) -> some View {
-        content
-            .modifier(Climb(time: up ? 1 : 0, step: Double(step)))
-            .animation(up ? .linear(duration: 0.75) : nil, value: up)
-    }
-
-    /// Each piece works out its own place from the one clock they share. With a delayed animation each, the system now and then left one where it started
-    private struct Climb: ViewModifier, Animatable {
-        var time: Double
-        let step: Double
-        var animatableData: Double {
-            get { time }
-            set { time = newValue }
-        }
-        func body(content: Content) -> some View {
-            let t = min(1, max(0, (time - step * 0.09) / 0.7))
-            // Eases out with a small overshoot
-            let c = 1.4, u = t - 1
-            let at = time >= 1 ? 1 : 1 + (c + 1) * u * u * u + c * u * u
-            content
-                .scaleEffect(0.94 + 0.06 * at)
-                .offset(y: (1 - at) * (60 + step * 24))
-        }
-    }
-}
-
 extension View {
     func cardBox(tall: Bool = false) -> some View { modifier(CardBox(tall: tall)) }
-    func rise(_ step: Int, _ up: Bool) -> some View { modifier(Rise(step: step, up: up)) }
 }
 
 /// Gives a little under the finger and springs back
@@ -290,6 +287,8 @@ struct Pill: View {
 }
 
 struct PrimaryButton: ButtonStyle {
+    var fill = Theme.primary
+    var on = Theme.onPrimary
     func makeBody(configuration: Configuration) -> some View {
         Pressed(down: configuration.isPressed) {
             configuration.label
@@ -297,8 +296,8 @@ struct PrimaryButton: ButtonStyle {
                 .tracking(1)
                 .padding(.vertical, 18)
                 .padding(.horizontal, 16)
-                .foregroundStyle(Theme.onPrimary)
-                .background(Theme.primary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .foregroundStyle(on)
+                .background(fill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
     }
 }
@@ -315,25 +314,6 @@ struct QuietButton: ButtonStyle {
                 .padding(.horizontal, 12)
                 .foregroundStyle(Theme.sub)
                 .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.line, lineWidth: 1.5))
-                .contentShape(Rectangle())
-        }
-    }
-}
-
-/// The buttons on the big card: gold, or see-through
-struct NightButton: ButtonStyle {
-    var gold = true
-    func makeBody(configuration: Configuration) -> some View {
-        Pressed(down: configuration.isPressed) {
-            configuration.label
-                .font(.system(size: 17, weight: .bold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity)
-                .frame(height: 54)
-                .padding(.horizontal, 8)
-                .foregroundStyle(gold ? Theme.onShine : .white)
-                .background(gold ? Theme.shine : Color.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .contentShape(Rectangle())
         }
     }

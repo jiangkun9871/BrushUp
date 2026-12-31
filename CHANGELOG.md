@@ -2,6 +2,16 @@
 
 Newest first. The version is shown at the bottom of the Settings page.
 
+## 1.12 (2026-12-31)
+
+- A new home page in cards. Reviews are blue and new words yellow, in the numbers and on the buttons. On the Mac: today, hard words and the last 7 days on the left, the check-in calendar and compare words on the right.
+- iPhone: three entries in the bar at the bottom. Statistics open from the last 7 days on the home page.
+- iPhone: by ear, spelling and cross off are small icons at the top of the study page; the small flame above the word marks it as hard.
+- Check-ins count over all word books, so changing books no longer empties the calendar or the day streak.
+- Statistics: tap or slide over the bars and lines to read each day.
+- Settings → Word look-up is laid out more clearly and can show the balance of a DeepSeek account.
+- Import a word book, on the home page, goes straight to the word books. Changing pages and scrolling long lists is smoother.
+
 ## 1.11 (2026-12-31)
 
 - Mac: a new home page that fills the window. Today's words, hard words, compare words and the last 14 days on the left; the check-in calendar and what you remember of the book on the right.
