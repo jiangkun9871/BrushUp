@@ -4,22 +4,23 @@ import Charts
 /// Stats: study history, upcoming load, overall progress and levels
 struct StatsView: View {
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    HistoryCard()
-                    // The screen is wide, so the two blocks below sit side by side
-                    HStack(alignment: .top, spacing: 16) {
-                        ForecastCard()
-                        ProgressCard()
-                    }
+        NavigationStack { page.rootBar(T("统计", "Stats")) }
+    }
+
+    private var page: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HistoryCard()
+                // The screen is wide, so the two blocks below sit side by side
+                HStack(alignment: .top, spacing: 16) {
+                    ForecastCard()
+                    ProgressCard()
                 }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 24)
             }
-            .background(Theme.paper)
-            .rootBar(T("统计", "Stats"))
+            .padding(.horizontal, 24)
+            .padding(.bottom, 24)
         }
+        .background(Theme.paper)
     }
 }
 
@@ -96,89 +97,120 @@ struct ProgressCard: View {
     }
 }
 
-/// The small label shown when tapping a chart: date + reviewed / new
-struct ChartCallout: View {
-    let title: String
-    let rev: Int
-    let new: Int
+/// The strip above a chart. At rest it holds the totals; while a day is picked, a bubble with that day's numbers takes their place
+/// and a line runs down from it. Its height is fixed, so nothing below moves
+private struct PickTop<Rest: View>: View {
+    let day: ForecastDay?
+    let x: CGFloat?
+    let width: CGFloat
     var revWord = T("复习", "Reviewed")
-    var newColor = Theme.chart2
+    @ViewBuilder let rest: () -> Rest
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.caption2).foregroundStyle(Theme.sub)
-            HStack(spacing: 8) {
-                dot(Theme.chart1, "\(revWord) \(grouped(rev))")
-                dot(newColor, T("新学 \(grouped(new))", "New \(grouped(new))"))
+        ZStack(alignment: .topLeading) {
+            if let d = day, let x = x {
+                bubble(d)
+                    .fixedSize()
+                    .alignmentGuide(.leading) { b in -min(max(x - b.width / 2, 0), max(width - b.width, 0)) }
+                    .frame(width: width, height: PICK_H, alignment: Alignment(horizontal: .leading, vertical: .bottom))
+            } else {
+                rest().frame(width: width, height: PICK_H, alignment: .topLeading)
             }
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(Theme.ink)
-            .monospacedDigit()
         }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 6)
-        .background(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(Theme.card)
-                .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
-        )
-        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).stroke(Theme.line, lineWidth: 0.5))
-        .fixedSize()
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)     // the height is fixed, so the text can only grow so far
     }
 
-    private func dot(_ c: Color, _ t: String) -> some View {
+    private func bubble(_ d: ForecastDay) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(d.day == Day.today ? T("今天", "Today") : Day.label(d.day) + " " + Day.weekdayName(d.day))
+                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.sub)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(grouped(d.rev + d.new)).font(Theme.num(26)).foregroundStyle(Theme.ink)
+                Text(T("次", "answers")).font(.footnote).foregroundStyle(Theme.sub)
+            }
+            HStack(spacing: 10) {
+                part(Theme.chart1, "\(revWord) \(grouped(d.rev))")
+                part(Theme.chart2, T("新学 \(grouped(d.new))", "New \(grouped(d.new))"))
+            }
+        }
+        .lineLimit(1)
+        .monospacedDigit()
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func part(_ c: Color, _ t: String) -> some View {
         HStack(spacing: 4) {
             Circle().fill(c).frame(width: 7, height: 7)
-            Text(t)
+            Text(t).font(.footnote).foregroundStyle(Theme.sub)
         }
     }
 }
 
-/// Selecting a day on a chart:
-/// · tap a bar (or near a dot on the curve) to select; tap the same day, an empty spot or anywhere outside to dismiss
-/// · drag sideways: follows the finger day by day and stays on the last one; dragging vertically still scrolls the page
-private struct TapLayer: View {
-    let proxy: ChartProxy
-    @Binding var sel: String?
-    /// Tappable height for each day (bars: the top; curve: the two dots)
-    let marks: [String: [Double]]
-    var bars = true
-
+/// Under the totals: the average, and what to do with the chart
+private struct PickHint: View {
+    let first: String
     var body: some View {
-        GeometryReader { geo in
-            ChartTouch(active: sel != nil,
-                       onTap: { tap($0, geo) },
-                       onScrub: { scrub($0, geo) },
-                       onOutside: { withAnimation(.easeOut(duration: 0.15)) { sel = nil } })
+        VStack(alignment: .leading, spacing: 3) {
+            Text(first).monospacedDigit()
+            Text(T("点按或滑动查看每天", "Tap or slide to see a day"))
         }
+        .font(.footnote)
+        .foregroundStyle(Theme.sub)
     }
+}
 
-    private func scrub(_ loc: CGPoint, _ geo: GeometryProxy) {
-        guard let plot = proxy.plotFrame else { return }
-        let frame = geo[plot]
-        let x = min(max(loc.x - frame.origin.x, 0), max(0, frame.width - 0.5))
-        if let v: String = proxy.value(atX: x), marks[v] != nil, sel != v { sel = v }
-    }
+/// Height of that strip, and the space between it and the chart
+private let PICK_H: CGFloat = 78
+private let PICK_GAP: CGFloat = 6
 
-    private func tap(_ loc: CGPoint, _ geo: GeometryProxy) {
-        guard let plot = proxy.plotFrame else { return }
-        let frame = geo[plot]
-        let x = loc.x - frame.origin.x, y = loc.y - frame.origin.y
-        var hit: String? = nil
-        if x >= 0, x <= frame.width, let v: String = proxy.value(atX: x), let ys = marks[v] {
-            for val in ys {
-                guard let py = proxy.position(forY: val) else { continue }
-                if bars {
-                    // Bars: from a little above the top all the way down counts as a hit
-                    if y >= py - 18 { hit = v }
-                } else if let px = proxy.position(forX: v), hypot(px - x, py - y) <= 30 {
-                    hit = v
+private extension View {
+    /// Tap a day or slide across to pick it, tap it again or anywhere else to let go. The strip and the line are drawn around the chart
+    func picks<Rest: View>(_ sel: Binding<String?>, _ data: [ForecastDay], revWord: String = T("复习", "Reviewed"), @ViewBuilder rest: @escaping () -> Rest) -> some View {
+        chartBackground { proxy in
+            GeometryReader { g in
+                if let s = sel.wrappedValue, let f = proxy.plotFrame, let x = proxy.position(forX: s) {
+                    Rectangle().fill(Theme.sub.opacity(0.45))
+                        .frame(width: 1.5, height: g[f].maxY + PICK_GAP)
+                        .offset(x: g[f].minX + x - 0.75, y: -PICK_GAP)
                 }
             }
         }
-        withAnimation(.easeOut(duration: 0.15)) {
-            sel = (hit == nil || sel == hit) ? nil : hit
+        .chartOverlay { proxy in
+            GeometryReader { g in
+                TapLayer(proxy: proxy, geo: g, sel: sel)
+                PickTop(day: sel.wrappedValue.flatMap { s in data.first { String($0.day) == s } },
+                        x: sel.wrappedValue.flatMap { proxy.position(forX: $0) }.flatMap { x in proxy.plotFrame.map { g[$0].minX + x } },
+                        width: g.size.width, revWord: revWord, rest: rest)
+                    .offset(y: -PICK_H - PICK_GAP)
+                    .allowsHitTesting(false)
+            }
         }
+        .padding(.top, PICK_H + PICK_GAP)
+        .sensoryFeedback(.selection, trigger: sel.wrappedValue) { _, new in new != nil && Feedback.haptic }
+    }
+}
+
+/// Picks the day above or below the finger, wherever in its column the finger is
+private struct TapLayer: View {
+    let proxy: ChartProxy
+    let geo: GeometryProxy
+    @Binding var sel: String?
+
+    var body: some View {
+        ChartTouch(active: sel != nil,
+                   onTap: { let d = day($0); sel = d == sel ? nil : d },
+                   onScrub: { if let d = day($0), d != sel { sel = d } },
+                   onOutside: { sel = nil })
+            .accessibilityHidden(true)
+    }
+
+    private func day(_ at: CGPoint) -> String? {
+        guard let plot = proxy.plotFrame else { return nil }
+        let f = geo[plot]
+        return proxy.value(atX: min(max(at.x - f.minX, 0), max(0, f.width - 1)))
     }
 }
 
@@ -298,14 +330,13 @@ struct HistoryCard: View {
         let totalNew = data.reduce(0) { $0 + $1.new }
         let active = data.filter { $0.rev + $0.new > 0 }.count
         let top = Double(max(1, data.map { $0.rev + $0.new }.max() ?? 1))
-        let gap = top * 0.008                  // only a thin gap between the review and new-word parts
         let week = data.count <= 7
         // The three pages share one bar: 14 at the widest, round at both ends; it narrows in proportion when there are many days, still round
         let slot = plotW / CGFloat(max(1, data.count))
         let w = max(2, min(BAR_W, (slot * 0.6).rounded(.down)))
         let barW: MarkDimension = .fixed(w)
         let radius: CGFloat = w / 2
-        let stub = top * 1.55 * Double(min(w, 6)) / 150     // days off: a small dot at the bottom
+        let stub = top * 1.02 * Double(min(w, 6)) / 150     // days off: a small dot at the bottom
         let today = Day.today
         let avgs = store.averages()
         VStack(alignment: .leading, spacing: 14) {
@@ -318,51 +349,35 @@ struct HistoryCard: View {
                 .accessibilityLabel(T("范围", "Range"))
                 .frame(width: 200)
             }
-            HStack(alignment: .firstTextBaseline, spacing: 16) {
-                stat(grouped(totalRev + totalNew), T("次", "answers"))
-                legend(T("复习", "Reviewed"), totalRev, Theme.chart1)
-                legend(T("新学", "New"), totalNew, Theme.chart2)
-                Spacer(minLength: 0)
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
             Chart {
                 ForEach(data) { d in
                     let key = String(d.day)
-                    let fade = sel != nil && sel != key ? 0.3 : 1.0
+                    let fade = sel != nil && sel != key ? 0.35 : 1.0
                     if d.rev + d.new == 0 {
                         // days off: a small dot at the bottom, so the rhythm isn't broken
                         BarMark(x: .value("日期", key), yStart: .value("词数", 0.0), yEnd: .value("词数", stub), width: barW)
                             .foregroundStyle(Theme.line)
                             .cornerRadius(radius)
                     } else {
-                        // reviews below (navy), new words above (yellow), both rounded, with a gap between
+                        // one bar: reviews below (navy), new words on top (yellow), only its two ends rounded
+                        let all = max(stub, Double(d.rev + d.new))
+                        let cut = all * Double(d.rev) / Double(d.rev + d.new)
                         if d.rev > 0 {
-                            BarMark(x: .value("日期", key), yStart: .value("词数", 0.0), yEnd: .value("词数", max(stub, Double(d.rev))), width: barW)
-                                .foregroundStyle(Theme.chart1.opacity(0.9 * fade))
-                                .cornerRadius(radius)
+                            BarMark(x: .value("日期", key), yStart: .value("词数", 0.0), yEnd: .value("词数", cut), width: barW)
+                                .foregroundStyle(Theme.chart1.opacity(fade))
+                                .cornerRadius(0)
+                                .clipShape(ends(radius, top: d.new == 0, bottom: true))
                         }
                         if d.new > 0 {
-                            let lo = d.rev > 0 ? max(stub, Double(d.rev)) + gap : 0.0     // one or two new words still show as a dot, not a hairline
-                            BarMark(x: .value("日期", key), yStart: .value("词数", lo), yEnd: .value("词数", max(stub, Double(d.new)) + lo), width: barW)
-                                .foregroundStyle(Theme.chart2.opacity(0.9 * fade))
-                                .cornerRadius(radius)
+                            BarMark(x: .value("日期", key), yStart: .value("词数", cut), yEnd: .value("词数", all), width: barW)
+                                .foregroundStyle(Theme.chart2.opacity(fade))
+                                .cornerRadius(0)
+                                .clipShape(ends(radius, top: true, bottom: d.rev == 0))
                         }
                     }
                 }
-                // The selected day (days off included): a label with the date and numbers pops up above.
-                // Drawn after all the bars so the label sits on top and fully covers the ones behind it
-                if let s = sel, let d = data.first(where: { String($0.day) == s }) {
-                    let tipY = d.rev + d.new > 0 ? Double(d.rev + d.new) + gap : stub
-                    RuleMark(x: .value("日期", s), yStart: .value("词数", tipY), yEnd: .value("词数", tipY))
-                        .foregroundStyle(.clear)
-                        .annotation(position: .top, spacing: 4,
-                                    overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
-                            ChartCallout(title: d.day == today ? T("今天", "Today") : Day.label(d.day), rev: d.rev, new: d.new)
-                        }
-                }
             }
-            .chartYScale(domain: 0...top * 1.55)
+            .chartYScale(domain: 0...top * 1.02)
             .chartYAxis(.hidden)
             .chartXAxis {
                 // Week: weekdays below; month and all: no dates (too crowded), shown in the label on tap
@@ -378,23 +393,25 @@ struct HistoryCard: View {
                     }
                 }
             }
-            .chartOverlay { proxy in
-                TapLayer(proxy: proxy, sel: $sel,
-                         marks: Dictionary(uniqueKeysWithValues: data.map { (String($0.day), [Double($0.rev + $0.new)]) }))
-            }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { plotW = $0 }
-            .sensoryFeedback(.selection, trigger: sel) { _, new in new != nil }
-            .frame(height: 170)
+            .frame(height: 150)
+            .picks($sel, data) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline, spacing: 16) {
+                        stat(grouped(totalRev + totalNew), T("次", "answers"))
+                        legend(T("复习", "Reviewed"), totalRev, Theme.chart1)
+                        legend(T("新学", "New"), totalNew, Theme.chart2)
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    // The average covers the current page only
+                    PickHint(first: active == 0 && avgs.all == 0 ? T("还没有记录", "Nothing recorded yet")
+                             : range == 7 ? T("周平均 \(grouped(avgs.week))", "Weekly average \(grouped(avgs.week))")
+                             : range == 30 ? T("月平均 \(grouped(avgs.month))", "Monthly average \(grouped(avgs.month))")
+                             : T("总平均 \(grouped(avgs.all))", "Overall average \(grouped(avgs.all))"))
+                }
+            }
             .onChange(of: range) { _, _ in sel = nil }
-            // The average covers the current page only
-            Text(active == 0 && avgs.all == 0
-                 ? T("还没有记录。", "Nothing recorded yet.")
-                 : (range == 7 ? T("周平均 \(grouped(avgs.week))", "Weekly average \(grouped(avgs.week))")
-                    : range == 30 ? T("月平均 \(grouped(avgs.month))", "Monthly average \(grouped(avgs.month))")
-                    : T("总平均 \(grouped(avgs.all))", "Overall average \(grouped(avgs.all))")))
-                .font(.caption)
-                .foregroundStyle(Theme.sub)
-                .monospacedDigit()
             rates(store.tally(days: range == 0 ? nil : range))
         }
         .cardBox()
@@ -433,6 +450,10 @@ struct HistoryCard: View {
             return "周" + HistoryCard.weekdays[max(0, min(6, wd))]
         }
         return shortDay(d)
+    }
+
+    private func ends(_ r: CGFloat, top: Bool, bottom: Bool) -> UnevenRoundedRectangle {
+        UnevenRoundedRectangle(topLeadingRadius: top ? r : 0, bottomLeadingRadius: bottom ? r : 0, bottomTrailingRadius: bottom ? r : 0, topTrailingRadius: top ? r : 0)
     }
 
     private func stat(_ n: String, _ unit: String) -> some View {
@@ -476,17 +497,12 @@ struct ForecastCard: View {
                 .accessibilityLabel(T("天数", "Days"))
                 .frame(width: 190)
             }
-            HStack(spacing: 18) {
-                legend(T("复习", "Reviews"), T("\(grouped(totalRev)) 次", grouped(totalRev)), Theme.chart1)
-                legend(T("新学", "New"), T("\(grouped(totalNew)) 个", grouped(totalNew)), Theme.chart2)
-                Spacer()
-            }
-            // When a day is selected, the others fade as in the bar chart above (no dashed line) and only that day stays bright
-            let lineFade = sel != nil ? 0.3 : 1.0
+            // When a day is selected the others fade, as in the bar chart above
+            let lineFade = sel != nil ? 0.35 : 1.0
             Chart {
                 ForEach(data) { d in
                     let key = String(d.day)
-                    let fade = sel != nil && sel != key ? 0.3 : 1.0
+                    let fade = sel != nil && sel != key ? 0.35 : 1.0
                     AreaMark(x: .value("日期", key), y: .value("词数", d.rev), series: .value("类型", "复习"))
                         .foregroundStyle(LinearGradient(colors: [Theme.chart1.opacity(0.16 * lineFade), Theme.chart1.opacity(0.02)],
                                                         startPoint: .top, endPoint: .bottom))
@@ -506,21 +522,15 @@ struct ForecastCard: View {
                         .foregroundStyle(Theme.chart2.opacity(fade))
                         .symbolSize(days <= 14 ? 28 : 14)
                 }
+                // the picked day: two larger dots with a rim
                 if let s = sel, let d = data.first(where: { String($0.day) == s }) {
-                    PointMark(x: .value("日期", s), y: .value("词数", d.new))
-                        .foregroundStyle(Theme.chart2)
-                        .symbolSize(90)
-                    PointMark(x: .value("日期", s), y: .value("词数", d.rev))
-                        .foregroundStyle(Theme.chart1)
-                        .symbolSize(90)
-                        .annotation(position: .top, spacing: 8,
-                                    overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
-                            ChartCallout(title: d.day == today ? T("今天", "Today") : Day.label(d.day),
-                                         rev: d.rev, new: d.new, revWord: T("复习", "Reviews"))
-                        }
+                    ForEach([(d.new, Theme.chart2), (d.rev, Theme.chart1)], id: \.1) { n, color in
+                        PointMark(x: .value("日期", s), y: .value("词数", n)).foregroundStyle(Theme.card).symbolSize(190)
+                        PointMark(x: .value("日期", s), y: .value("词数", n)).foregroundStyle(color).symbolSize(90)
+                    }
                 }
             }
-            .chartYScale(domain: 0...Double(top) * 1.4)
+            .chartYScale(domain: 0...Double(top) * 1.08)
             .chartXAxis {
                 // 7 days: show dates; 14 and 30 are too crowded, so dates appear in the label on tap
                 if days <= 7 {
@@ -541,16 +551,25 @@ struct ForecastCard: View {
                     AxisValueLabel()
                 }
             }
-            .chartOverlay { proxy in
-                TapLayer(proxy: proxy, sel: $sel,
-                         marks: Dictionary(uniqueKeysWithValues: data.map { (String($0.day), [Double($0.rev), Double($0.new)]) }),
-                         bars: false)
+            .frame(height: 170)
+            .picks($sel, data, revWord: T("复习", "Reviews")) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline, spacing: 16) {
+                        HStack(alignment: .firstTextBaseline, spacing: 3) {
+                            Text(grouped(totalRev + totalNew)).font(Theme.num(26)).monospacedDigit().foregroundStyle(Theme.ink)
+                            Text(T("次", "answers")).font(.footnote).foregroundStyle(Theme.sub)
+                        }
+                        legend(T("复习", "Reviews"), grouped(totalRev), Theme.chart1)
+                        legend(T("新学", "New"), grouped(totalNew), Theme.chart2)
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    PickHint(first: T("平均每天 \(grouped((totalRev + totalNew) / max(1, days))) 次", "\(grouped((totalRev + totalNew) / max(1, days))) a day on average"))
+                }
             }
-            .sensoryFeedback(.selection, trigger: sel) { _, new in new != nil }
-            .frame(height: 200)
             .onChange(of: days) { _, _ in sel = nil }
-            Text(T("按你的认识率 \(Int((store.recall * 100).rounded()))% 估算，已经算上错开高峰\(store.data.settings.revMax > 0 ? "和每天 \(store.data.settings.revMax) 个的复习上限" : "")。点图上某一天看数字，横着滑可以逐天看。",
-                   "Based on your recall rate of \(Int((store.recall * 100).rounded()))%, with busy days spread out\(store.data.settings.revMax > 0 ? " and at most \(store.data.settings.revMax) reviews a day" : ""). Tap a day to see its numbers, or slide across to go day by day."))
+            Text(T("按你的认识率 \(Int((store.recall * 100).rounded()))% 估算，已经算上错开高峰\(store.data.settings.revMax > 0 ? "和每天 \(store.data.settings.revMax) 个的复习上限" : "")。",
+                   "Based on your recall rate of \(Int((store.recall * 100).rounded()))%, with busy days spread out\(store.data.settings.revMax > 0 ? " and at most \(store.data.settings.revMax) reviews a day" : "")."))
                 .font(.caption)
                 .foregroundStyle(Theme.sub)
         }

@@ -77,6 +77,45 @@ enum Explain {
         return t.isEmpty ? .failure(.other(T("回来的内容是空的，再试一次。", "The answer was empty. Try again."))) : .success(t)
     }
 
+    // MARK: Credit
+
+    struct Credit: Codable, Equatable {
+        var total: Double, currency: String
+        var text: String { (currency == "CNY" ? "¥" : currency == "USD" ? "$" : currency + " ") + String(format: "%.2f", total) }
+    }
+
+    /// Only DeepSeek itself tells the balance for a key
+    static func creditURL(_ address: String) -> URL? {
+        url(address)?.host?.lowercased() == "api.deepseek.com" ? URL(string: "https://api.deepseek.com/user/balance") : nil
+    }
+
+    /// An account can hold yuan and dollars; the one with money in it counts
+    static func credit(_ data: Data) -> Credit? {
+        let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        let all = (o?["balance_infos"] as? [[String: Any]] ?? []).compactMap { i -> Credit? in
+            guard let c = i["currency"] as? String, let n = (i["total_balance"] as? String).flatMap(Double.init), n.isFinite else { return nil }
+            return Credit(total: n, currency: c)
+        }
+        return all.first { $0.total > 0 } ?? all.first
+    }
+
+    /// What one answer cost, in millionths of a yuan and of a dollar: [yuan, dollars]. Prices of deepseek-flash per million tokens,
+    /// at the higher rate of busy hours, so the estimate of what is left errs on the short side
+    static func cost(_ data: Data) -> [Int] {
+        let u = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["usage"] as? [String: Any]
+        guard let i = u?["prompt_tokens"] as? Int, let o = u?["completion_tokens"] as? Int, i >= 0, o >= 0 else { return [0, 0] }
+        let hit = min(max(u?["prompt_cache_hit_tokens"] as? Int ?? 0, 0), i)
+        func sum(_ a: Double, _ b: Double, _ c: Double) -> Int { Int((2 * (Double(hit) * a + Double(i - hit) * b + Double(o) * c)).rounded()) }
+        return [sum(0.02, 1, 4), sum(0.003, 0.15, 0.6)]
+    }
+
+    /// How many more look-ups the credit pays for, from what the past ones cost. spent: [count, yuan, dollars]
+    static func looksLeft(_ c: Credit, spent: [Int]) -> Int? {
+        guard spent.count == 3, spent[0] > 0 else { return nil }
+        let each = Double(c.currency == "USD" ? spent[2] : spent[1]) / Double(spent[0]) / 1_000_000
+        return each > 0 ? Int(max(0, c.total) / each) : nil
+    }
+
     /// The one line worth reading first: what the word means at heart. It is shown alone, so its label goes
     static func gist(_ s: String) -> String {
         let all = s.components(separatedBy: "\n").filter { !$0.isEmpty }.map(label)

@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
     @EnvironmentObject var relay: Relay
     var store: Store { relay.store }
+    @EnvironmentObject private var nav: Nav
     @State private var confirmReset = false
     @State private var msg: String? = nil
     @State private var showImporter = false
@@ -55,7 +56,10 @@ struct SettingsView: View {
             }
             .background(Theme.paper)
             .rootBar(T("设置", "Settings"), width: 760)
+            .navigationDestination(isPresented: $nav.books) { booksPage }
         }
+        // On the Mac the page is built anew each time, so the next visit starts at the top again
+        .onDisappear { nav.books = false }
         // These dialogs hang on the outermost level so inner pages can trigger them too
             .confirmationDialog(T("清空背诵记录？", "Reset study progress?"), isPresented: $confirmReset, titleVisibility: .visible) {
                 Button(T("清空", "Reset"), role: .destructive) {

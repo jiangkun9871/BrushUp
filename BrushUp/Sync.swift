@@ -11,6 +11,37 @@ struct MergeResult: Equatable {
     var prog = false     // some word's progress changed
 }
 
+/// What the check-in calendar needs from a book. Check-ins belong to the reader, so those of all books count together
+struct BookDays: Decodable, Equatable {
+    var rows: [Int: [Int]] = [:]        // day → [new, reviewed], all devices together
+    var checks: Set<Int> = []
+    var from: Int? = nil                // see AppData.checkFrom
+
+    init() {}
+    init(_ d: AppData) { self.init(d.ownRows + d.logs.values.flatMap { $0 }, d.checks, d.checkFrom) }
+    private init(_ all: [[Int]], _ c: [Int], _ f: Int?) {
+        for h in all where h.count > 2 && h[1] + h[2] > 0 { rows[h[0], default: [0, 0]][0] += h[1]; rows[h[0]]![1] += h[2] }
+        checks = Set(c)
+        from = f
+    }
+    /// Straight from a saved book, without building its words
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: AppData.CodingKeys.self)
+        let logs = (try? c.decode([String: [[Int]]].self, forKey: .logs)) ?? [:]
+        let own = ((try? c.decode([[Int]].self, forKey: .hist)) ?? []) + [((try? c.decode(Stats.self, forKey: .stats)) ?? Stats()).row]
+        self.init(own + logs.values.flatMap { $0 }, (try? c.decode([Int].self, forKey: .checks)) ?? [], try? c.decode(Int.self, forKey: .checkFrom))
+    }
+
+    /// Days that count as checked in: everything finished, or studied at all before check-ins existed (never open since then: any day before today)
+    var done: Set<Int> { checks.union(rows.keys.filter { $0 < from ?? Day.today }) }
+
+    static func together(_ all: [BookDays]) -> (done: Set<Int>, rows: [Int: [Int]], from: Int?) {
+        var rows: [Int: [Int]] = [:]
+        for b in all { for (d, n) in b.rows { rows[d] = [(rows[d]?[0] ?? 0) + n[0], (rows[d]?[1] ?? 0) + n[1]] } }
+        return (all.reduce(into: Set<Int>()) { $0.formUnion($1.done) }, rows, all.compactMap(\.from).min())
+    }
+}
+
 extension AppData {
     /// How much this device studied each day: [day, new, reviewed, …], today included. Older records have only three fields
     var ownRows: [[Int]] {
