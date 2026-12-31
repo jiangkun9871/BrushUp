@@ -26,6 +26,7 @@
 
 ## 最新动态
 
+- **2026-12-31 · 1.10** 所有词书都有了有道词典的例句、译文和单词录音。以前存下的例句，背到那个词时会换成新的。
 - **2026-12-31 · 1.9** AI 查词的密钥可以用 iCloud 钥匙串在 iPhone 和 Mac 之间同步，填一次就行，端到端加密。
 - **2026-12-28 · 1.8.1** 新增[隐私政策](https://jiangkun9871.github.io/BrushUp/privacy.html)；第一次把单词发给 AI 服务前会先问你。
 - **2026-12-28 · 1.8** 应用里可以直接下载词书：中考到雅思、托福、GRE 共八本，带中文释义。
@@ -221,7 +222,7 @@ D = \max(0, n - (\ell - 1)) + 2f + 2s
 
 **装到 Mac：** 运行目标选 **My Mac (Mac Catalyst)**，点 **Run**。
 
-不联网也能用：发音用系统语音，示例词书自带例句。导入的词书，每个词第一次出现时会到维基词典（Wiktionary）查一条例句，查到后存在设备上。连不上维基词典时，卡片上就没有例句。
+不联网也能用：发音用系统语音，示例词书自带例句。联网时，每个词第一次出现会从有道词典取例句、译文和录音，取到后存在设备上。连不上有道词典时，还没查过的词就没有例句。
 
 ## 项目结构
 
@@ -230,7 +231,8 @@ BrushUp/
 ├── Core.swift                 数据模型、等级、错开高峰、复习顺序
 ├── Store.swift                存储、统计和预测
 ├── Session.swift              背诵流程和发音
-├── Dictionary.swift           示例词书的例句、维基词典查词
+├── Dictionary.swift           示例词书的例句、联网查词
+├── Youdao.swift               有道词典的例句和译文
 ├── StudyView.swift            背诵卡片和听音认词
 ├── Spelling.swift             分组拼写和字母键盘
 ├── Similar.swift              形近词和意近词
@@ -258,5 +260,5 @@ tools/
 
 - `words.json` 和 `examples.json` 是为这个项目写的，授权与代码相同。你导入的词书仍然属于原来的权利人，请确认自己可以使用。
 - 可下载的词书（`docs/books`）整理自 [ECDICT](https://github.com/skywind3000/ECDICT)，采用 [MIT 许可](licenses/ECDICT.txt)，不是官方词表。
-- 联网查到的例句和释义来自[维基词典](https://en.wiktionary.org)，采用 CC BY-SA 4.0。
+- 联网查到的例句、译文和录音来自[有道词典](https://dict.youdao.com)，权利归原权利人所有，不在本项目许可证的范围内。部分释义来自[维基词典](https://en.wiktionary.org)，采用 CC BY-SA 4.0。
 - 自带的中文字体是思源宋体（Noto Serif SC）的子集，采用 [SIL Open Font License 1.1](licenses/OFL-1.1.txt)。英文字标由 Nunito 字体改成，授权相同。

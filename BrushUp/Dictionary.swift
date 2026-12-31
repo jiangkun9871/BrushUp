@@ -25,44 +25,87 @@ struct SampleBook: Decodable {
     }
 }
 
-/// Examples and, for words without a meaning, English definitions. They are saved with the progress data once found.
-/// Words of the sample book use its own examples; all others are looked up in Wiktionary (CC BY-SA 4.0)
+/// Examples and, for words without a meaning, definitions. They are saved with the progress data once found.
+/// Every example comes from Youdao. The sample book's own examples fill in until Youdao has been reached, so that book works offline;
+/// Wiktionary (CC BY-SA 4.0) only gives definitions: English ones with the app in English, and whenever Youdao has nothing
 enum Dict {
     private static var inflight = Set<String>()
     private static var failed = Set<String>()
+    /// Still without a translation after a try: not asked again until the app is opened anew
+    private static var tried = Set<String>()
     /// Version of the look-up rules. Words fetched under another version are looked up again when their turn comes
-    static let version = "w2"
+    static let version = "y1"
+    /// Not from Youdao: asked again the next time the app is open and the word's turn comes
+    private static let standIn = "w2"
 
     /// Stored format: [UK phonetic, example, translation, meaning, US phonetic, dictionary meanings, version, usage notes (JSON), synonyms (comma-separated)]
     static func needsFetch(_ ex: [String]?) -> Bool {
         guard let ex = ex, ex.count > 6 else { return true }
-        return ex[6] != version
+        return ex[6] != version || !ex[1].isEmpty && ex[2].isEmpty
     }
 
     /// Looked up, but nothing was found for this word
     static func didFail(_ k: String) -> Bool { failed.contains(k) }
 
     static func ensure(_ keys: [String], store: Store) {
-        for k in keys where needsFetch(store.extra(k)) && !inflight.contains(k) && !failed.contains(k) {
+        for k in keys where needsFetch(store.extra(k)) && !inflight.contains(k) && !failed.contains(k) && !tried.contains(k) {
             guard let it = store.byKey[k] else { continue }
-            if store.isBuiltin, let ex = SampleBook.shared?.extra(it.w, version: version) {
-                store.setExtra(k, ex)
-                continue
-            }
+            let sample = store.isBuiltin ? SampleBook.shared?.extra(it.w, version: standIn) : nil
+            if store.extra(k) == nil, let s = sample { store.setExtra(k, s) }
             inflight.insert(k)
-            fetch(it.w) { result in
+            Youdao.fetch(it.w, prefer: meaningHints(it.m)) { result in
                 DispatchQueue.main.async {
-                    inflight.remove(k)
-                    guard var v = result else {
-                        failed.insert(k)
+                    let old = store.extra(k) ?? []
+                    guard var v = result, !v[1].isEmpty || !v[5].isEmpty else {
+                        inflight.remove(k)
+                        tried.insert(k)
+                        if it.m.isEmpty && (old.count < 6 || old[5].isEmpty) { define(k, it.w, old, store) }
                         return
                     }
-                    // The book's own meaning comes first; definitions only fill in for words without one
-                    if !it.m.isEmpty { v[5] = "" }
-                    // An example that is already there is kept, so familiar examples don't change
-                    if let old = store.extra(k), old.count > 2, !old[1].isEmpty { v[1] = old[1]; v[2] = old[2] }
-                    store.setExtra(k, v)
+                    // The new example replaces the saved one; that one only stays when Youdao has none now
+                    if v[1].isEmpty, old.count > 2, !old[2].isEmpty { v[1] = old[1]; v[2] = old[2] }
+                    for i in [0, 3, 4, 5, 7, 8] where i < old.count && v[i].isEmpty { v[i] = old[i] }
+                    if Lang.en && it.m.isEmpty {
+                        v[5] = ""
+                        inflight.remove(k)
+                        tried.insert(k)
+                        define(k, it.w, v, store)
+                        return
+                    }
+                    finish(k, v, store)
                 }
+            }
+        }
+    }
+
+    /// Fills in the definition from Wiktionary, for a word without a meaning. Its examples are not used
+    private static func define(_ k: String, _ w: String, _ have: [String], _ store: Store) {
+        inflight.insert(k)
+        fetch(w) { result in
+            DispatchQueue.main.async {
+                var v = have.count > 6 ? have : ["", "", "", "", "", "", standIn, "", ""]
+                if let d = result?[5], !d.isEmpty { v[5] = d } else { failed.insert(k) }
+                if v[1].isEmpty && v[5].isEmpty { inflight.remove(k); return }
+                finish(k, v, store)
+            }
+        }
+    }
+
+    /// Saves what was found, after translating an example that came without a translation
+    private static func finish(_ k: String, _ v: [String], _ store: Store) {
+        guard !v[1].isEmpty, v[2].isEmpty else {
+            inflight.remove(k)
+            tried.insert(k)
+            store.setExtra(k, v)
+            return
+        }
+        Youdao.translate(v[1]) { zh in
+            DispatchQueue.main.async {
+                inflight.remove(k)
+                tried.insert(k)
+                var out = v
+                out[2] = zh ?? ""
+                store.setExtra(k, out)
             }
         }
     }
@@ -107,7 +150,7 @@ enum Dict {
         let matched = examples.filter { formRange(word, in: $0) != nil }
         let example = matched.first { (20...150).contains($0.count) } ?? matched.first { $0.count <= 220 } ?? ""
         if example.isEmpty && meanings.isEmpty { return nil }
-        return ["", example, "", "", "", meanings.prefix(3).joined(separator: "\n"), version, "", ""]
+        return ["", example, "", "", "", meanings.prefix(3).joined(separator: "\n"), standIn, "", ""]
     }
 
     private static func strip(_ s: String) -> String {
