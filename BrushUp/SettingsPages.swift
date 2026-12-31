@@ -368,7 +368,7 @@ struct PrivacyPage: View {
                 HelpItem(T("我们不收集你的数据", "We collect no data"),
                 T("没有账号，没有广告，也没有统计。作者看不到你的词书和进度。", "There is no account, no advertising and no analytics. The author can't see your books or progress."))
                 HelpItem(T("存在哪里", "Where it is kept"),
-                T("词书和进度存在这台设备上。打开自动备份后，也会存进你选的文件夹，比如你自己的 iCloud 云盘。", "Your books and progress are on this device. With automatic backup on, they are also saved in the folder you choose, such as your own iCloud Drive."))
+                T("词书和进度存在这台设备上。打开自动备份后，也会存进你选的文件夹，比如你自己的 iCloud 云盘。AI 查词的密钥存在钥匙串里；打开同步后由 iCloud 钥匙串端到端加密，传到你的其他设备。", "Your books and progress are on this device. With automatic backup on, they are also saved in the folder you choose, such as your own iCloud Drive. The AI key is in the keychain. With syncing on, iCloud Keychain carries it to your other devices, end-to-end encrypted."))
             }
             Section {
                 HelpItem(T("查例句和释义", "Examples and definitions"),
@@ -384,7 +384,7 @@ struct PrivacyPage: View {
             }
             Section {
                 HelpItem(T("怎样删除", "How to delete it"),
-                T("删掉应用，这台设备上的词书和进度就没了；备份在你选的文件夹里，要自己删。AI 查词的密钥，在「设置 → 查词」里删。", "Deleting the app removes the books and progress on this device. Backups stay in the folder you chose until you delete them. Remove the AI key in Settings → Word look-up."))
+                T("删掉应用，这台设备上的词书和进度就没了；备份在你选的文件夹里，要自己删。AI 查词的密钥，在「设置 → 查词」里删；打开了同步的，会从你所有设备上删掉。", "Deleting the app removes the books and progress on this device. Backups stay in the folder you chose until you delete them. Remove the AI key in Settings → Word look-up; a synced key goes from all your devices."))
                 Link(T("在网页上看全文", "Read it on the website"), destination: URL(string: "https://jiangkun9871.github.io/BrushUp/" + (Lang.en ? "en/" : "") + "privacy.html")!)
                     .foregroundStyle(Theme.hl)
             }
