@@ -97,7 +97,7 @@ struct DayRow: View {
         let done = log.done.contains(d)
         return ZStack {
             if log.patched.contains(d) {
-                Circle().fill(Theme.paper).frame(width: 27, height: 27)
+                Circle().fill(Theme.card).frame(width: 27, height: 27)
             }
             if log.part.contains(d) {
                 Circle().stroke(Theme.gold, lineWidth: 2).frame(width: 2 * r - 2, height: 2 * r - 2)
@@ -165,14 +165,22 @@ struct CheckPanel: View {
                     stat(log.longest, T("最长连续", "Longest"), Theme.ink)
                     stat(monthCount(log), T("\(month.m)月打卡", "This month"), Theme.ink)
                 }
+                .padding(.horizontal, 6)
                 .padding(.top, 12)
-                .padding(.bottom, 22)
+                .padding(.bottom, 18)
                 calendar(log, months).cardBox()
             } else {
-                calendar(log, months).padding(.bottom, 22)
+                VStack(alignment: .leading, spacing: 14) {
+                    calendar(log, months)
+                    Rectangle().fill(Theme.line).frame(height: 1)
+                    detail(log)
+                }
+                .cardBox()
             }
-            detail(log).cardBox()
-            if full { cards(log).cardBox() }
+            if full {
+                detail(log).cardBox().padding(.top, 12)
+                cards(log).cardBox().padding(.top, 12)
+            }
         }
     }
 

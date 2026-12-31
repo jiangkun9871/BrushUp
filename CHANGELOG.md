@@ -2,6 +2,13 @@
 
 Newest first. The version is shown at the bottom of the Settings page.
 
+## 1.11 (2026-12-31)
+
+- Mac: a new home page that fills the window. Today's words, hard words, compare words and the last 14 days on the left; the check-in calendar and what you remember of the book on the right.
+- iPhone: the buttons on the study page are out in the open instead of in the ⋯ menu: cross off, hard, by ear and spelling, in a row at the bottom.
+- iPhone: a new look for the home page, a floating bar at the bottom that you can tap or slide along, and livelier movement. Five words known in a row, and then every ten, get a word of praise.
+- Cards are rounder on both, and the progress bar is a brush stroke that grows with every word.
+
 ## 1.10 (2026-12-31)
 
 - Words are read with recordings from Youdao Dictionary, kept on the device once played. The system voice reads examples, and words without a recording or a connection.

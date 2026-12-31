@@ -6,10 +6,10 @@ struct StatsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 16) {
                     HistoryCard()
                     // The screen is wide, so the two blocks below sit side by side
-                    HStack(alignment: .top, spacing: 40) {
+                    HStack(alignment: .top, spacing: 16) {
                         ForecastCard()
                         ProgressCard()
                     }
