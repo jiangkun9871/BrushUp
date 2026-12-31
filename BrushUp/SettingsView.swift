@@ -252,7 +252,7 @@ struct ImportPreview: View {
                     LabeledContent(T("有释义", "With meanings"), value: "\(book.meaningCount)")
                 } footer: {
                     if book.meaningCount < book.wordCount {
-                        Text(T("没有释义的词，筛词和背的时候会联网从维基词典查英文释义。", "Words without a meaning get an English definition from Wiktionary when you sift or study them.")).foregroundStyle(Theme.sub)
+                        Text(T("没有释义的词，筛词和背的时候会联网从有道词典查，查不到再用维基词典的英文释义。", "Words without a meaning get an English definition from Wiktionary when you sift or study them.")).foregroundStyle(Theme.sub)
                     }
                 }
                 Section(T("先看几个，确认没读错", "Check that it was read correctly")) {

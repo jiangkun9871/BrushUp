@@ -1,6 +1,6 @@
 /* Chinese as in the app: Noto Serif SC (SIL Open Font License 1.1), subset by tools/site.py. Latin: New York in Safari, Charter elsewhere on a Mac */
-@font-face{font-family:"BrushUp Song";font-weight:500;font-display:swap;src:url(fonts/zh-medium.woff2?a525fa4b) format("woff2");unicode-range:U+2000-FFFF}
-@font-face{font-family:"BrushUp Song";font-weight:700;font-display:swap;src:url(fonts/zh-bold.woff2?82c6fddd) format("woff2");unicode-range:U+2000-FFFF}
+@font-face{font-family:"BrushUp Song";font-weight:500;font-display:swap;src:url(fonts/zh-medium.woff2?742348bb) format("woff2");unicode-range:U+2000-FFFF}
+@font-face{font-family:"BrushUp Song";font-weight:700;font-display:swap;src:url(fonts/zh-bold.woff2?0701b253) format("woff2");unicode-range:U+2000-FFFF}
 @font-face{font-family:"BrushUp Quotes";src:local("STSongti-SC-Regular"),local("Songti SC"),local("SimSun");unicode-range:U+2018-201D}
 :root{color-scheme:light dark;--paper:#F5F6F8;--card:#fff;--line:#DFE2E8;--ink:#141A2E;--sub:#5A6175;--primary:#1E2D6B;--primary-hover:#2A3C88;--gold:#E3A21A;--dot:#D5D9E0;--level:#1E2D6B;--m1:#4A5CAB;--m2:#98A5D6;--m3:#D9DEF0;--serif:"BrushUp Song","BrushUp Quotes",ui-serif,Charter,"Songti SC",Cambria,Georgia,serif}
 :lang(en){--serif:ui-serif,Charter,Cambria,Georgia,"BrushUp Song",serif}

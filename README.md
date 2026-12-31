@@ -26,6 +26,7 @@
 
 ## 最新動態
 
+- **2026-12-31 · 1.10** 所有單字書都有了有道詞典的例句、譯文（簡體中文）和單字錄音。以前存下的例句，背到那個詞時會換成新的。
 - **2026-12-31 · 1.9** AI 查詞的金鑰可以用 iCloud 鑰匙圈在 iPhone 和 Mac 之間同步，填一次就行，端對端加密。
 - **2026-12-28 · 1.8.1** 新增[隱私權政策（簡體中文）](https://jiangkun9871.github.io/BrushUp/privacy.html)；第一次把單字傳給 AI 服務前會先問你。
 - **2026-12-28 · 1.8** 應用程式裡可以直接下載單字書：從中國的中考、高考到雅思、托福、GRE 共八本，附簡體中文釋義。
@@ -221,7 +222,7 @@ D = \max(0, n - (\ell - 1)) + 2f + 2s
 
 **裝到 Mac：** 執行目標選 **My Mac (Mac Catalyst)**，按 **Run**。
 
-不連網也能用：發音用系統語音，範例單字書自帶例句。匯入的單字書，每個詞第一次出現時會到維基詞典（Wiktionary）查一條例句，查到後存在裝置上。連不上維基詞典時，卡片上就沒有例句。
+不連網也能用：發音用系統語音，範例單字書自帶例句。連網時，每個詞第一次出現會從有道詞典取例句、譯文和錄音，取到後存在裝置上。連不上有道詞典時，還沒查過的詞就沒有例句。
 
 ## 專案結構
 
@@ -230,7 +231,8 @@ BrushUp/
 ├── Core.swift                 資料模型、等級、錯開高峰、複習順序
 ├── Store.swift                儲存、統計和預測
 ├── Session.swift              背誦流程和發音
-├── Dictionary.swift           範例單字書的例句、維基詞典查詞
+├── Dictionary.swift           範例單字書的例句、連網查詞
+├── Youdao.swift               有道詞典的例句和譯文
 ├── StudyView.swift            背誦卡片和聽音認詞
 ├── Spelling.swift             分組拼寫和字母鍵盤
 ├── Similar.swift              形近詞和意近詞
@@ -258,5 +260,5 @@ tools/
 
 - `words.json` 和 `examples.json` 是為這個專案寫的，授權與程式碼相同。你匯入的單字書仍然屬於原來的權利人，請確認自己可以使用。
 - 可下載的單字書（`docs/books`）整理自 [ECDICT](https://github.com/skywind3000/ECDICT)，採用 [MIT 授權](licenses/ECDICT.txt)，不是官方詞表。
-- 連網查到的例句和釋義來自[維基詞典](https://en.wiktionary.org)，採用 CC BY-SA 4.0。
+- 連網查到的例句、譯文和錄音來自[有道詞典](https://dict.youdao.com)，權利歸原權利人所有，不在本專案授權條款的範圍內。部分釋義來自[維基詞典](https://en.wiktionary.org)，採用 CC BY-SA 4.0。
 - 內建的中文字型是思源宋體（Noto Serif SC）的子集，採用 [SIL Open Font License 1.1](licenses/OFL-1.1.txt)。英文標誌由 Nunito 字型改成，授權相同。

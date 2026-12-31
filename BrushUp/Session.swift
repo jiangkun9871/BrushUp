@@ -602,11 +602,12 @@ final class SessionModel: ObservableObject {
         let accent = store.data.settings.accent
         Speaker.shared.dropFollow()
         sayCur()
-        // Fetch examples for the next few cards ahead of time
-        // Right after tapping Review, let the study page appear first; look-ups start a bit later
+        // Fetch examples and audio for the next few cards ahead of time
+        // Right after tapping Review, let the study page appear first; look-ups and downloads start a bit later
         let fetch = { [weak self] in
             guard let self = self, let k = self.cur else { return }
             Dict.ensure([k] + Array(self.queue.prefix(5)), store: self.store)
+            Speaker.shared.prefetch(self.queue.prefix(3).compactMap { self.store.byKey[$0]?.w }, accent: accent)
         }
         if presented { fetch() } else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: fetch) }
     }
@@ -926,17 +927,28 @@ enum SFX: CaseIterable {
     }
 }
 
-/// Pronunciation, read by the system voice, so it works offline
+/// Pronunciation: words in recordings from Youdao Dictionary (kept on the device once played); sentences, and words without a recording or connection, in the system voice
 final class Speaker: NSObject {
     static let shared = Speaker()
     /// Creating it the first time is slow, so it is created and used only on the audio queue
     private lazy var syn = AVSpeechSynthesizer()
     private let audioQueue = DispatchQueue(label: "brushup.audio")
+    private var player: AVAudioPlayer?
     private var voiceCache: [String: AVSpeechSynthesisVoice] = [:]
+    private var waiters: [String: [(Bool) -> Void]] = [:]
+    /// Words without a recording, or with one that failed to play, since launch: go straight to the system voice instead of downloading again
+    private var bad = Set<String>()
     private var token = 0
     /// The sentence to read after this one
     private var follow: (tok: Int, text: String, accent: String)?
     private var sessionReady = false
+
+    private lazy var cacheDir: URL = {
+        let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("audio", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }()
 
     /// Set up the audio session once on a background queue so the main thread doesn't stall
     func ensureSession() {
@@ -958,13 +970,69 @@ final class Speaker: NSObject {
         }
     }
 
+    /// Youdao has recordings of words and set phrases only, so sentences are not sent there
+    private static func isSentence(_ text: String) -> Bool { text.split(separator: " ").count > 6 }
+
+    private func file(_ text: String, _ accent: String) -> URL {
+        var safe = text.lowercased().map { ($0.isLetter || $0.isNumber) ? String($0) : "_" }.joined()
+        if safe.utf8.count > 90 {       // Sentences are too long for a file name: keep the beginning and add a computed id
+            let h = text.utf8.reduce(UInt64(14_695_981_039_346_656_037)) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
+            safe = String(safe.prefix(40)) + "-" + String(h, radix: 36)
+        }
+        return cacheDir.appendingPathComponent("\(accent == "us" ? "us" : "uk")-\(safe).mp3")
+    }
+
     /// then: pause half a second after reading, then read this sentence; skipped if something else was read meanwhile
     func speak(_ text: String, accent: String, then: String? = nil) {
         ensureSession()
         token += 1
         let tok = token
         follow = then.map { (tok, $0, accent) }
-        tts(text, accent)
+        // Stopping and starting the system voice both go on the audio queue: on the main thread they would stall a moving card
+        audioQueue.async { if self.syn.isSpeaking { self.syn.stopSpeaking(at: .immediate) } }
+        let f = file(text, accent)
+        if bad.contains(f.lastPathComponent) || Speaker.isSentence(text) {
+            audioQueue.async { self.player?.stop() }
+            tts(text, accent)
+            return
+        }
+        if FileManager.default.fileExists(atPath: f.path) {
+            playAsync(f, tok, text, accent)
+            return
+        }
+        audioQueue.async { self.player?.stop() }
+        download(text, accent) { [weak self] ok in
+            guard let self = self, tok == self.token else { return }
+            if ok { self.playAsync(f, tok, text, accent) } else { self.tts(text, accent) }
+        }
+    }
+
+    /// Creates the player and plays on the background audio queue, off the main thread (no stutter while swiping); falls back to the system voice
+    private func playAsync(_ f: URL, _ tok: Int, _ text: String, _ accent: String) {
+        audioQueue.async {
+            self.player?.stop()
+            var made = try? AVAudioPlayer(contentsOf: f)
+            if made == nil, let d = try? Data(contentsOf: f) {
+                // Youdao sometimes serves something other than a standard MP3: don't guess by extension, let the system detect the format
+                made = try? AVAudioPlayer(data: d)
+            }
+            guard let p = made else {
+                try? FileManager.default.removeItem(at: f)
+                DispatchQueue.main.async {
+                    self.bad.insert(f.lastPathComponent)
+                    if tok == self.token { self.tts(text, accent) }
+                }
+                return
+            }
+            self.player = p
+            p.prepareToPlay()
+            if p.play() {
+                let secs = p.duration
+                DispatchQueue.main.async { self.goOn(tok, after: secs) }
+            } else {
+                DispatchQueue.main.async { if tok == self.token { self.tts(text, accent) } }
+            }
+        }
     }
 
     private func goOn(_ tok: Int, after secs: TimeInterval) {
@@ -981,6 +1049,7 @@ final class Speaker: NSObject {
         follow = nil
         token += 1
         audioQueue.async {
+            self.player?.stop()
             if self.syn.isSpeaking { self.syn.stopSpeaking(at: .immediate) }
         }
     }
@@ -988,6 +1057,43 @@ final class Speaker: NSObject {
     /// Sound effects share the same audio queue
     func onAudio(_ work: @escaping () -> Void) {
         audioQueue.async(execute: work)
+    }
+
+    func prefetch(_ words: [String], accent: String) {
+        for w in words where !Speaker.isSentence(w) && !bad.contains(file(w, accent).lastPathComponent)
+                            && !FileManager.default.fileExists(atPath: file(w, accent).path) {
+            download(w, accent) { _ in }
+        }
+    }
+
+    private func download(_ text: String, _ accent: String, done: @escaping (Bool) -> Void) {
+        let f = file(text, accent)
+        let key = f.lastPathComponent
+        if waiters[key] != nil {
+            waiters[key]?.append(done)
+            return
+        }
+        waiters[key] = [done]
+        var c = URLComponents(string: "https://dict.youdao.com/dictvoice")!
+        c.queryItems = [URLQueryItem(name: "audio", value: text), URLQueryItem(name: "type", value: accent == "us" ? "2" : "1")]
+        guard let url = c.url else {
+            let ws = waiters.removeValue(forKey: key) ?? []
+            ws.forEach { $0(false) }
+            return
+        }
+        URLSession.shared.dataTask(with: URLRequest(url: url, timeoutInterval: 4)) { data, resp, err in
+            var ok = false
+            let none = (resp as? HTTPURLResponse).map { $0.statusCode != 200 } ?? false      // it answered, but has no recording
+            if err == nil, let http = resp as? HTTPURLResponse, http.statusCode == 200,
+               let d = data, d.count > 1000, !(http.mimeType ?? "").contains("html") {
+                ok = (try? d.write(to: f, options: .atomic)) != nil
+            }
+            DispatchQueue.main.async {
+                if none { self.bad.insert(key) }
+                let ws = self.waiters.removeValue(forKey: key) ?? []
+                ws.forEach { $0(ok) }
+            }
+        }.resume()
     }
 
     /// System voice: prepared and played on the audio queue (finding a voice and starting to speak can each take tens of milliseconds, enough to make a card stutter)
