@@ -2,6 +2,12 @@
 
 Newest first. The version is shown at the bottom of the Settings page.
 
+## 1.10 (2026-12-31)
+
+- Words are read with recordings from Youdao Dictionary, kept on the device once played. The system voice reads examples, and words without a recording or a connection.
+- All examples now come from Youdao, with a Chinese translation, in every book including the sample one. Every example saved before is replaced when its word comes up. Offline, the sample book still shows its own examples until Youdao has been reached. Wiktionary only gives definitions, for words without a meaning.
+- The privacy policy says what is sent to Youdao.
+
 ## 1.9 (2026-12-31)
 
 - The key for word look-ups can sync between iPhone and Mac through iCloud Keychain, which is end-to-end encrypted: Settings → Word look-up. On for a newly entered key; a key entered earlier stays on its device until you turn it on. The address and model of the service travel with it. Each device still asks once before the first word is sent.

@@ -372,11 +372,13 @@ struct PrivacyPage: View {
             }
             Section {
                 HelpItem(T("查例句和释义", "Examples and definitions"),
-                T("把单词发给维基词典（Wiktionary）。", "The word is sent to Wiktionary."))
+                T("把单词发给有道词典，没有译文的例句也发给它翻译。没有释义的词查不到时，再把单词发给维基词典（Wiktionary）查释义。", "The word, and an example without a translation, are sent to Youdao Dictionary. Words without a meaning are also sent to Wiktionary for a definition."))
                 HelpItem(T("下载词书", "Downloading word books"),
                 T("从放在 GitHub 上的官网下载，不发出你的内容。", "They come from our website on GitHub. Nothing of yours is sent."))
                 HelpItem(T("AI 查词", "AI look-up"),
                 T("默认关闭。填了自己的密钥并同意后，才会把单词、词书上的意思和密钥发给你选的服务。", "Off by default. Only after you enter your own key and agree are the word, its meaning in the book and the key sent to the service you chose."))
+                HelpItem(T("发音", "Pronunciation"),
+                T("把要读的单词发给有道词典，取回录音后存在这台设备上。例句和没有录音的词用系统语音读。", "The word to be read is sent to Youdao Dictionary, and the recording is kept on this device. The system voice reads examples and words without a recording."))
             } header: {
                 Text(T("什么时候联网", "When the app goes online"))
             } footer: {
@@ -460,17 +462,17 @@ struct HelpPage: View {
                     HelpItem(T("格式", "Formats"),
                     T("支持 Excel（.xlsx）、CSV 和 TXT。单词单独一列，最好第一行写「单词」「释义」「单元」这样的表头，没有也能认。", "Excel (.xlsx), CSV and TXT. Put the words in their own column, ideally under headers such as Word, Meaning and Unit; files without headers work too."))
                     HelpItem(T("没有释义的词", "Words without a meaning"),
-                    T("会联网从维基词典（Wiktionary）查英文释义。", "They get an English definition from Wiktionary."))
+                    T("会联网从有道词典查；查不到时，用维基词典（Wiktionary）的英文释义。", "They get an English definition from Wiktionary."))
                     HelpItem(T("微信里收到的文件", "Files from WeChat"),
                     T("先「用其他应用打开 → 存储到文件」，再来导入。", "Choose Open in Another App → Save to Files first, then import."))
                 }
                 HelpTopic(T("来源", "Sources")) {
                     HelpItem(T("示例词书", "Sample book"),
-                    T("释义和例句是为这个应用写的。", "Its meanings and examples were written for this app."))
+                    T("释义是为这个应用写的。例句来自有道词典；没联网时，先用为这个应用写的例句。", "Its meanings were written for this app. Examples come from Youdao Dictionary; until you are online, ones written for this app are shown."))
                     HelpItem(T("下载的词书", "Downloaded books"),
                     T("整理自开源词库 ECDICT（MIT 许可），不是考试机构的官方词表。", "Adapted from the open-source ECDICT (MIT License). They are not official exam lists."))
                     HelpItem(T("联网查到的例句和释义", "Examples and definitions found online"),
-                    T("来自维基词典（Wiktionary），按 CC BY-SA 4.0 使用。", "From Wiktionary, used under CC BY-SA 4.0."))
+                    T("例句和录音来自有道词典。释义来自有道词典，或者维基词典（Wiktionary，按 CC BY-SA 4.0 使用）。", "Examples and recordings are from Youdao Dictionary. Definitions are from Wiktionary, used under CC BY-SA 4.0, or from Youdao."))
                 }
             }
         }

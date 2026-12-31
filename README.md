@@ -24,6 +24,7 @@
 
 ## News
 
+- **31 Dec 2026 · 1.10** Examples with Chinese translations and recordings of words, from Youdao Dictionary, in every book. Examples saved before are replaced as their words come up.
 - **31 Dec 2026 · 1.9** The key for word look-ups can sync between iPhone and Mac through iCloud Keychain: enter it once, end-to-end encrypted.
 - **28 Dec 2026 · 1.8.1** A [privacy policy](https://jiangkun9871.github.io/BrushUp/en/privacy.html), and the app asks before it sends a word to an AI service.
 - **28 Dec 2026 · 1.8** Word books to download inside the app: eight lists with Chinese meanings, from Zhongkao to IELTS, TOEFL and GRE.
@@ -209,7 +210,7 @@ Get the code first: **Code → Download ZIP** at the top of this page, or clone 
 
 Choose **My Mac (Mac Catalyst)** as the destination and press **Run**.
 
-The app works offline: words are read aloud by the system voice, and the sample book brings its own examples. For imported books, an example is looked up in Wiktionary the first time a word appears and then stored on the device. If Wiktionary can't be reached, the card simply shows no example.
+The app works offline: the system voice reads the words, and the sample book brings its own examples. Online, examples with translations and recordings of words come from Youdao Dictionary the first time a word appears and are then stored on the device. If Youdao can't be reached, a word that hasn't been looked up yet shows no example.
 
 ## Project layout
 
@@ -218,7 +219,8 @@ BrushUp/
 ├── Core.swift                 Data model, levels, smoothing and review order
 ├── Store.swift                Saving, statistics and forecast
 ├── Session.swift              Study sessions and audio
-├── Dictionary.swift           Sample examples and Wiktionary look-ups
+├── Dictionary.swift           Sample examples, look-ups
+├── Youdao.swift               Examples and translations from Youdao
 ├── StudyView.swift            Study card and listening mode
 ├── Spelling.swift             Spelling groups
 ├── Similar.swift              Words that look alike and similar meanings
@@ -246,5 +248,5 @@ Other parts have their own terms:
 
 - `words.json` and `examples.json` were written for this project and are covered by the same licence. Word books you import stay yours; please check that you may use them.
 - The word books to download (`docs/books`) are adapted from [ECDICT](https://github.com/skywind3000/ECDICT), under the [MIT License](licenses/ECDICT.txt). They are not official exam lists.
-- Examples and definitions looked up online come from [Wiktionary](https://en.wiktionary.org), under CC BY-SA 4.0.
+- Examples, translations and recordings looked up online come from [Youdao Dictionary](https://dict.youdao.com) and belong to their owners; this project's licence does not cover them. Some definitions come from [Wiktionary](https://en.wiktionary.org), under CC BY-SA 4.0.
 - The bundled Chinese typeface is a subset of Noto Serif SC, also used on the website, under the [SIL Open Font License 1.1](licenses/OFL-1.1.txt). The English wordmark is drawn from Nunito, under the same licence.
