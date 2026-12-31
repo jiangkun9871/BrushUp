@@ -2,6 +2,12 @@
 
 Newest first. The version is shown at the bottom of the Settings page.
 
+## 1.9 (2026-12-31)
+
+- The key for word look-ups can sync between iPhone and Mac through iCloud Keychain, which is end-to-end encrypted: Settings → Word look-up. On for a newly entered key; a key entered earlier stays on its device until you turn it on. The address and model of the service travel with it. Each device still asks once before the first word is sent.
+- Removing a synced key removes it from all devices. Turning syncing off keeps it on this device only.
+- The Mac app from the website now has the signature that iCloud Keychain requires. A Mac build you make yourself without one keeps the key on that Mac, as before.
+
 ## 1.8.1 (2026-12-28)
 
 - A privacy policy, in Settings and on the website. The app collects no data.

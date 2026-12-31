@@ -24,6 +24,7 @@
 
 ## News
 
+- **31 Dec 2026 · 1.9** The key for word look-ups can sync between iPhone and Mac through iCloud Keychain: enter it once, end-to-end encrypted.
 - **28 Dec 2026 · 1.8.1** A [privacy policy](https://jiangkun9871.github.io/BrushUp/en/privacy.html), and the app asks before it sends a word to an AI service.
 - **28 Dec 2026 · 1.8** Word books to download inside the app: eight lists with Chinese meanings, from Zhongkao to IELTS, TOEFL and GRE.
 - **28 Dec 2026 · 1.7.1** The Mac app is now notarised by Apple: it opens without a trip to System Settings, and comes as a disk image.

@@ -142,6 +142,7 @@ struct ContentView: View {
         .onReceive(tick) { _ in
             guard scenePhase == .active else { return }
             sync()
+            Explainer.shared.refresh()
             BackupCenter.shared.run(store)   // Windows stay open for long on the Mac, so write every so often instead of waiting for the app to quit
         }
         .onChange(of: scenePhase) { _, phase in
@@ -152,6 +153,7 @@ struct ContentView: View {
                 session.dropOld()
                 store.checkIn()
                 sync()
+                Explainer.shared.refresh()
                 // A little later, once words marked and explained on the other device have come in
                 DispatchQueue.main.asyncAfter(deadline: .now() + 6) { Explainer.shared.catchUp() }
             } else {

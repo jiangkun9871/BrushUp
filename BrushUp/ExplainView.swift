@@ -1,8 +1,14 @@
 import SwiftUI
 import Security
 
-/// The key stays on this device: in the keychain, never in the saved progress, the backups or the sync files
+/// The key is kept in the keychain, never in the saved progress, the backups or the sync files.
+/// With syncing on it is in iCloud Keychain, end-to-end encrypted, and reaches the reader's other devices; otherwise it stays on this one
 enum KeyBox {
+    struct Saved: Equatable {
+        var key = "", synced = false
+        var service: [String]? = nil        // address and model. They travel with a synced key, so that it is not sent to another service
+    }
+
     private static let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
                                               kSecAttrService as String: (Bundle.main.bundleIdentifier ?? "brushup") + ".lookup",
                                               kSecAttrAccount as String: "key"]
@@ -11,24 +17,58 @@ enum KeyBox {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent((Bundle.main.bundleIdentifier ?? "brushup") + ".lookup")
     }
 
-    static func load() -> String {
+    private static func item(synced: Bool) -> [String: Any] {
         var q = base
-        q[kSecReturnData as String] = true
-        var r: AnyObject?
-        if SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess, let d = r as? Data, let s = String(data: d, encoding: .utf8) { return s }
-        return ((try? String(contentsOf: file, encoding: .utf8)) ?? "")
+        q[kSecAttrSynchronizable as String] = synced
+        return q
     }
 
-    @discardableResult static func save(_ key: String) -> Bool {
-        SecItemDelete(base as CFDictionary)
-        try? FileManager.default.removeItem(at: file)
-        guard !key.isEmpty else { return true }
-        var q = base
-        q[kSecValueData as String] = Data(key.utf8)
-        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        if SecItemAdd(q as CFDictionary, nil) == errSecSuccess { return true }
+    private static func read(synced: Bool) -> (saved: Saved?, status: OSStatus) {
+        var q = item(synced: synced)
+        q[kSecReturnData as String] = true
+        q[kSecReturnAttributes as String] = true
+        var r: AnyObject?
+        let st = SecItemCopyMatching(q as CFDictionary, &r)
+        guard st == errSecSuccess, let d = r as? [String: Any], let v = d[kSecValueData as String] as? Data, let s = String(data: v, encoding: .utf8), !s.isEmpty else { return (nil, st) }
+        let service = (d[kSecAttrComment as String] as? String)?.components(separatedBy: "\n")
+        return (Saved(key: s, synced: synced, service: service?.count == 2 ? service : nil), st)
+    }
+
+    /// nil when the keychain can't be read just now, which is not the same as having no key
+    static func load() -> Saved? {
+        let a = read(synced: true)
+        if let s = a.saved { return s }
+        let b = read(synced: false)
+        if let s = b.saved { return s }
+        if let s = try? String(contentsOf: file, encoding: .utf8), !s.isEmpty { return Saved(key: s) }
+        let none = [errSecSuccess, errSecItemNotFound, errSecMissingEntitlement]
+        return none.contains(a.status) && none.contains(b.status) ? Saved() : nil
+    }
+
+    /// Writes the new one before the old one goes, so a failure loses nothing
+    static func save(_ s: Saved) -> Bool {
+        let q = item(synced: s.synced)
+        var v: [String: Any] = [kSecValueData as String: Data(s.key.utf8),
+                                kSecAttrAccessible as String: s.synced ? kSecAttrAccessibleAfterFirstUnlock : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+        v[kSecAttrComment as String] = (s.service ?? []).joined(separator: "\n")
+        var st = SecItemUpdate(q as CFDictionary, v as CFDictionary)
+        if st == errSecItemNotFound { st = SecItemAdd(q.merging(v) { $1 } as CFDictionary, nil) }
+        if st == errSecSuccess {
+            SecItemDelete(item(synced: !s.synced) as CFDictionary)
+            try? FileManager.default.removeItem(at: file)
+            return true
+        }
+        guard !s.synced else { return false }
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        return FileManager.default.createFile(atPath: file.path, contents: Data(key.utf8), attributes: [.posixPermissions: 0o600])
+        try? FileManager.default.removeItem(at: file)
+        return FileManager.default.createFile(atPath: file.path, contents: Data(s.key.utf8), attributes: [.posixPermissions: 0o600])
+    }
+
+    /// A synced key goes from the other devices too
+    static func remove() {
+        SecItemDelete(item(synced: true) as CFDictionary)
+        SecItemDelete(item(synced: false) as CFDictionary)
+        try? FileManager.default.removeItem(at: file)
     }
 }
 
@@ -49,6 +89,7 @@ enum KeyBox {
     @Published private(set) var busy: Set<String> = []          // waiting or on their way
     @Published private(set) var failed: [String: String] = [:]
     @Published private(set) var ready = false                   // a key has been entered
+    @Published private(set) var synced = false                  // and is in iCloud Keychain
     private var store: Store? = nil
     private var key = ""
     private var queue: [String] = []
@@ -60,28 +101,54 @@ enum KeyBox {
 
     func attach(_ s: Store) {
         store = s
-        key = KeyBox.load()
-        ready = !key.isEmpty
+        refresh()
     }
+
+    /// The key may have been entered, changed or removed on another device meanwhile
+    func refresh() {
+        guard let s = KeyBox.load() else { return }
+        if s.key.isEmpty, ready { clear() }
+        key = s.key
+        if ready != !key.isEmpty { ready = !key.isEmpty }
+        if synced != s.synced { synced = s.synced }
+        if s.synced, let v = s.service { use(address: v[0], model: v[1]) }
+    }
+
+    private func use(address a: String, model m: String) {
+        ud.set(a.isEmpty ? nil : a, forKey: "lookupAddress")
+        ud.set(m.isEmpty ? nil : m, forKey: "lookupModel")
+    }
+
+    private func keep(_ k: String, synced on: Bool) -> Bool {
+        guard KeyBox.save(.init(key: k, synced: on, service: [ud.string(forKey: "lookupAddress") ?? "", ud.string(forKey: "lookupModel") ?? ""])) else { return false }
+        key = k
+        ready = true
+        synced = on
+        return true
+    }
+
+    /// Off keeps it here and takes it from the other devices. A key saved before syncing existed stays here until this is turned on
+    func sync(_ on: Bool) -> Bool { ready && (on == synced || keep(key, synced: on)) }
 
     /// An empty key keeps the one there is
     func set(key new: String, address a: String, model m: String) -> Bool {
         let k = new.trimmingCharacters(in: .whitespacesAndNewlines), a = a.trimmingCharacters(in: .whitespacesAndNewlines), m = m.trimmingCharacters(in: .whitespacesAndNewlines)
-        ud.set(a.isEmpty ? nil : a, forKey: "lookupAddress")
-        ud.set(m.isEmpty ? nil : m, forKey: "lookupModel")
-        if !k.isEmpty {
-            guard KeyBox.save(k) else { return false }
-            key = k
-            ready = true
-        }
-        return true
+        use(address: a, model: m)
+        // A first key is synced where the keychain allows it
+        if !ready, !k.isEmpty { return keep(k, synced: true) || keep(k, synced: false) }
+        return k.isEmpty && !synced || keep(k.isEmpty ? key : k, synced: synced)
     }
 
     func forget() {
-        KeyBox.save("")
+        KeyBox.remove()
+        clear()
+    }
+
+    private func clear() {
         ud.removeObject(forKey: "lookupAllowed")
         key = ""
         ready = false
+        synced = false
         queue = []
         busy = []
         failed = [:]
@@ -355,6 +422,7 @@ struct ExplainSettingsPage: View {
     @State private var address = ""
     @State private var model = ""
     @State private var trying = false
+    @State private var noSync = false
     @State private var result: (ok: Bool, text: String)? = nil
 
     var body: some View {
@@ -384,7 +452,7 @@ struct ExplainSettingsPage: View {
                         key = ""
                         result = nil
                     } label: {
-                        Text(T("删掉密钥", "Remove the key")).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                        Text(ex.synced ? T("从所有设备上删掉密钥", "Remove the key from all devices") : T("删掉密钥", "Remove the key")).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(Theme.red)
@@ -392,9 +460,23 @@ struct ExplainSettingsPage: View {
             } header: {
                 Text(T("密钥", "Key"))
             } footer: {
-                Text(T("在 platform.deepseek.com 的「API keys」里创建。密钥只存在这台设备上，不进备份，也不同步，手机和 Mac 要各填一次。查词时只发出单词和词书上的意思，费用算在你自己的账户里。",
-                       "Create one under API keys on platform.deepseek.com. It stays on this device: it isn't backed up or synced, so enter it on the phone and the Mac separately. Only the word and its meaning in the book are sent, and your own account is charged."))
+                Text(T("在 platform.deepseek.com 的「API keys」里创建。密钥存在钥匙串里，不进备份和同步文件。查词时只发出单词和词书上的意思，费用算在你自己的账户里。",
+                       "Create one under API keys on platform.deepseek.com. It is kept in the keychain, not in backups or sync files. Only the word and its meaning in the book are sent, and your own account is charged."))
                     .foregroundStyle(Theme.sub)
+            }
+            if ex.ready {
+                Section {
+                    Toggle(T("用 iCloud 钥匙串同步密钥", "Sync the key with iCloud Keychain"), isOn: Binding(get: { ex.synced }, set: { on in
+                        noSync = !ex.sync(on)
+                    }))
+                    if noSync {
+                        Text(T("没改成。这台设备现在用不了 iCloud 钥匙串。", "That didn't work: iCloud Keychain can't be used on this device now.")).font(.footnote).foregroundStyle(Theme.red).fixedSize(horizontal: false, vertical: true)
+                    }
+                } footer: {
+                    Text(T("打开后，手机和 Mac 填一次就行。两边要登录同一个 Apple 账户，并在系统设置的 iCloud 里打开「密码与钥匙串」。关掉后，密钥只留在这台设备上，其他设备上的会一起删掉。",
+                           "Enter the key once for iPhone and Mac. Both need the same Apple Account, with Passwords & Keychain turned on under iCloud in the system settings. Turning this off keeps the key on this device only and removes it from the others."))
+                        .foregroundStyle(Theme.sub)
+                }
             }
             Section {
                 Toggle(T("点书本就自动查", "Look up words when marked"), isOn: store.binding(\.settings.explain))
