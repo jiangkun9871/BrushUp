@@ -50,6 +50,8 @@ final class Nav: ObservableObject {
     /// The opening screen is gone and the first page can come up
     @Published var opened = false
     @Published var words: [WordsRoute] = []
+    /// The shelf page in Settings is open
+    @Published var books = false
     /// "Celebrate again" tapped in the check-in calendar
     @Published var party: Party? = nil
 
@@ -57,6 +59,12 @@ final class Nav: ObservableObject {
     func openSift() {
         words = [.list, .group]
         tab = 2
+    }
+
+    /// Go straight to the shelf in Settings, where new books are imported
+    func openBooks() {
+        books = true
+        tab = 3
     }
 }
 

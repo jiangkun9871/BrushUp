@@ -1,8 +1,8 @@
 import Foundation
 
-// Checks the rules for the daily review limit. It compiles together with the app's own rules:
+// Checks the rules for the daily review limit and for what look-ups cost. It compiles together with the app's own rules:
 //
-//   swiftc BrushUp/Core.swift tools/tests/main.swift -o /tmp/tests && /tmp/tests
+//   swiftc BrushUp/Core.swift BrushUp/Explain.swift tools/tests/main.swift -o /tmp/tests && /tmp/tests
 
 var failed = 0
 func check(_ ok: Bool, _ what: String, line: Int = #line) {
@@ -50,6 +50,18 @@ var set = Settings()
 set.revMax = 400
 let back = try! JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(set))
 check(back.revMax == 400, "the limit is saved")
+
+// MARK: Look-ups: the balance, and what an answer cost
+
+func json(_ s: String) -> Data { Data(s.utf8) }
+let purse = Explain.credit(json(#"{"is_available":true,"balance_infos":[{"currency":"USD","total_balance":"0.00"},{"currency":"CNY","total_balance":"12.50"}]}"#))
+check(purse == Explain.Credit(total: 12.5, currency: "CNY") && purse?.text == "¥12.50", "the currency with money in it")
+check(Explain.credit(json("<html>")) == nil, "not a balance")
+check(Explain.cost(json(#"{"usage":{"prompt_tokens":300,"completion_tokens":200,"prompt_cache_hit_tokens":100}}"#)) == [2004, 301], "cached, new and written tokens each at their price")
+check(Explain.cost(json(#"{"choices":[]}"#)) == [0, 0], "no usage given: nothing counted")
+check(Explain.looksLeft(purse!, spent: [2, 4000, 600]) == 6250, "what is left at the average price")
+check(Explain.looksLeft(purse!, spent: [0, 0, 0]) == nil, "no estimate before the first look-up")
+check(Explain.creditURL(Explain.address) != nil && Explain.creditURL("https://example.com/v1") == nil, "the balance is asked of DeepSeek only")
 
 print(failed == 0 ? "All passed" : "\(failed) failed")
 exit(failed == 0 ? 0 : 1)

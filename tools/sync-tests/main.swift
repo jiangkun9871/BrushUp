@@ -85,5 +85,29 @@ if a.count == 3 {
     }
 }
 
+// MARK: Check-ins of several books together
+
+do {
+    let t = Day.today
+    var a = AppData(), b = AppData()
+    a.hist = [[t - 3, 2, 5], [t - 2, 1, 4]]
+    a.checks = [t - 3, t - 2]
+    a.checkFrom = t - 3
+    a.logs = ["mac": [[t - 2, 0, 6]]]
+    b.stats = Stats(day: t - 1, nw: 7, rv: 0)
+    b.hist = [[t - 2, 3, 0]]
+    b.checks = [t - 1]
+    b.checkFrom = t - 1
+    let both = BookDays.together([BookDays(a), BookDays(b)])
+    check(both.done == [t - 3, t - 2, t - 1], "days checked in with either book count")
+    check(both.rows[t - 2] == [4, 10], "a day's numbers add up over books and devices")
+    check(both.from == t - 3, "check-ins started with the first book")
+    let saved = try! JSONDecoder().decode(BookDays.self, from: JSONEncoder().encode(a))
+    check(saved == BookDays(a), "read from the saved book: the same")
+    var old = AppData()
+    old.hist = [[t - 9, 1, 1], [t, 1, 0]]
+    check(BookDays(old).done == [t - 9], "a book from before check-ins: past study days count, today not yet")
+}
+
 print(failed == 0 ? "All passed" : "\(failed) failed")
 exit(failed == 0 ? 0 : 1)

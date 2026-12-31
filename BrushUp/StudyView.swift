@@ -6,6 +6,8 @@ struct StudyView: View {
     @EnvironmentObject var s: SessionModel
     /// How far the finger has moved sideways; the card follows it
     @State private var dragX: CGFloat = 0
+    /// Height the card has to itself
+    @State private var room: CGFloat = 0
     /// Whether the drag has passed the threshold (letting go takes effect), so it vibrates only once
     @State private var armed = false
     /// The card is sliding out or in; new drags are ignored meanwhile
@@ -51,7 +53,7 @@ struct StudyView: View {
                 .buttonStyle(.plain)
                 if !s.finished, s.cur != nil {
                     spellSwitch
-                    if s.kind != .new, !s.spelling { earSwitch }
+                    if !s.spelling { earSwitch }
                 }
                 if let sr = s.spell {
                     InkProgress(value: Double(sr.done), total: Double(max(sr.total, 1)))
@@ -117,7 +119,7 @@ struct StudyView: View {
                             .transition(turn)
                     } else {
                     ScrollView {
-                        CardFace(k: k, rp: rp, flashRed: flashRed, fromBelow: fromBelow, veil: s.veiled)
+                        CardFace(k: k, rp: rp, flashRed: flashRed, fromBelow: fromBelow, veil: s.veiled, room: room)
                             .equatable()
                             .frame(maxWidth: 760)
                             .frame(maxWidth: .infinity)
@@ -139,6 +141,7 @@ struct StudyView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { room = $0 }
             } else {
                 Spacer()
                 Text(T("没有要背的词", "Nothing to study")).foregroundStyle(Theme.sub)
@@ -414,13 +417,15 @@ struct StudyView: View {
                : T("拼写开了：过关的词每 \(store.data.settings.spellGroup) 个一组拼一遍", "Spelling is on: every \(store.data.settings.spellGroup) words you pass"))
     }
 
-    /// Next to it: listening mode on or off (not for new words)
+    /// Next to it: listening mode on or off (new words can only be told why not)
     private var earSwitch: some View {
         let on = s.earOn
         return roundSwitch("ear", on, T("听音认词", "By ear")) { toggleEar() }
     }
 
     private func toggleEar() {
+        // The button stays in its place with new words and says why it has to wait
+        guard s.kind != .new else { return show(T("新词还没学过，听不出来。复习时再开听音", "You haven't met these words yet. Use it in reviews")) }
         let on = s.earOn
         withAnimation(.easeOut(duration: 0.25)) { s.setEar(!on) }
         show(on ? T("听音认词关了", "Listening is off") : T("听音认词开了：先听，听不出再看单词", "Listening is on: hear it first, then look"))
@@ -729,15 +734,20 @@ struct CardFace: View, Equatable {
     let fromBelow: Bool
     /// Listening mode: the word is still hidden and the front has just one big speaker button
     var veil = false
+    /// Height of the space the card sits in: the taller it is, the lower the front starts
+    var room: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var calm
 
     static func == (a: CardFace, b: CardFace) -> Bool {
-        a.veil == b.veil && a.k == b.k && a.rp == b.rp && a.flashRed == b.flashRed && a.fromBelow == b.fromBelow
+        a.veil == b.veil && a.room == b.room && a.k == b.k && a.rp == b.rp && a.flashRed == b.flashRed && a.fromBelow == b.fromBelow
     }
 
     @ViewBuilder var body: some View {
         if let it = store.byKey[k] { face(it) }
     }
+
+    /// Space above the front
+    private var front: CGFloat { 84 }
 
     private func face(_ it: WordItem) -> some View {
         let p = store.data.prog[k]
@@ -781,15 +791,15 @@ struct CardFace: View, Equatable {
                 LevelDots(lv: lv)
             }
             VStack(spacing: 16) {
-            // The word is always there: it shrinks smoothly on opening (size 56 → 42) and the spare space above and below closes with it
+            // The word is always there: it shrinks smoothly on opening (to size 42) and the spare space above and below closes with it
             Text(it.w)
                 .font(Theme.word(56))
                 .foregroundStyle(flashRed && s.bad ? Theme.red : Theme.ink)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .minimumScaleFactor(0.4)
-                .scaleEffect(1 - 0.25 * rp)
-                .padding(.vertical, -9 * rp)
+                .scaleEffect(1 - (0.25) * rp)
+                .padding(.vertical, (-9) * rp)
             // Your choice: a line under the word spreading from the middle, navy for Know, red for Don't know
             Capsule()
                 .fill(s.bad ? Theme.red : Theme.hl)
@@ -875,7 +885,7 @@ struct CardFace: View, Equatable {
                 .accessibilityHidden(!back)
             }
         }
-        .padding(.top, 84 - 56 * rp)
+        .padding(.top, front + (28 - front) * rp)
         .frame(maxWidth: .infinity)
     }
 }

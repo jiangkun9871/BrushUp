@@ -34,48 +34,36 @@ struct CalMonth: Hashable {
     }
 }
 
-/// Checked-in days within a row of seven: consecutive days form one gold stroke
-struct DayRuns: Shape {
-    let on: [Bool]
-    let r: CGFloat
-
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        let w = rect.width / CGFloat(max(1, on.count))
-        var i = 0
-        while i < on.count {
-            guard on[i] else { i += 1; continue }
-            var j = i
-            while j + 1 < on.count, on[j + 1] { j += 1 }
-            let x0 = rect.minX + (CGFloat(i) + 0.5) * w - r
-            let x1 = rect.minX + (CGFloat(j) + 0.5) * w + r
-            p.addRoundedRect(in: CGRect(x: x0, y: rect.midY - r, width: x1 - x0, height: 2 * r),
-                             cornerSize: CGSize(width: r, height: r))
-            i = j + 1
+/// What a day looks like on the calendar, each day a circle of its own: gold = checked in, pale = covered by a make-up card, a ring = studied but not finished
+struct DayMark: View {
+    enum Kind { case done, patched, part }
+    let kind: Kind
+    let size: CGFloat
+    var body: some View {
+        switch kind {
+        case .done: Circle().fill(Theme.gold).frame(width: size, height: size)
+        case .patched: Circle().fill(Theme.gold.opacity(0.3)).frame(width: size, height: size)
+        case .part: Circle().strokeBorder(Theme.gold, lineWidth: size > 20 ? 2 : 1.5).frame(width: size, height: size)
         }
-        return p
     }
 }
 
-/// A row of seven days. Solid gold = checked in, hollow ring = studied but not finished, gold with a hole = covered by a make-up card
+/// A row of seven days, each with its own circle
 struct DayRow: View {
     let days: [Int?]
     let log: CheckLog
     var pick: Int? = nil
+    var small = false
     var tap: ((Int) -> Void)? = nil
-    private let r: CGFloat = 18
+    private var tall: CGFloat { small ? 38 : 48 }
 
     var body: some View {
-        ZStack {
-            DayRuns(on: days.map { d in d.map { log.done.contains($0) || log.patched.contains($0) } ?? false }, r: r)
-                .fill(Theme.gold)
-            HStack(spacing: 0) {
-                ForEach(0..<7, id: \.self) { i in
-                    slot(days[i]).frame(maxWidth: .infinity)
-                }
+        HStack(spacing: 0) {
+            ForEach(0..<7, id: \.self) { i in
+                slot(days[i]).frame(maxWidth: .infinity)
             }
         }
-        .frame(height: 48)
+        .frame(height: tall)
     }
 
     @ViewBuilder private func slot(_ d: Int?) -> some View {
@@ -88,33 +76,28 @@ struct DayRow: View {
                 face(d)
             }
         } else {
-            Color.clear.frame(height: 48)
+            Color.clear.frame(height: tall)
         }
     }
 
     private func face(_ d: Int) -> some View {
         let t = Day.today
-        let done = log.done.contains(d)
+        let done = log.done.contains(d), patched = log.patched.contains(d)
         return ZStack {
-            if log.patched.contains(d) {
-                Circle().fill(Theme.card).frame(width: 27, height: 27)
-            }
-            if log.part.contains(d) {
-                Circle().stroke(Theme.gold, lineWidth: 2).frame(width: 2 * r - 2, height: 2 * r - 2)
-            }
-            if pick == d {
-                Circle().stroke(Theme.brandInk, lineWidth: 2).frame(width: 2 * r, height: 2 * r)
-            }
+            if done { DayMark(kind: .done, size: small ? 31 : 36) }
+            if patched { DayMark(kind: .patched, size: small ? 31 : 36) }
+            if log.part.contains(d) { DayMark(kind: .part, size: small ? 31 : 36) }
+            if pick == d { Circle().stroke(Theme.brandInk, lineWidth: 1.5).frame(width: small ? 36 : 41, height: small ? 36 : 41) }
             Text("\(Day.components(d).day ?? 0)")
-                .font(.system(size: 16 * ZOOM, weight: done ? .semibold : .regular, design: .serif))
+                .font(.system(size: (small ? 14 : 16) * ZOOM, weight: done ? .semibold : .regular, design: .serif))
                 .monospacedDigit()
-                .foregroundStyle(done ? Theme.onGold : (d > t ? Theme.newC : (log.patched.contains(d) ? Theme.sub : Theme.ink)))
+                .foregroundStyle(done ? Theme.onGold : (d > t ? Theme.newC : (patched ? Theme.sub : Theme.ink)))
             if d == t {
-                Circle().fill(Theme.brandInk).frame(width: 4, height: 4).offset(y: 22)
+                Circle().fill(Theme.brandInk).frame(width: 4, height: 4).offset(y: small ? 11.5 : 13)
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 48)
+        .frame(height: tall)
     }
 }
 
@@ -169,17 +152,15 @@ struct CheckPanel: View {
                 .padding(.top, 12)
                 .padding(.bottom, 18)
                 calendar(log, months).cardBox()
+                detail(log).cardBox().padding(.top, 12)
+                cards(log).cardBox().padding(.top, 12)
             } else {
                 VStack(alignment: .leading, spacing: 14) {
                     calendar(log, months)
                     Rectangle().fill(Theme.line).frame(height: 1)
                     detail(log)
                 }
-                .cardBox()
-            }
-            if full {
-                detail(log).cardBox().padding(.top, 12)
-                cards(log).cardBox().padding(.top, 12)
+                .cardBox(tall: true)
             }
         }
     }
@@ -205,9 +186,9 @@ struct CheckPanel: View {
             WeekHead()
             grid(month, log)
             HStack(spacing: 18) {
-                legend(T("背完了", "Done")) { Circle().fill(Theme.gold) }
-                legend(T("背了，没背完", "Partly done")) { Circle().stroke(Theme.gold, lineWidth: 2).padding(1) }
-                legend(T("补签", "Covered")) { Circle().stroke(Theme.gold, lineWidth: 4).padding(2) }
+                legend(T("背完了", "Done")) { DayMark(kind: .done, size: 14) }
+                legend(T("背了，没背完", "Partly done")) { DayMark(kind: .part, size: 14) }
+                legend(T("补签", "Covered")) { DayMark(kind: .patched, size: 14) }
             }
             .padding(.top, 4)
         }
@@ -216,7 +197,8 @@ struct CheckPanel: View {
     private func grid(_ m: CalMonth, _ log: CheckLog) -> some View {
         VStack(spacing: 0) {
             ForEach(0..<m.rows, id: \.self) { r in
-                DayRow(days: m.row(r), log: log, pick: pick) { pick = $0 }
+                DayRow(days: m.row(r), log: log, pick: pick, small: !full) { pick = $0 }
+                    .frame(minHeight: full ? 48 : 38, maxHeight: full ? 48 : 70)
             }
         }
     }
@@ -243,12 +225,11 @@ struct CheckPanel: View {
 
     /// How much was studied on the selected day
     private func detail(_ log: CheckLog) -> some View {
-        let h = store.history(days: nil).first { $0.day == pick }
-        let rev = h?.rev ?? 0, new = h?.new ?? 0
+        let c = store.studied(pick), rev = c.rev, new = c.new
         return HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(Day.label(pick) + " " + Day.weekdayName(pick)).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
-                Text(rev + new > 0 ? T("复习 \(rev) · 新学 \(new)", "\(rev) reviewed · \(new) new") : T("这天没背", "Nothing studied"))
+                Text(rev + new > 0 ? T("复习 \(rev) · 新学 \(new)", "\(rev) reviewed · \(new) new") : log.done.contains(pick) ? T("这天打过卡，没有留下数字", "Checked in, no numbers kept") : T("这天没背", "Nothing studied"))
                     .font(.footnote)
                     .foregroundStyle(Theme.sub)
                     .monospacedDigit()

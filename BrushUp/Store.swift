@@ -87,12 +87,15 @@ final class Store: ObservableObject {
     private var marks = Marks()
     /// Goes up by one with every change. Results computed over thousands of words are cached by it, so nothing is recomputed while the data stays the same
     private var dataRev = 0
+    /// The study days of the books not open now, for the check-in calendar
+    private var others: [String: BookDays] = [:] { didSet { if others != oldValue { othersRev += 1 } } }
+    private var othersRev = 0
     /// For automatic backup: whether the data has changed
     var changeStamp: Int { dataRev }
     private var memoKey = ""
     private var memo: [String: Any] = [:]
     func remember<V>(_ name: String, _ make: () -> V) -> V {
-        let key = "\(dataRev)-\(indexVersion)-\(Day.today)"
+        let key = "\(dataRev)-\(indexVersion)-\(othersRev)-\(Day.today)"
         if key != memoKey { memoKey = key; memo = [:] }
         if let v = memo[name] as? V { return v }
         let v = make()
@@ -169,6 +172,27 @@ final class Store: ObservableObject {
         rollDay()
         saveShelf()
         pruneExamples()
+        readOthers()
+    }
+
+    /// Reads the study days of the other books, off the main thread
+    private func readOthers() {
+        let ids = shelf.books.map(\.id).filter { $0 != shelf.active }
+        guard !ids.isEmpty else { return }
+        Store.io.async {
+            let found = ids.compactMap { id in Store.days(id).map { (id, $0) } }
+            DispatchQueue.main.async {
+                // One that has been open meanwhile is newer than what was read
+                let new = self.others.merging(found) { mine, _ in mine }
+                guard new != self.others else { return }
+                self.objectWillChange.send()
+                self.others = new
+            }
+        }
+    }
+
+    private static func days(_ id: String) -> BookDays? {
+        (try? Data(contentsOf: bookURL(id))).flatMap { try? JSONDecoder().decode(BookDays.self, from: $0) }
     }
 
     /// Saved examples that don't contain the word at all (such as act with a sentence containing fact) are cleared and looked up again when the word comes up
@@ -274,6 +298,7 @@ final class Store: ObservableObject {
                     } else { continue }
                     if mine.merge(o, from: dev).any, let raw = try? JSONEncoder().encode(mine) {
                         try? raw.write(to: Store.bookURL(b.id), options: .atomic)
+                        others[b.id] = BookDays(mine)
                         out.any = true
                     }
                 } else if !gone.contains(b.id) {
@@ -285,6 +310,7 @@ final class Store: ObservableObject {
                     d.settings = data.settings
                     if let raw = try? JSONEncoder().encode(d), (try? raw.write(to: Store.bookURL(b.id), options: .atomic)) != nil {
                         shelf.books.append(b)
+                        others[b.id] = BookDays(d)
                         saveShelf()
                         out.any = true
                     }
@@ -335,6 +361,7 @@ final class Store: ObservableObject {
         if d.chapters.isEmpty { d.chapters = Store.bundledChapters() }
         d.prog = d.prog.compactMapValues { $0.count >= 6 ? Array($0.prefix(6)) : nil }
         shelf = sh
+        others = b.books.mapValues { BookDays($0) }
         data = d
         marks = Marks(d)
         rebuild()
@@ -377,6 +404,7 @@ final class Store: ObservableObject {
             return
         }
         onBookSwitch?()
+        others[shelf.active] = BookDays(data)
         d.settings = data.settings
         d.prog = d.prog.compactMapValues { $0.count >= 6 ? Array($0.prefix(6)) : nil }
         shelf.active = id
@@ -420,6 +448,13 @@ final class Store: ObservableObject {
         guard id != BUILTIN_BOOK else { return }
         if id == shelf.active { switchBook(BUILTIN_BOOK) }
         guard id != shelf.active else { return }
+        // The days checked in with it stay: they go over to the book that is open
+        if let old = others[id] ?? Store.days(id) {
+            let mine = BookDays(data)
+            let more = old.done.subtracting(mine.done)
+            if !more.isEmpty { mutate { $0.checks = Set($0.checks).union(more).sorted() } }
+        }
+        others[id] = nil
         try? FileManager.default.removeItem(at: Store.bookURL(id))
         shelf.books.removeAll { $0.id == id }
         // Remember this, so the book isn't synced back from a device that still has it
@@ -879,27 +914,39 @@ final class Store: ObservableObject {
         if data.checkFrom == nil { mutate { $0.checkFrom = t } }
         guard !data.checks.contains(t), today().new + today().rev > 0 else { return false }
         guard reviewLeft == 0, newLeft == 0 else { return false }
+        let first = !checkLog().done.contains(t)        // not yet with another book
         mutate { $0.checks.append(t) }
-        return true
+        return first
     }
 
     /// The numbers for a given day's celebration card; nil if that day wasn't checked in
     func party(_ day: Int = Day.today) -> Party? {
         guard let n = checkLog().runs[day] else { return nil }
-        let h = history(days: nil).first { $0.day == day }
-        let now = day == Day.today ? today() : (new: h?.new ?? 0, rev: h?.rev ?? 0)
-        return Party(day: day, streak: n, rev: now.rev, new: now.new)
+        let c = studied(day)
+        return Party(day: day, streak: n, rev: c.rev, new: c.new)
     }
 
-    /// Check-in log: which days, the current streak and make-up cards left
+    /// Everything studied that day, all books together
+    func studied(_ day: Int) -> (new: Int, rev: Int) {
+        let r = allDays.rows[day] ?? [0, 0]
+        return (r[0], r[1])
+    }
+
+    private var allDays: (done: Set<Int>, rows: [Int: [Int]], from: Int?) {
+        remember("allDays") {
+            BookDays.together([BookDays(data)] + others.filter { o in o.key != shelf.active && shelf.books.contains { $0.id == o.key } }.values)
+        }
+    }
+
+    /// Check-in log, all books together: which days, the current streak and make-up cards left
     func checkLog() -> CheckLog { remember("checks") { makeCheckLog() } }
 
     private func makeCheckLog() -> CheckLog {
         let t = Day.today
-        let from = data.checkFrom ?? t
-        let studied = Set(data.allRows.map { $0[0] })
+        let all = allDays, from = all.from ?? t
+        let studied = Set(all.rows.keys)
         var r = CheckLog()
-        r.done = Set(data.checks).union(studied.filter { $0 < from }).filter { $0 <= t }
+        r.done = all.done.filter { $0 <= t }
         r.first = min(t, studied.union(r.done).min() ?? t)
         var run = 0
         for d in r.first...t {

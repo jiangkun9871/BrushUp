@@ -376,7 +376,7 @@ struct PrivacyPage: View {
                 HelpItem(T("下载词书", "Downloading word books"),
                 T("从放在 GitHub 上的官网下载，不发出你的内容。", "They come from our website on GitHub. Nothing of yours is sent."))
                 HelpItem(T("AI 查词", "AI look-up"),
-                T("默认关闭。填了自己的密钥并同意后，才会把单词、词书上的意思和密钥发给你选的服务。", "Off by default. Only after you enter your own key and agree are the word, its meaning in the book and the key sent to the service you chose."))
+                T("默认关闭。填了自己的密钥并同意后，才会把单词、词书上的意思和密钥发给你选的服务。用 DeepSeek 时，点「余额」会用密钥问它账户里还剩多少。", "Off by default. Only after you enter your own key and agree are the word, its meaning in the book and the key sent to the service you chose. With DeepSeek, tapping Balance sends it the key to ask how much is left."))
                 HelpItem(T("发音", "Pronunciation"),
                 T("把要读的单词发给有道词典，取回录音后存在这台设备上。例句和没有录音的词用系统语音读。", "The word to be read is sent to Youdao Dictionary, and the recording is kept on this device. The system voice reads examples and words without a recording."))
             } header: {
