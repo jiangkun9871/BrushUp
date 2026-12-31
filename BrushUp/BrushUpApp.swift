@@ -47,6 +47,8 @@ enum WordsRoute: Hashable { case list, group }
 final class Nav: ObservableObject {
     /// 0 Home, 1 Stats, 2 Words, 3 Settings
     @Published var tab = 0
+    /// The opening screen is gone and the first page can come up
+    @Published var opened = false
     @Published var words: [WordsRoute] = []
     /// "Celebrate again" tapped in the check-in calendar
     @Published var party: Party? = nil
@@ -77,7 +79,10 @@ struct ContentView: View {
                 CelebrateView(party: p, settings: store.data.settings) { nav.party = nil }.zIndex(1)
             }
             if splash {
-                SplashView(warm: warm) { withAnimation(.easeOut(duration: 0.28)) { splash = false } }
+                SplashView(warm: warm) {
+                    withAnimation(.easeOut(duration: 0.28)) { splash = false }
+                    nav.opened = true
+                }
                     .transition(.opacity)
                     .zIndex(2)
             }
@@ -122,6 +127,7 @@ struct ContentView: View {
                 .foregroundStyle(Theme.ink)
                 .macType()
         }
+        .onChange(of: store.data.settings.haptic, initial: true) { _, on in Feedback.haptic = on }
         .onAppear {
             store.rollDay()
             session.dropOld()

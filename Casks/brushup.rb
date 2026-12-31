@@ -1,6 +1,6 @@
 cask "brushup" do
-  version "1.10"
-  sha256 "65a7bb39297a680e4d3ec6757bd82ff50a6da9ee6882810e813cec133ddaf61f"
+  version "1.11"
+  sha256 "55b1dd8d2c41abb95b2b55c61e054a690a0bf5e733f72b9b7d6ff2d2a81cebf7"
 
   url "https://github.com/jiangkun9871/BrushUp/releases/download/#{version}/BrushUp-#{version}.dmg"
   name "BrushUp"

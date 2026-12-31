@@ -82,6 +82,11 @@ enum Theme {
     static let chart1 = Color.dyn(0x1E2D6B, 0x7F96F2)
     static let chart2 = Color.dyn(0xE3A21A, 0xF0B93A)
 
+    // The big card for today: deep navy in both modes, with gold on it
+    static let night = LinearGradient(colors: [Color.dyn(0x31458F, 0x2B3C86), Color.dyn(0x18235A, 0x161F4C)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    static let shine = Color(UIColor(hex: 0xF6C453))
+    static let onShine = Color(UIColor(hex: 0x18235A))
+
     // system controls (switches, segments, tab bar)
     static let accent = Color.dyn(0x1E2D6B, 0xF0B93A)
     static let accentSoft = Color.dyn(0xE6E9F3, 0x1A2240)
@@ -170,16 +175,21 @@ struct BrushStroke: Shape {
 struct InkProgress: View {
     let value: Double
     let total: Double
+    var ink: Color = Theme.hl
+    var track: Color = Theme.line
+    var height: CGFloat = 13
+    @Environment(\.accessibilityReduceMotion) private var calm
     var body: some View {
         GeometryReader { geo in
             let frac = CGFloat(total > 0 ? min(1, value / total) : 0)
             ZStack(alignment: .leading) {
-                BrushStroke().fill(Theme.line)
-                BrushStroke().fill(Theme.hl)
+                BrushStroke().fill(track)
+                BrushStroke().fill(ink)
                     .mask(alignment: .leading) { Rectangle().frame(width: geo.size.width * frac) }
             }
+            .animation(calm ? nil : .spring(response: 0.55, dampingFraction: 0.85), value: frac)
         }
-        .frame(height: 13)
+        .frame(height: height)
     }
 }
 
@@ -197,18 +207,72 @@ struct SealTag: View {
     }
 }
 
-/// A section on the home page: a thin line above, no card
+/// A section on a page: a rounded card. `tall` takes all the height it is offered
 struct CardBox: ViewModifier {
+    var tall = false
     func body(content: Content) -> some View {
         content
-            .padding(.vertical, 22)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 1) }
+            .padding(20)
+            .frame(maxWidth: .infinity, maxHeight: tall ? .infinity : nil, alignment: .topLeading)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+}
+
+/// The home page comes up piece by piece from behind the opening screen. The pieces only move: nothing here can leave one hidden
+private struct Rise: ViewModifier {
+    let step: Int
+    /// Handed down by the page. Watching for it here, a piece now and then missed the news
+    let up: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .modifier(Climb(time: up ? 1 : 0, step: Double(step)))
+            .animation(up ? .linear(duration: 0.75) : nil, value: up)
+    }
+
+    /// Each piece works out its own place from the one clock they share. With a delayed animation each, the system now and then left one where it started
+    private struct Climb: ViewModifier, Animatable {
+        var time: Double
+        let step: Double
+        var animatableData: Double {
+            get { time }
+            set { time = newValue }
+        }
+        func body(content: Content) -> some View {
+            let t = min(1, max(0, (time - step * 0.09) / 0.7))
+            // Eases out with a small overshoot
+            let c = 1.4, u = t - 1
+            let at = time >= 1 ? 1 : 1 + (c + 1) * u * u * u + c * u * u
+            content
+                .scaleEffect(0.94 + 0.06 * at)
+                .offset(y: (1 - at) * (60 + step * 24))
+        }
     }
 }
 
 extension View {
-    func cardBox() -> some View { modifier(CardBox()) }
+    func cardBox(tall: Bool = false) -> some View { modifier(CardBox(tall: tall)) }
+    func rise(_ step: Int, _ up: Bool) -> some View { modifier(Rise(step: step, up: up)) }
+}
+
+/// Gives a little under the finger and springs back
+struct PressButton: ButtonStyle {
+    var by: CGFloat = 0.95
+    func makeBody(configuration: Configuration) -> some View { Pressed(by: by, down: configuration.isPressed) { configuration.label } }
+}
+
+struct Pressed<C: View>: View {
+    var by: CGFloat = 0.96
+    let down: Bool
+    @ViewBuilder let content: () -> C
+    @Environment(\.accessibilityReduceMotion) private var calm
+    var body: some View {
+        content()
+            .scaleEffect(down && !calm ? by : 1)
+            .opacity(down && calm ? 0.7 : 1)
+            .animation(.spring(response: 0.28, dampingFraction: 0.62), value: down)
+    }
 }
 
 struct Pill: View {
@@ -227,13 +291,15 @@ struct Pill: View {
 
 struct PrimaryButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 17, weight: .bold))
-            .tracking(1)
-            .padding(.vertical, 18)
-            .padding(.horizontal, 16)
-            .foregroundStyle(Theme.onPrimary)
-            .background(Theme.primary.opacity(configuration.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        Pressed(down: configuration.isPressed) {
+            configuration.label
+                .font(.system(size: 17, weight: .bold))
+                .tracking(1)
+                .padding(.vertical, 18)
+                .padding(.horizontal, 16)
+                .foregroundStyle(Theme.onPrimary)
+                .background(Theme.primary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
     }
 }
 
@@ -241,14 +307,35 @@ struct PrimaryButton: ButtonStyle {
 struct QuietButton: ButtonStyle {
     var wide = false        // as wide as the space it is given
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 17, weight: .semibold))
-            .frame(maxWidth: wide ? .infinity : nil)
-            .padding(.vertical, 18)
-            .padding(.horizontal, 12)
-            .foregroundStyle(Theme.sub.opacity(configuration.isPressed ? 0.6 : 1))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.line, lineWidth: 1.5))
-            .contentShape(Rectangle())
+        Pressed(down: configuration.isPressed) {
+            configuration.label
+                .font(.system(size: 17, weight: .semibold))
+                .frame(maxWidth: wide ? .infinity : nil)
+                .padding(.vertical, 18)
+                .padding(.horizontal, 12)
+                .foregroundStyle(Theme.sub)
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.line, lineWidth: 1.5))
+                .contentShape(Rectangle())
+        }
+    }
+}
+
+/// The buttons on the big card: gold, or see-through
+struct NightButton: ButtonStyle {
+    var gold = true
+    func makeBody(configuration: Configuration) -> some View {
+        Pressed(down: configuration.isPressed) {
+            configuration.label
+                .font(.system(size: 17, weight: .bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity)
+                .frame(height: 54)
+                .padding(.horizontal, 8)
+                .foregroundStyle(gold ? Theme.onShine : .white)
+                .background(gold ? Theme.shine : Color.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .contentShape(Rectangle())
+        }
     }
 }
 

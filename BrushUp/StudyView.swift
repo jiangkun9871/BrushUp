@@ -22,6 +22,9 @@ struct StudyView: View {
     @StateObject private var speller = Speller()
     /// A line of explanation that appears at the bottom when spelling is switched on or off
     @State private var tip: String? = nil
+    /// Words known in a row in this session, and the praise it is showing
+    @State private var run = 0
+    @State private var praise: Int? = nil
     /// The word turns red briefly on Don't know
     @State private var flashRed = false
     /// Reduce Motion is on: cards fade into each other instead of sliding, and nothing tilts or bounces
@@ -56,9 +59,11 @@ struct StudyView: View {
                     InkProgress(value: Double(s.doneCount), total: Double(max(s.total, 1)))
                 }
                 Text(countText)
-                    .font(.footnote)
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(Theme.sub)
                     .monospacedDigit()
+                    .contentTransition(.numericText(countsDown: true))
+                    .animation(calm ? nil : .spring(response: 0.4, dampingFraction: 0.85), value: countText)
                     .fixedSize()
                 if !s.finished, !s.spelling, let k = s.cur {
                     let hard = store.isHard(k)
@@ -214,6 +219,23 @@ struct StudyView: View {
                     if dx < 0 { stepForward() } else { stepBack() }
                 }
         )
+        .overlay(alignment: .top) {
+            if let n = praise {
+                HStack(spacing: 7) {
+                    Image(systemName: "sparkles")
+                    Text(T("连着认出 \(n) 个", "\(n) in a row")).monospacedDigit()
+                }
+                .font(.system(size: 16 * ZOOM, weight: .bold))
+                .foregroundStyle(Theme.onShine)
+                .padding(.horizontal, 18)
+                .frame(height: 42)
+                .background(Theme.shine, in: Capsule())
+                .shadow(color: Theme.shine.opacity(0.45), radius: 14, y: 5)
+                .padding(.top, 70)
+                .allowsHitTesting(false)
+                .transition(calm ? .opacity : .scale(scale: 0.5, anchor: .top).combined(with: .opacity))
+            }
+        }
         .background { KeyCatcher(typing: s.spelling) { key($0) } }
         .overlay {
             if let p = party { CelebrateView(party: p, settings: store.data.settings) { party = nil } }
@@ -255,10 +277,23 @@ struct StudyView: View {
             reveal { _ = s.forward() }
         } else {
             // Swipe left on the back = Next: change the card
+            if s.pick == .yes, !s.wrong { knew() } else { run = 0 }
             go(-1) {
                 _ = s.forward()
                 Feedback.swipe(store.data.settings, ok: true)
             }
+        }
+    }
+
+    /// Every tenth word known in a row gets a word of praise, and the fifth
+    private func knew() {
+        run += 1
+        guard run == 5 || run % 10 == 0 else { return }
+        let n = run
+        Feedback.dock()
+        withAnimation(calm ? .easeOut(duration: 0.2) : .spring(response: 0.38, dampingFraction: 0.6)) { praise = n }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            if praise == n { withAnimation(.easeIn(duration: 0.22)) { praise = nil } }
         }
     }
 
@@ -274,6 +309,7 @@ struct StudyView: View {
             }
         } else {
             // Returning to the previous word: change the card in reverse
+            run = 0
             go(1) {
                 _ = s.goBack()
                 Feedback.swipe(store.data.settings, ok: true)
@@ -501,36 +537,6 @@ struct StudyView: View {
             spellActions
         } else if s.cur != nil {
             macActions
-        } else if s.cur != nil {
-            if s.phase == .front {
-                // No buttons on the front: swipe left = Know, tap = Don't know; swipe right returns to the back of the previous word
-                HStack {
-                    Label(s.veiled ? T("左滑 听出来了", "Swipe left: Got it") : T("左滑 认识", "Swipe left: Know"), systemImage: "arrow.left")
-                    Spacer(minLength: 12)
-                    Label(s.veiled ? T("点卡片 看单词", "Tap card: Show word") : T("点卡片 不认识", "Tap card: Don't know"), systemImage: "hand.tap")
-                }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Theme.sub)
-                .padding(.horizontal, 12)
-                .frame(maxWidth: .infinity, minHeight: 74)
-                .padding(.bottom, 36)
-            } else {
-                // No buttons on the back either: swipe left = Next; after Know on the front, tap = I was wrong (tap again to undo)
-                HStack {
-                    Label(T("左滑 下一个", "Swipe left: Next"), systemImage: "arrow.left")
-                    if s.pick == .yes {
-                        Spacer(minLength: 12)
-                        Label(s.wrong ? T("点卡片 改回认识", "Tap card: I knew it") : (s.veiled ? T("点卡片 听错了", "Tap card: Misheard") : T("点卡片 记错了", "Tap card: Wrong")),
-                              systemImage: "hand.tap")
-                            .foregroundStyle(s.wrong ? Theme.red : Theme.sub)
-                    }
-                }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Theme.sub)
-                .padding(.horizontal, 12)
-                .frame(maxWidth: .infinity, minHeight: 74)
-                .padding(.bottom, 36)
-            }
         }
     }
 

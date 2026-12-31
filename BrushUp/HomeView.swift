@@ -5,39 +5,64 @@ struct HomeView: View {
     var store: Store { relay.store }
     var session: SessionModel { relay.session }
     @EnvironmentObject var nav: Nav
+    @Environment(\.accessibilityReduceMotion) private var calm
+    /// The opening screen is gone
+    private var up: Bool { true }
     @State private var confirmAll = false
     @State private var choosing = false
 
     var body: some View {
         let c = store.counts()
-        let daily = store.data.settings.daily
         NavigationStack {
+            desk(c)
+        }
+        .confirmationDialog(T("把没筛的 \(grouped(c.un)) 个词都加入背诵？", "Add all \(grouped(c.un)) unsifted words to study?"), isPresented: $confirmAll, titleVisibility: .visible) {
+            Button(T("加入背诵", "Add to study")) { store.setScreened(store.unscreenedKeys(), true) }
+        } message: {
+            Text(T("相当于把所有章节都标成「筛完」，以后不用再筛词。已经划掉的熟词不受影响；想改回来，可以在筛词页对某一章点「撤销」。",
+                   "This marks every unit as sifted, so you won't need to sift again. Crossed-off words stay crossed off. To change it back, tap Undo on a unit in Sift."))
+        }
+    }
+
+    /// Mac: two columns of cards that end level with each other and with the window. The two at the bottom take up what is left
+    private func desk(_ c: Counts) -> some View {
+        GeometryReader { g in
             ScrollView {
-                // left: what to study today; right: the check-in calendar and things to browse
-                HStack(alignment: .top, spacing: 48) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        macHeader
-                        BackupWarning()
-                        todayCard(c, daily: daily)
-                        hardCard()
+                VStack(alignment: .leading, spacing: 16) {
+                    BackupWarning()
+                    HStack(alignment: .top, spacing: 16) {
+                        VStack(spacing: 16) {
+                            todayCard(c).rise(0, up)
+                            siftCard(c).rise(1, up)
+                            HStack(alignment: .top, spacing: 16) {
+                                hardCard()
+                                similarCard()
+                            }
+                            .fixedSize(horizontal: false, vertical: true)
+                            .rise(2, up)
+                            RecentCard().rise(3, up)
+                        }
+                        .frame(maxWidth: .infinity)
+                        VStack(spacing: 16) {
+                            CheckPanel(full: false).rise(1, up)
+                            BookProgressCard().rise(3, up)
+                        }
+                        .frame(width: g.size.width > 1240 ? 400 : 350)
                     }
-                    .frame(maxWidth: .infinity)
-                    VStack(alignment: .leading, spacing: 0) {
-                        CheckPanel(full: false).padding(.bottom, 20)
-                        similarCard()
-                        weekCard()
-                    }
-                    .frame(width: 350)
+                    .frame(maxHeight: .infinity)
                 }
-                .padding(.horizontal, 36)
-                .padding(.top, 22)
-                .padding(.bottom, 32)
-                .frame(maxWidth: 1120)
+                .padding(.horizontal, 28)
+                .padding(.top, 4)
+                .padding(.bottom, 28)
+                .frame(maxWidth: 1480, minHeight: g.size.height)
                 .frame(maxWidth: .infinity)
             }
-            .background(Theme.paper)
+            .scrollIndicators(.never)
             .toolbar(.hidden, for: .navigationBar)
         }
+        .safeAreaInset(edge: .top, spacing: 0) { macHeader }
+        .background(Theme.paper.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
     }
 
     /// Top: the 刷百遍 wordmark and today's date, with the current book below (tap to switch)
@@ -69,8 +94,9 @@ struct HomeView: View {
             }
             bookMenu
         }
+        .padding(.horizontal, 4)
         .padding(.top, 14)
-        .padding(.bottom, 20)
+        .padding(.bottom, 4)
     }
 
     /// On the Mac the name and book are in the sidebar, so this only shows today's date
@@ -78,7 +104,12 @@ struct HomeView: View {
         Text(Day.label(Day.today) + " " + Day.weekdayName(Day.today))
             .font(.system(size: 28 * ZOOM, weight: .bold))
             .foregroundStyle(Theme.ink)
-            .padding(.bottom, 20)
+            .padding(.horizontal, 30)
+            .padding(.top, 20)
+            .padding(.bottom, 12)
+            .frame(maxWidth: 1480, alignment: .leading)
+            .frame(maxWidth: .infinity)
+            .background(Theme.paper, ignoresSafeAreaEdges: .top)
     }
 
     var bookMenu: some View {
@@ -108,109 +139,142 @@ struct HomeView: View {
         .accessibilityLabel(T("当前词书：\(store.bookName)，点按换书", "Current book: \(store.bookName). Tap to switch."))
     }
 
-    func todayCard(_ c: Counts, daily: Int) -> some View {
+    /// Today: what is left in numbers, how far it has got as a brush stroke, and the buttons to go on
+    func todayCard(_ c: Counts) -> some View {
         let new = session.newCount, rev = session.reviewCount
+        let done = store.today(), did = done.new + done.rev, left = new + rev
         let log = store.checkLog()
-        return VStack(alignment: .leading, spacing: 14) {
-            // The largest size that fits: four figures would otherwise push the whole page wider than the window
-            ViewThatFits(in: .horizontal) {
-                numbers(rev, new, log.streak, 80, 26)
-                numbers(rev, new, log.streak, 70, 22)
-                numbers(rev, new, log.streak, 60, 18)
-                numbers(rev, new, log.streak, 48, 14)
+        return VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(left > 0 ? T("今天", "Today") : (log.done.contains(Day.today) ? T("今天已打卡", "Checked in today") : T("今天的任务完成了", "All done for today")))
+                    .font(.system(size: 17 * ZOOM, weight: .bold)).foregroundStyle(.white)
+                Spacer()
+                if left > 0 {
+                    Text(T("还要约 \(spanText(store.minutes(rev: rev, new: new)))", "About \(spanText(store.minutes(rev: rev, new: new))) left"))
+                        .font(.footnote.weight(.medium)).foregroundStyle(.white.opacity(0.75)).monospacedDigit()
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.bottom, 4)
-            if new + rev > 0 {
-                Text(T("复习和新词大约还要 \(spanText(store.minutes(rev: rev, new: new)))", "About \(spanText(store.minutes(rev: rev, new: new))) of reviews and new words left"))
+            if left > 0 {
+                HStack(alignment: .lastTextBaseline, spacing: 28) {
+                    figure(rev, T("要复习", "to review"), 64, Theme.shine)
+                    figure(new, T("新词", "new"), 44, .white)
+                    Spacer(minLength: 0)
+                }
+            } else {
+                HStack(spacing: 14) {
+                    Image(systemName: "checkmark.seal.fill").font(.system(size: 46 * ZOOM)).foregroundStyle(Theme.shine)
+                    Text(T("今天背了 \(grouped(did)) 次", "\(grouped(did)) answers today")).font(.system(size: 20 * ZOOM, weight: .semibold)).foregroundStyle(.white).monospacedDigit()
+                }
+                .padding(.vertical, 6)
+            }
+            VStack(alignment: .leading, spacing: 7) {
+                Painted(value: left == 0 ? 1 : Double(did), total: left == 0 ? 1 : Double(did + left), wet: up)
+                if left > 0 {
+                    Text(did > 0 ? T("已背 \(grouped(did))，还剩 \(grouped(left))", "\(grouped(did)) done, \(grouped(left)) to go") : T("开始背吧，每背一个，笔画就往前走一点", "Every word moves the brush along"))
+                        .font(.footnote).foregroundStyle(.white.opacity(0.75)).monospacedDigit()
+                }
+            }
+            // Reviews on the left and new words on the right, matching the numbers above; each is its own session
+            HStack(spacing: 12) {
+                if rev > 0 {
+                    Button { session.go(.review) } label: { buttonText(session.going(.review) ? T("继续复习", "Continue review") : T("复习", "Review")) }
+                        .buttonStyle(NightButton())
+                } else if store.reviewHeld > 0 {
+                    Button { _ = session.start(.review, extra: 50) } label: { buttonText(moreReviews) }
+                        .buttonStyle(NightButton(gold: false))
+                }       // reviews done: nothing here, so New takes the whole row
+                if new > 0 {
+                    Button { session.go(.new) } label: { buttonText(session.going(.new) ? T("继续新词", "Continue new") : T("新词", "New")) }
+                        .buttonStyle(NightButton(gold: rev == 0))
+                } else if c.neu > 0 {
+                    Button { _ = session.start(.new, extra: 10) } label: { buttonText(T("再学 10 个新词", "10 more new")) }
+                        .buttonStyle(NightButton(gold: false))
+                } else if c.un > 0 {
+                    Button { nav.openSift() } label: { buttonText(T("先去筛词", "Sift words")) }
+                        .buttonStyle(NightButton(gold: rev == 0))
+                }       // no words left in the book: nothing here, so Review takes the whole row
+            }
+            if store.reviewHeld > 0 {
+                Text(heldNote).font(.footnote).foregroundStyle(.white.opacity(0.75)).monospacedDigit().fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            ZStack(alignment: .topTrailing) {
+                Theme.night
+                // The gold stroke of the wordmark, very large and faint
+                BrushStroke().fill(.white.opacity(0.05)).frame(width: 330, height: 120).rotationEffect(.degrees(-24)).offset(x: 90, y: 4)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        }
+        .shadow(color: Color(UIColor(hex: 0x18235A)).opacity(0.22), radius: 18, y: 10)
+    }
+
+    private func figure(_ n: Int, _ label: String, _ size: CGFloat, _ color: Color) -> some View {
+        HStack(alignment: .lastTextBaseline, spacing: 6) {
+            Text("\(n)").font(Theme.num(size)).monospacedDigit().foregroundStyle(color)
+                .contentTransition(.numericText(value: Double(n)))
+                .animation(.spring(response: 0.5, dampingFraction: 0.85), value: n)
+            Text(label).font(.subheadline).foregroundStyle(.white.opacity(0.75))
+        }
+        .fixedSize()
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Words that still have to be sifted before they can be learned
+    @ViewBuilder private func siftCard(_ c: Counts) -> some View {
+        let daily = store.data.settings.daily
+        if c.un > 0 {
+            let short = max(0, daily - store.todayNew) > c.neu
+            VStack(alignment: .leading, spacing: 8) {
+                Text(!short ? T("还有 \(grouped(c.un)) 个词没筛，筛完后会排进新词。", "\(grouped(c.un)) words aren't sifted yet. They'll join your new words once sifted.")
+                     : c.neu == 0
+                     ? T("新词只从筛过的词里出，现在筛过、还没背的词没有了。可以先去「词库 → 筛词」，也可以把没筛的词直接加入背诵。",
+                         "New words only come from words you've sifted, and none are left. Go to Words → Sift, or add the unsifted words to study directly.")
+                     : T("每天新词设的是 \(daily) 个，但筛过、还没背的词只剩 \(c.neu) 个。新词只从筛过的词里出，所以今天最多排 \(c.neu) 个。",
+                         "Your daily limit is \(daily) new words, but only \(c.neu) sifted words are left to learn. New words only come from sifted words, so today has at most \(c.neu)."))
                     .font(.footnote)
                     .foregroundStyle(Theme.sub)
-                    .monospacedDigit()
-                // Reviews on the left and new words on the right, matching the numbers above; each is its own session
-                HStack(spacing: 12) {
-                    reviewButton(rev)
-                    newButton(c, new)
-                }
-                if store.reviewHeld > 0 {
-                    Text(heldNote).font(.footnote).foregroundStyle(Theme.sub).monospacedDigit()
-                }
-            } else if c.neu == 0 && c.un > 0 && store.reviewHeld == 0 {
-                Button { nav.openSift() } label: {
-                    Text(T("先去筛词", "Sift words first")).frame(maxWidth: .infinity)
-                }
-                .buttonStyle(PrimaryButton())
-            } else {
-                Text(log.done.contains(Day.today) ? T("今天已打卡 ✓", "Checked in today ✓") : T("今天的任务完成了", "All done for today"))
-                    .font(.headline)
-                    .foregroundStyle(Theme.sub)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                if store.reviewHeld > 0 {
-                    Text(heldNote).font(.footnote).foregroundStyle(Theme.sub).monospacedDigit()
-                    Button(moreReviews) { _ = session.start(.review, extra: 50) }
-                        .buttonStyle(QuietButton(wide: true))
-                }
-                if c.neu > 0 {
-                    Button(T("再学 10 个新词", "Learn 10 more new words")) { _ = session.start(.new, extra: 10) }
-                        .buttonStyle(QuietButton(wide: true))
-                }
-            }
-            if c.un > 0 && max(0, daily - store.todayNew) > c.neu {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(c.neu == 0
-                         ? T("新词只从筛过的词里出，现在筛过、还没背的词没有了。可以先去「词库 → 筛词」，也可以把没筛的词直接加入背诵。",
-                             "New words only come from words you've sifted, and none are left. Go to Words → Sift, or add the unsifted words to study directly.")
-                         : T("每天新词设的是 \(daily) 个，但筛过、还没背的词只剩 \(c.neu) 个。新词只从筛过的词里出，所以今天最多排 \(c.neu) 个。",
-                             "Your daily limit is \(daily) new words, but only \(c.neu) sifted words are left to learn. New words only come from sifted words, so today has at most \(c.neu)."))
-                        .font(.footnote)
-                        .foregroundStyle(Theme.sub)
+                    .fixedSize(horizontal: false, vertical: true)
+                if short {
                     Button(T("剩下 \(grouped(c.un)) 个没筛的词，也直接加入背诵", "Add the other \(grouped(c.un)) unsifted words to study too")) { confirmAll = true }
                         .font(.footnote.weight(.semibold))
                 }
-            } else if c.un > 0 {
-                Text(T("还有 \(grouped(c.un)) 个词没筛，筛完后会排进新词。", "\(grouped(c.un)) words aren't sifted yet. They'll join your new words once sifted."))
-                    .font(.footnote).foregroundStyle(Theme.sub)
             }
-        }
-        .cardBox()
-        .confirmationDialog(T("把没筛的 \(grouped(c.un)) 个词都加入背诵？", "Add all \(grouped(c.un)) unsifted words to study?"), isPresented: $confirmAll, titleVisibility: .visible) {
-            Button(T("加入背诵", "Add to study")) { store.setScreened(store.unscreenedKeys(), true) }
-        } message: {
-            Text(T("相当于把所有章节都标成「筛完」，以后不用再筛词。已经划掉的熟词不受影响；想改回来，可以在筛词页对某一章点「撤销」。",
-                   "This marks every unit as sifted, so you won't need to sift again. Crossed-off words stay crossed off. To change it back, tap Undo on a unit in Sift."))
+            .cardBox()
         }
     }
 
-    /// Both numbers mean "still to do today": each word studied takes one off
-    private func numbers(_ rev: Int, _ new: Int, _ streak: Int, _ size: CGFloat, _ gap: CGFloat) -> some View {
-        HStack(alignment: .bottom, spacing: gap) {
-            tile("\(rev)", T("今天要复习", "Due today"), size: size, color: Theme.hl)
-            tile("\(new)", T("今日新词", "New today"), size: min(40, size * 0.6))
-            Door(tab: Side.check) {
-                CheckInView()
-            } label: {
-                tile("\(streak)", T("连续打卡", "Day streak"), size: min(40, size * 0.6), more: true).contentShape(Rectangle())
+    /// This week's check-ins on one line; opens the calendar
+    private func streakCard() -> some View {
+        let log = store.checkLog(), t = Day.today
+        let back = (Calendar.current.component(.weekday, from: Date()) + 5) % 7        // days since Monday
+        return Door(tab: Side.check) {
+            CheckInView()
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Text(T("连续打卡", "Day streak")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                    Text("\(log.streak)").font(Theme.num(26)).monospacedDigit().foregroundStyle(Theme.hl).padding(.leading, 4)
+                    Text(T("天", log.streak == 1 ? "day" : "days")).font(.footnote).foregroundStyle(Theme.sub)
+                    Spacer()
+                    more
+                }
+                WeekHead()
+                DayRow(days: (0..<7).map { t - back + $0 }, log: log).padding(.vertical, -4)
             }
+            .cardBox()
         }
+        .buttonStyle(PressButton(by: 0.98))
+    }
+
+    private var more: some View {
+        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.newC)
     }
 
     private func buttonText(_ t: String) -> some View {
-        Text(t).monospacedDigit().lineLimit(1).minimumScaleFactor(1).frame(maxWidth: .infinity).transaction { $0.animation = nil }
-    }
-
-    @ViewBuilder private func newButton(_ c: Counts, _ n: Int) -> some View {
-        if n > 0 {
-            Button { session.go(.new) } label: {
-                buttonText(session.going(.new) ? T("继续新词", "Continue new") : T("新词", "New"))
-            }
-            .buttonStyle(PrimaryButton())
-        } else if c.neu > 0 {
-            Button { _ = session.start(.new, extra: 10) } label: { buttonText(T("再学 10 个", "10 more")) }
-                .buttonStyle(QuietButton())
-        } else if c.un > 0 {
-            Button { nav.openSift() } label: { buttonText(T("先去筛词", "Sift first")) }
-                .buttonStyle(QuietButton())
-        }       // no words left in the book: nothing here, so Review takes the whole row
+        Text(t).monospacedDigit().transaction { $0.animation = nil }
     }
 
     private var moreReviews: String {
@@ -258,145 +322,261 @@ struct HomeView: View {
     func hardCard() -> some View {
         let n = store.hardCount
         let todo = store.hardTodo, wait = store.hardInReview
+        let busy = session.focusLive || todo > 0
         return VStack(alignment: .leading, spacing: 12) {
             Door(tab: Side.hard) {
                 HardWordsView()
             } label: {
-                HStack(alignment: .center, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(T("难词本", "Hard words"))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Theme.ink)
-                        Text(n == 0
-                             ? T("背的时候反复忘的词，会自动收到这里", "Words you keep forgetting will collect here")
-                             : hardNote(todo, wait))
-                            .font(.footnote)
-                            .foregroundStyle(Theme.sub)
-                            .multilineTextAlignment(.leading)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Image(systemName: "flame.fill").font(.subheadline).foregroundStyle(n > 0 ? Theme.red : Theme.newC)
+                        Text(T("难词本", "Hard words")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                        Spacer(minLength: 8)
+                        Text("\(n)").font(Theme.num(30)).monospacedDigit().foregroundStyle(n > 0 ? Theme.red : Theme.sub)
+                        more
                     }
-                    Spacer(minLength: 8)
-                    Text("\(n)")
-                        .font(Theme.num(40))
-                        .monospacedDigit()
-                        .foregroundStyle(n > 0 ? Theme.red : Theme.sub)
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
+                    .frame(height: 30)
+                    Text(n == 0 ? T("背的时候反复忘的词，会自动收到这里", "Words you keep forgetting will collect here") : hardNote(todo, wait))
+                        .font(.footnote)
                         .foregroundStyle(Theme.sub)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressButton(by: 0.98))
+            Spacer(minLength: 0)
             if n > 0 || session.focusLive {
-                Button {
-                    session.go(.focus)
-                } label: {
+                Button { session.go(.focus) } label: {
                     // The line above already says how many are left, so the button only says what to do
-                    let busy = session.focusLive || todo > 0
-                    Label(session.focusLive
+                    Text(session.focusLive
                           ? T("继续重点背 · 还剩 \(session.focusLeft) 个", "Continue focus · \(session.focusLeft) left")
-                          : (todo > 0 ? T("开始重点背", "Start focus practice") : T("再练一轮", "Practise another round")),
-                          systemImage: busy ? "flame.fill" : "arrow.counterclockwise")
-                        .font(.system(size: 17 * ZOOM, weight: .bold))
+                          : (todo > 0 ? T("开始重点背", "Start focus practice") : T("再练一轮", "Practise another round")))
+                        .font(.system(size: 16 * ZOOM, weight: .bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .padding(.horizontal, 8)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 15)
+                        .frame(height: 48)
                         .foregroundStyle(busy ? Theme.red : Theme.sub)
-                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(busy ? Theme.red.opacity(0.6) : Theme.line, lineWidth: 1.5))
+                        .background(busy ? Theme.noSoft : Theme.accentSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressButton(by: 0.97))
             }
         }
-        .cardBox()
+        .cardBox(tall: true)
     }
 
     /// Compare book: all look-alikes and near-synonyms in the book, in groups
     func similarCard() -> some View {
         let mine = store.notebookWords().count
+        let ready = SimilarBookCache.ready && SimilarBookCache.stamp == store.indexStamp
         return Door(tab: Side.similar) {
             SimilarBookView()
         } label: {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(T("辨析本", "Compare words"))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.ink)
-                    Text(SimilarBookCache.ready && SimilarBookCache.stamp == store.indexStamp
-                         ? T("形近音近 \(grouped(SimilarBookCache.lookLeft)) 组 · 意近词 \(grouped(SimilarBookCache.nearLeft)) 组",
-                             "\(grouped(SimilarBookCache.lookLeft)) alike · \(grouped(SimilarBookCache.nearLeft)) similar-meaning groups")
-                         : T("这本书里形近、音近、意近的词，按组整理", "Words in this book that look, sound or mean much the same"))
-                        .font(.footnote)
-                        .foregroundStyle(Theme.sub)
-                        .multilineTextAlignment(.leading)
-                    Text(mine > 0 ? T("词义本里有 \(grouped(mine)) 个词", "\(grouped(mine)) \(mine == 1 ? "word" : "words") in your notebook")
-                                  : T("想细看的词，点单词旁边的书本图标收进来", "Tap the book next to a word to keep it here"))
-                        .font(.footnote)
-                        .foregroundStyle(Theme.sub)
-                        .multilineTextAlignment(.leading)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Image(systemName: "arrow.left.arrow.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.hl)
+                    Text(T("辨析本", "Compare words")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.8)
+                    Spacer(minLength: 4)
+                    more
                 }
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
+                .frame(height: 30)
+                if ready {
+                    fact(SimilarBookCache.lookLeft, T("组形近音近", "alike"))
+                    fact(SimilarBookCache.nearLeft, T("组意近词", "similar"))
+                } else {
+                    Text(T("形近、音近、意近的词，按组整理", "Words that look, sound or mean much the same")).font(.footnote).foregroundStyle(Theme.sub).multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Text(mine > 0 ? T("词义本 \(grouped(mine)) 个词", "\(grouped(mine)) in your notebook")
+                              : T("点单词旁的书本，收进词义本", "Tap the book next to a word to keep it"))
+                    .font(.footnote)
                     .foregroundStyle(Theme.sub)
+                    .multilineTextAlignment(.leading)
             }
-            .contentShape(Rectangle())
+            .cardBox(tall: true)
         }
-        .buttonStyle(.plain)
-        .cardBox()
+        .buttonStyle(PressButton(by: 0.97))
+    }
+
+    private func fact(_ n: Int, _ label: String) -> some View {
+        HStack(alignment: .lastTextBaseline, spacing: 5) {
+            Text(grouped(n)).font(Theme.num(24)).monospacedDigit().foregroundStyle(Theme.ink)
+            Text(label).font(.footnote).foregroundStyle(Theme.sub)
+        }
     }
 
     /// How much was studied in the last 7 days; opens the stats page
     func weekCard() -> some View {
         let week = store.history(days: 7)
-        let rev = week.reduce(0) { $0 + $1.rev }, new = week.reduce(0) { $0 + $1.new }
-        let top = max(1, week.map { $0.rev + $0.new }.max() ?? 1)
+        let sum = week.reduce(0) { $0 + $1.rev + $1.new }
         return Button { nav.tab = 1 } label: {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(T("最近 7 天背了 \(grouped(rev + new)) 次", "\(grouped(rev + new)) answers in the last 7 days"))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.ink)
-                    Text(T("复习 \(grouped(rev)) · 新学 \(grouped(new))", "\(grouped(rev)) reviewed · \(grouped(new)) new"))
-                        .font(.footnote)
-                        .foregroundStyle(Theme.sub)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Image(systemName: "chart.bar.fill").font(.footnote).foregroundStyle(Theme.hl)
+                    Text(T("最近 7 天", "Last 7 days")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.8)
+                    Spacer(minLength: 4)
+                    more
                 }
-                .monospacedDigit()
-                Spacer(minLength: 8)
-                HStack(alignment: .bottom, spacing: 4) {
-                    ForEach(week) { d in
-                        let n = d.rev + d.new
-                        Capsule()
-                            .fill(n > 0 ? Theme.chart1 : Theme.line)
-                            .frame(width: 5, height: max(5, 30 * CGFloat(n) / CGFloat(top)))
+                fact(sum, T("次", "answers"))
+                DayBars(days: week, width: 9, up: up).frame(minHeight: 54)
+            }
+            .cardBox(tall: true)
+        }
+        .buttonStyle(PressButton(by: 0.97))
+    }
+}
+
+/// Today's brush stroke: painted from the start when the page first comes up, then moves on with every word
+private struct Painted: View {
+    let value: Double, total: Double
+    let wet: Bool
+    @Environment(\.accessibilityReduceMotion) private var calm
+
+    var body: some View {
+        InkProgress(value: wet ? value : 0, total: total, ink: Theme.shine, track: .white.opacity(0.16), height: 16)
+            .animation(calm ? nil : .easeInOut(duration: 0.8).delay(0.35), value: wet)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Reviews and new words day by day, as simple bars that fill the height they are given
+struct DayBars: View {
+    let days: [ForecastDay]
+    var width: CGFloat = 18
+    var names = false
+    var up = true
+    @Environment(\.accessibilityReduceMotion) private var calm
+
+    var body: some View {
+        let top = CGFloat(max(1, days.map { $0.rev + $0.new }.max() ?? 1))
+        HStack(alignment: .bottom, spacing: 0) {
+            ForEach(Array(days.enumerated()), id: \.element.id) { i, d in
+                VStack(spacing: 7) {
+                    GeometryReader { g in
+                        let n = CGFloat(d.rev + d.new), room = g.size.height - (names ? 18 : 0)
+                        let h = n > 0 ? max(width, room * n / top) : 5
+                        VStack(spacing: 3) {
+                            Spacer(minLength: 0)
+                            if names { Text(n > 0 ? "\(d.rev + d.new)" : "").font(.caption2.weight(.semibold)).foregroundStyle(Theme.sub).monospacedDigit().fixedSize() }
+                            VStack(spacing: 0) {
+                                Rectangle().fill(Theme.chart2).frame(height: n > 0 ? h * CGFloat(d.new) / n : 0)
+                                Rectangle().fill(n > 0 ? Theme.chart1 : Theme.line)
+                            }
+                            .frame(width: width, height: h)
+                            .clipShape(Capsule())
+                            .scaleEffect(y: up ? 1 : 0.02, anchor: .bottom)
+                            .animation(calm ? nil : .spring(response: 0.5, dampingFraction: 0.75).delay(0.2 + Double(i) * 0.035), value: up)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    if names {
+                        Text(d.day == Day.today ? T("今天", "Today") : "\(Day.components(d.day).day ?? 0)")
+                            .font(.caption2).foregroundStyle(d.day == Day.today ? Theme.ink : Theme.sub).monospacedDigit().fixedSize()
                     }
                 }
-                .frame(height: 30, alignment: .bottom)
-                .accessibilityHidden(true)
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Theme.sub)
+                .frame(maxWidth: .infinity)
             }
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .cardBox()
+        .accessibilityHidden(true)
+    }
+}
+
+/// Mac home page: the last two weeks. It grows with the window
+private struct RecentCard: View {
+    @EnvironmentObject private var relay: Relay
+    @EnvironmentObject private var nav: Nav
+    var body: some View {
+        let days = relay.store.history(days: 14)
+        let rev = days.reduce(0) { $0 + $1.rev }, new = days.reduce(0) { $0 + $1.new }
+        Button { nav.tab = 1 } label: {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 16) {
+                    Text(T("最近 14 天背了 \(grouped(rev + new)) 次", "\(grouped(rev + new)) answers in the last 14 days")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                    Spacer()
+                    key(Theme.chart1, T("复习 \(grouped(rev))", "\(grouped(rev)) reviewed"))
+                    key(Theme.chart2, T("新学 \(grouped(new))", "\(grouped(new)) new"))
+                }
+                .monospacedDigit()
+                DayBars(days: days, names: true).frame(minHeight: 120, maxHeight: .infinity)
+            }
+            .cardBox(tall: true)
+        }
+        .buttonStyle(PressButton(by: 0.99))
     }
 
-    func tile(_ n: String, _ label: String, sub: String = "", size: CGFloat = 40, color: Color = Theme.ink, more: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline, spacing: 1) {
-                Text(n).font(Theme.num(size)).monospacedDigit().foregroundStyle(color)
-                if !sub.isEmpty {
-                    Text(sub).font(Theme.num(18)).foregroundStyle(Theme.sub)
+    private func key(_ c: Color, _ t: String) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(c).frame(width: 8, height: 8)
+            Text(t).font(.footnote).foregroundStyle(Theme.sub)
+        }
+    }
+}
+
+/// Mac home page: how much of the book is done
+private struct BookProgressCard: View {
+    @EnvironmentObject private var relay: Relay
+    @EnvironmentObject private var nav: Nav
+    var body: some View {
+        let c = relay.store.counts()
+        let solid = c.lv[SOLID_LV...MAX_LV].reduce(0, +)
+        let share = c.total > 0 ? Int((Double(c.known + c.master + solid) / Double(c.total) * 100).rounded(.down)) : 0
+        Button { nav.tab = 1 } label: {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(T("这本书记住了", "Of this book you know")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                    Spacer()
+                    Text("\(share)%").font(Theme.num(28)).monospacedDigit().foregroundStyle(Theme.hl)
+                }
+                SegBar(parts: [(c.known, Theme.known), (c.master, Theme.primary), (solid, Theme.gold), (c.learn - solid, Theme.gold.opacity(0.4)), (c.neu, Theme.newC), (c.un, Theme.line)], total: c.total, height: 10)
+                levels(c)
+                LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: 10) {
+                    key(Theme.known, T("划掉", "Crossed off"), c.known)
+                    key(Theme.primary, T("已掌握", "Mastered"), c.master)
+                    key(Theme.gold, T("记牢", "Solid"), solid)
+                    key(Theme.gold.opacity(0.4), T("在学", "Learning"), c.learn - solid)
+                    key(Theme.newC, T("待学", "To learn"), c.neu)
+                    if c.un > 0 { key(Theme.line, T("未筛", "Unsifted"), c.un) }
                 }
             }
-            HStack(spacing: 3) {
-                Text(label).font(.footnote)
-                if more { Image(systemName: "chevron.right").font(.system(size: 9 * ZOOM, weight: .bold)) }
-            }
-            .foregroundStyle(Theme.sub)
+            .cardBox(tall: true)
         }
-        .fixedSize()
+        .buttonStyle(PressButton(by: 0.99))
+    }
+
+    /// Words on each level; the bars fill whatever height is left
+    private func levels(_ c: Counts) -> some View {
+        let top = CGFloat(max(1, c.lv[1...MAX_LV].max() ?? 1))
+        return HStack(alignment: .bottom, spacing: 10) {
+            ForEach(1...MAX_LV, id: \.self) { l in
+                VStack(spacing: 6) {
+                    GeometryReader { g in
+                        VStack(spacing: 3) {
+                            Spacer(minLength: 0)
+                            Text(grouped(c.lv[l])).font(.caption2.weight(.semibold)).foregroundStyle(Theme.sub).monospacedDigit().fixedSize()
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(c.lv[l] == 0 ? Theme.line : Theme.gold.opacity(l >= SOLID_LV ? 1 : 0.4))
+                                .frame(height: max(6, (g.size.height - 18) * CGFloat(c.lv[l]) / top))
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    Text(T("\(l) 级", "L\(l)")).font(.caption2).foregroundStyle(Theme.sub).fixedSize()
+                }
+            }
+        }
+        .frame(minHeight: 92, maxHeight: .infinity)
+        .accessibilityHidden(true)
+    }
+
+    private func key(_ c: Color, _ t: String, _ n: Int) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(c).frame(width: 8, height: 8)
+            Text(t).foregroundStyle(Theme.sub)
+            Text(grouped(n)).fontWeight(.semibold).foregroundStyle(Theme.ink).monospacedDigit()
+        }
+        .font(.footnote)
     }
 }
 
