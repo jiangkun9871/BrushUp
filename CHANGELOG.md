@@ -2,6 +2,10 @@
 
 Newest first. The version is shown at the bottom of the Settings page.
 
+## 1.14 (2027-01-01)
+
+- iPhone: by ear, spelling and cross off now sit next to the progress bar on the study page, which leaves more room for the answer. The Mac app works as before.
+
 ## 1.13 (2027-01-01)
 
 - iPhone: the word on the study page is back at its earlier height, higher up, and so is the speaker on listening cards. The Mac app works as before.

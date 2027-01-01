@@ -741,7 +741,7 @@ struct CardFace: View, Equatable {
         if let it = store.byKey[k] { face(it) }
     }
 
-    /// Space above the front. On the phone the row of tools above already takes the rest, so the word sits where it did before that row came
+    /// Space above the front; on opening it closes to 28
     private var front: CGFloat { 84 }
 
     private func face(_ it: WordItem) -> some View {
