@@ -24,6 +24,7 @@
 
 ## News
 
+- **1 Jan 2027 · 1.13** On the iPhone the word on the study page is back at its earlier height, higher up. The Mac app works as before.
 - **31 Dec 2026 · 1.12** The home page in cards, with reviews in blue and new words in yellow. Check-ins count over all word books, so changing books keeps the day streak.
 - **31 Dec 2026 · 1.11** A new home page that fills the window: today's words, hard words and the last 14 days on the left, the check-in calendar and your progress through the book on the right.
 - **31 Dec 2026 · 1.10** Examples with Chinese translations and recordings of words, from Youdao Dictionary, in every book. Examples saved before are replaced as their words come up.

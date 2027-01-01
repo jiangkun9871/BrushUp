@@ -2,6 +2,10 @@
 
 Newest first. The version is shown at the bottom of the Settings page.
 
+## 1.13 (2027-01-01)
+
+- iPhone: the word on the study page is back at its earlier height, higher up, and so is the speaker on listening cards. The Mac app works as before.
+
 ## 1.12 (2026-12-31)
 
 - A new home page in cards. Reviews are blue and new words yellow, in the numbers and on the buttons. On the Mac: today, hard words and the last 7 days on the left, the check-in calendar and compare words on the right.

@@ -6,8 +6,6 @@ struct StudyView: View {
     @EnvironmentObject var s: SessionModel
     /// How far the finger has moved sideways; the card follows it
     @State private var dragX: CGFloat = 0
-    /// Height the card has to itself
-    @State private var room: CGFloat = 0
     /// Whether the drag has passed the threshold (letting go takes effect), so it vibrates only once
     @State private var armed = false
     /// The card is sliding out or in; new drags are ignored meanwhile
@@ -119,7 +117,7 @@ struct StudyView: View {
                             .transition(turn)
                     } else {
                     ScrollView {
-                        CardFace(k: k, rp: rp, flashRed: flashRed, fromBelow: fromBelow, veil: s.veiled, room: room)
+                        CardFace(k: k, rp: rp, flashRed: flashRed, fromBelow: fromBelow, veil: s.veiled)
                             .equatable()
                             .frame(maxWidth: 760)
                             .frame(maxWidth: .infinity)
@@ -141,7 +139,6 @@ struct StudyView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded() } action: { room = $0 }
             } else {
                 Spacer()
                 Text(T("没有要背的词", "Nothing to study")).foregroundStyle(Theme.sub)
@@ -734,19 +731,17 @@ struct CardFace: View, Equatable {
     let fromBelow: Bool
     /// Listening mode: the word is still hidden and the front has just one big speaker button
     var veil = false
-    /// Height of the space the card sits in: the taller it is, the lower the front starts
-    var room: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var calm
 
     static func == (a: CardFace, b: CardFace) -> Bool {
-        a.veil == b.veil && a.room == b.room && a.k == b.k && a.rp == b.rp && a.flashRed == b.flashRed && a.fromBelow == b.fromBelow
+        a.veil == b.veil && a.k == b.k && a.rp == b.rp && a.flashRed == b.flashRed && a.fromBelow == b.fromBelow
     }
 
     @ViewBuilder var body: some View {
         if let it = store.byKey[k] { face(it) }
     }
 
-    /// Space above the front
+    /// Space above the front. On the phone the row of tools above already takes the rest, so the word sits where it did before that row came
     private var front: CGFloat { 84 }
 
     private func face(_ it: WordItem) -> some View {
